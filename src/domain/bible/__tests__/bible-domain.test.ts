@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { AppError } from '../../shared/app-error';
+import {
+  CANONICAL_BIBLE_BOOKS,
+  getBookById,
+  getBooksForScope,
+  isUsfmBookId,
+  parseTranslationId,
+  resolveValidReference,
+  slicePassage,
+} from '../index';
+import type { Passage, TranslationId, UsfmBookId } from '../index';
+
+const sampleChapter: Passage = {
+  translationId: 'bible-api:blivre',
+  translationName: 'Bíblia Livre',
+  language: 'pt',
+  bookId: 'JHN',
+  bookName: 'João',
+  chapter: 15,
+  scope: { kind: 'chapter' },
+  referenceLabel: 'João 15',
+  verses: [
+    { number: 1, text: 'Eu sou a videira verdadeira.' },
+    { number: 4, text: 'Permanecei em mim, e eu permanecerei em vós.' },
+    { number: 5, text: 'Eu sou a videira, vós os ramos.' },
+    { number: 7, text: 'Se permanecerdes em mim, pedi o que quiserdes.' },
+  ],
+};
+
+describe('domain/bible', () => {
+  it('mantém exatamente 73 livros canônicos USFM (66 proto + 7 deutero)', () => {
+    expect(CANONICAL_BIBLE_BOOKS).toHaveLength(73);
+    const proto = CANONICAL_BIBLE_BOOKS.filter((b) => b.canon === 'proto');
+    const deutero = CANONICAL_BIBLE_BOOKS.filter((b) => b.canon === 'deutero');
+    expect(proto).toHaveLength(66);
+    expect(deutero.map((b) => b.id).sort()).toEqual(
+      ['1MA', '2MA', 'BAR', 'JDT', 'SIR', 'TOB', 'WIS'].sort(),
+    );
+
+    expect(getBooksForScope('full')).toHaveLength(66);
+    expect(getBooksForScope('nt-only')).toHaveLength(27);
+    expect(getBooksForScope('with-deutero')).toHaveLength(73);
+    expect(isUsfmBookId('JHN')).toBe(true);
+    expect(isUsfmBookId('TOB')).toBe(true);
+    expect(isUsfmBookId('XXX')).toBe(false);
+    expect(getBookById('JHN')?.name).toBe('João');
+  });
+
+  it('recorta versículos fora de ordem/duplicados preservando texto literal e rótulo compacto', () => {
+    const sliced = slicePassage(sampleChapter, [7, 4, 5, 4]);
+    expect(sliced.scope).toEqual({ kind: 'verses', numbers: [4, 5, 7] });
+    expect(sliced.referenceLabel).toBe('João 15:4–5, 7');
+    expect(sliced.verses).toEqual([
+      sampleChapter.verses[1],
+      sampleChapter.verses[2],
+      sampleChapter.verses[3],
+    ]);
+  });
+
+  it('lança AppError(NOT_FOUND) quando slicePassage não encontra versículos', () => {
+    expect(() => slicePassage(sampleChapter, [99, 100])).toThrow(AppError);
+    try {
+      slicePassage(sampleChapter, [99]);
+    } catch (error) {
+      expect((error as AppError).code).toBe('NOT_FOUND');
+    }
+  });
+
+  it('resolveValidReference mantém referência válida, ajusta capítulo excedente e faz fallback de livro', () => {
+    const ntBooks = getBooksForScope('nt-only');
+
+    expect(resolveValidReference(ntBooks, 'JHN', 1)).toEqual({
+      bookId: 'JHN',
+      chapter: 1,
+      adjusted: false,
+    });
+
+    const clamped = resolveValidReference(ntBooks, 'JHN', 99);
+    expect(clamped.bookId).toBe('JHN');
+    expect(clamped.chapter).toBe(21);
+    expect(clamped.adjusted).toBe(true);
+    expect(clamped.notice).toBeTruthy();
+
+    for (const nonInt of [Number.NaN, 1.5, Number.POSITIVE_INFINITY]) {
+      const normalized = resolveValidReference(ntBooks, 'JHN', nonInt);
+      expect(normalized).toEqual({
+        bookId: 'JHN',
+        chapter: 1,
+        adjusted: true,
+        notice: 'Ajustamos para João 1.',
+      });
+    }
+
+    const fallback = resolveValidReference(ntBooks, 'GEN', 1);
+    expect(fallback.bookId).toBe('MAT');
+    expect(fallback.chapter).toBe(1);
+    expect(fallback.adjusted).toBe(true);
+    expect(fallback.notice).toMatch(/Mateus 1/);
+
+    expect(() => resolveValidReference([], 'JHN' as UsfmBookId, 1)).toThrow(AppError);
+  });
+
+  it('parseTranslationId valida formato <source>:<rawId> e lança PARSE_ERROR se inválido', () => {
+    expect(parseTranslationId('bible-api:blivre')).toEqual({
+      source: 'bible-api',
+      rawId: 'blivre',
+    });
+    expect(parseTranslationId('helloao:por_blj')).toEqual({
+      source: 'helloao',
+      rawId: 'por_blj',
+    });
+
+    expect(() => parseTranslationId('invalid-id' as TranslationId)).toThrow(AppError);
+    try {
+      parseTranslationId('other:foo' as TranslationId);
+    } catch (error) {
+      expect((error as AppError).code).toBe('PARSE_ERROR');
+    }
+  });
+});
