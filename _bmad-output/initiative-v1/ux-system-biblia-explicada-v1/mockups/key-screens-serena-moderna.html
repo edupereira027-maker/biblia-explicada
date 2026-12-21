@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bíblia Explicada — Protótipo Interativo (Serena Moderna)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --studio-bg: #0E1014;
+    --studio-surface: #171A21;
+    --studio-border: #272C37;
+    --studio-text: #F1F5F9;
+    --studio-muted: #94A3B8;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--studio-bg);
+    color: var(--studio-text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .studio-bar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: rgba(14, 16, 20, 0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--studio-border);
+    padding: 10px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .studio-bar h1 { font-size: 14.5px; font-weight: 700; }
+  .studio-bar span.tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(96, 165, 250, 0.14);
+    color: #93C5FD;
+    border: 1px solid rgba(96, 165, 250, 0.3);
+    margin-left: 8px;
+  }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg {
+    display: inline-flex;
+    background: var(--studio-surface);
+    border: 1px solid var(--studio-border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg button {
+    background: transparent;
+    border: none;
+    color: var(--studio-muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .seg button.active { background: #263042; color: #FFFFFF; }
+
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 22px 16px 40px;
+    gap: 12px;
+  }
+  .hint-bar {
+    font-size: 12.5px;
+    color: var(--studio-muted);
+    text-align: center;
+    max-width: 720px;
+    line-height: 1.45;
+  }
+
+  .device {
+    width: 390px;
+    max-width: 100%;
+    height: 800px;
+    border-radius: 38px;
+    border: 8px solid #242934;
+    box-shadow: 0 28px 64px rgba(0,0,0,0.6);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: width 0.22s ease, border-radius 0.22s ease;
+  }
+  .device.desktop {
+    width: 100%;
+    max-width: 860px;
+    height: 760px;
+    border-radius: 16px;
+    border-width: 6px;
+  }
+
+  /* =========================================================
+     SERENA MODERNA TOKENS (Noturno default, Claro, Sépia)
+     ========================================================= */
+  .app {
+    --reading-font-size: 18px;
+    --reading-bg: #141619;
+    --reading-surface: #1D2026;
+    --reading-subtle: #252931;
+    --reading-fg: #ECEAE4;
+    --reading-muted: #A1A7B3;
+    --reading-accent: #60A5FA;
+    --reading-accent-fg: #0F172A;
+    --reading-accent-soft: rgba(96, 165, 250, 0.16);
+    --reading-border: #2D323D;
+    --shadow-card: none;
+
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--reading-bg);
+    color: var(--reading-fg);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .app[data-theme="light"] {
+    --reading-bg: #F8FAFC;
+    --reading-surface: #FFFFFF;
+    --reading-subtle: #EEF2F7;
+    --reading-fg: #0F172A;
+    --reading-muted: #475569;
+    --reading-accent: #1D4ED8;
+    --reading-accent-fg: #FFFFFF;
+    --reading-accent-soft: rgba(29, 78, 216, 0.10);
+    --reading-border: #E2E8F0;
+    --shadow-card: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+
+  .app[data-theme="sepia"] {
+    --reading-bg: #F4ECD8;
+    --reading-surface: #FAF4E6;
+    --reading-subtle: #EAE0C8;
+    --reading-fg: #3B2F23;
+    --reading-muted: #6E5D4B;
+    --reading-accent: #1D4ED8;
+    --reading-accent-fg: #FFFFFF;
+    --reading-accent-soft: rgba(29, 78, 216, 0.10);
+    --reading-border: #DFD2B6;
+    --shadow-card: 0 2px 10px rgba(59, 47, 35, 0.06);
+  }
+
+  /* Focus ring */
+  .app button:focus-visible, .app input:focus-visible {
+    outline: 2px solid var(--reading-accent);
+    outline-offset: 2px;
+  }
+
+  /* Header */
+  .app-header {
+    padding: 10px 14px;
+    background: var(--reading-bg);
+    border-bottom: 1px solid var(--reading-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .ref-btn {
+    min-height: 44px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-surface);
+    color: var(--reading-fg);
+    font-size: 13.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+    white-space: nowrap;
+  }
+  .header-right { display: flex; gap: 6px; align-items: center; }
+  .bible-btn {
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-surface);
+    color: var(--reading-accent);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-surface);
+    color: var(--reading-fg);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn.active, .bible-btn.active, .ref-btn.active {
+    border-color: var(--reading-accent);
+    color: var(--reading-accent);
+  }
+
+  /* Popover Aa */
+  .prefs-popover {
+    position: absolute;
+    top: 64px;
+    right: 14px;
+    width: 284px;
+    background: var(--reading-surface);
+    border: 1px solid var(--reading-border);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.4);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .prefs-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--reading-muted);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .prefs-row { display: flex; gap: 6px; }
+  .pref-chip {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-subtle);
+    color: var(--reading-fg);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pref-chip.active {
+    border-color: var(--reading-accent);
+    background: var(--reading-accent-soft);
+    color: var(--reading-accent);
+  }
+  .account-line {
+    border-top: 1px solid var(--reading-border);
+    padding-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--reading-muted);
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--reading-accent);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Main Scroll */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 18px 124px;
+  }
+  .device.desktop .scroll-area { padding: 28px 64px 124px; }
+  .col { max-width: 640px; margin: 0 auto; }
+
+  .chapter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .chapter-head h2 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .translation-sub {
+    font-size: 12px;
+    color: var(--reading-muted);
+    margin-bottom: 14px;
+  }
+  .chapter-explain-btn {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-surface);
+    color: var(--reading-accent);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .verse-list {
+    font-size: var(--reading-font-size);
+    line-height: 1.72;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .verse {
+    padding: 7px 10px;
+    border-radius: 10px;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    transition: background 0.14s ease;
+  }
+  .verse.selected {
+    background: var(--reading-accent-soft);
+    border-left-color: var(--reading-accent);
+  }
+  .verse.jumped {
+    box-shadow: 0 0 0 1px var(--reading-accent);
+  }
+  .vnum {
+    font-size: 0.72em;
+    font-weight: 700;
+    color: var(--reading-accent);
+    vertical-align: super;
+    margin-right: 6px;
+  }
+
+  /* Liturgy Today Banner + Tabs */
+  .today-card {
+    background: var(--reading-surface);
+    border: 1px solid var(--reading-border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: var(--shadow-card);
+  }
+  .today-date { font-size: 14px; font-weight: 700; }
+  .today-season { font-size: 12px; color: var(--reading-accent); font-weight: 600; margin-top: 2px; }
+  .today-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--reading-accent-soft);
+    color: var(--reading-accent);
+    white-space: nowrap;
+  }
+
+  .lit-tabs {
+    display: flex;
+    gap: 6px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--reading-border);
+  }
+  .lit-tab {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-surface);
+    color: var(--reading-muted);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-align: center;
+    cursor: pointer;
+  }
+  .lit-tab.active {
+    background: var(--reading-accent);
+    border-color: var(--reading-accent);
+    color: var(--reading-accent-fg);
+  }
+
+  .swipe-footer {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--reading-border);
+    font-size: 12px;
+    color: var(--reading-muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Floating Contextual Explain Bar */
+  .floating-bar {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 72px;
+    background: var(--reading-accent);
+    color: var(--reading-accent-fg);
+    border-radius: 16px;
+    min-height: 50px;
+    padding: 6px 8px 6px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    z-index: 15;
+  }
+  .device.desktop .floating-bar {
+    max-width: 480px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .floating-cta {
+    flex: 1;
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .floating-clear {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 10px;
+    border: none;
+    background: rgba(0,0,0,0.16);
+    color: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Shared Bottom Sheet */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.58);
+    z-index: 40;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet {
+    width: 100%;
+    max-height: 85%;
+    background: var(--reading-surface);
+    border-top: 1px solid var(--reading-border);
+    border-radius: 20px 20px 0 0;
+    padding: 12px 18px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  .device.desktop .sheet {
+    max-width: 560px;
+    border-radius: 18px;
+    margin-bottom: 24px;
+    border: 1px solid var(--reading-border);
+  }
+  .sheet-handle {
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--reading-border);
+    margin: 0 auto;
+    flex-shrink: 0;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sheet-title { font-size: 16px; font-weight: 700; }
+  .ref-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--reading-accent);
+    background: var(--reading-accent-soft);
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+  .sheet-close {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--reading-border);
+    background: transparent;
+    color: var(--reading-fg);
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* Picker Controls */
+  .step-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--reading-subtle);
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .step-tab {
+    min-height: 38px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--reading-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .step-tab.active {
+    background: var(--reading-surface);
+    color: var(--reading-accent);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+
+  .search-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-bg);
+    color: var(--reading-fg);
+    font-size: 14px;
+  }
+  .filter-pills {
+    display: flex;
+    gap: 6px;
+  }
+  .filter-pill {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-bg);
+    color: var(--reading-muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .filter-pill.active {
+    background: var(--reading-accent-soft);
+    border-color: var(--reading-accent);
+    color: var(--reading-accent);
+  }
+
+  .book-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .book-row {
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-bg);
+    color: var(--reading-fg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+  .book-row.active {
+    border-color: var(--reading-accent);
+    background: var(--reading-accent-soft);
+    color: var(--reading-accent);
+  }
+  .book-meta { font-size: 11.5px; color: var(--reading-muted); font-weight: 500; }
+
+  .num-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .num-cell {
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-bg);
+    color: var(--reading-fg);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .num-cell.active {
+    background: var(--reading-accent);
+    border-color: var(--reading-accent);
+    color: var(--reading-accent-fg);
+  }
+
+  /* Translation Picker */
+  .lang-group-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--reading-muted);
+    font-weight: 700;
+    margin: 6px 0 4px;
+  }
+  .trans-row {
+    width: 100%;
+    min-height: 52px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--reading-border);
+    background: var(--reading-bg);
+    color: var(--reading-fg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    cursor: pointer;
+    margin-bottom: 6px;
+  }
+  .trans-row.active {
+    border-color: var(--reading-accent);
+    background: var(--reading-accent-soft);
+  }
+  .trans-name { font-size: 14px; font-weight: 700; }
+  .trans-src { font-size: 11.5px; color: var(--reading-muted); margin-top: 2px; }
+  .trans-check { font-size: 13px; font-weight: 700; color: var(--reading-accent); }
+
+  .sheet-block h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--reading-muted);
+    margin-bottom: 6px;
+  }
+  .sheet-block p {
+    font-size: calc(var(--reading-font-size) - 1px);
+    line-height: 1.65;
+  }
+  .btn-primary {
+    min-height: 46px;
+    width: 100%;
+    border-radius: 10px;
+    border: none;
+    background: var(--reading-accent);
+    color: var(--reading-accent-fg);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    min-height: 44px;
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--reading-border);
+    background: transparent;
+    color: var(--reading-fg);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .shimmer {
+    height: 14px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--reading-subtle) 25%, var(--reading-border) 50%, var(--reading-subtle) 75%);
+    background-size: 200% 100%;
+    animation: sh 1.4s infinite;
+    margin-bottom: 8px;
+  }
+  @keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    height: 60px;
+    background: var(--reading-surface);
+    border-top: 1px solid var(--reading-border);
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--reading-muted);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .nav-btn.active { color: var(--reading-accent); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+  <header class="studio-bar">
+    <div>
+      <h1>Bíblia Explicada · Serena Moderna <span class="tag">Noturno por padrão</span></h1>
+    </div>
+    <div class="controls">
+      <div class="seg" id="vp-seg">
+        <button class="active" data-vp="mobile">Celular (390px)</button>
+        <button data-vp="desktop">Desktop</button>
+      </div>
+      <div class="seg" id="ai-mode-seg">
+        <button class="active" data-mode="ready">IA: Conectado</button>
+        <button data-mode="loading">IA: Carregando</button>
+        <button data-mode="fallback">IA: Fallback Gemini</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <p class="hint-bar">
+      Interativo: toque em <strong>João 15 ▾</strong> para filtrar <strong>Livro → Capítulo → Versículo</strong>, toque em <strong>BLivre · PT ▾</strong> para trocar a <strong>Bíblia/Tradução</strong>, abra <strong>Aa</strong> para testar temas/fonte e toque nos versículos ou em <strong>Explicar</strong>.
+    </p>
+
+    <div class="device" id="device">
+      <div class="app" id="app" data-theme="dark">
+
+        <!-- Header -->
+        <div class="app-header">
+          <button class="ref-btn" id="header-ref">João 15 ▾</button>
+          <div class="header-right">
+            <button class="bible-btn" id="bible-picker-btn" title="Escolher Bíblia / Tradução">BLivre · PT ▾</button>
+            <button class="icon-btn" id="prefs-btn" title="Preferências de leitura">Aa</button>
+          </div>
+        </div>
+
+        <!-- Popover Aa -->
+        <div class="prefs-popover hidden" id="prefs-popover">
+          <div>
+            <div class="prefs-label">Tamanho da fonte</div>
+            <div class="prefs-row">
+              <button class="pref-chip" id="dec-font">A−</button>
+              <button class="pref-chip" id="font-display" disabled>18px</button>
+              <button class="pref-chip" id="inc-font">A+</button>
+            </div>
+          </div>
+          <div>
+            <div class="prefs-label">Cor de fundo</div>
+            <div class="prefs-row" id="theme-row">
+              <button class="pref-chip active" data-theme="dark">Noturno</button>
+              <button class="pref-chip" data-theme="light">Claro</button>
+              <button class="pref-chip" data-theme="sepia">Sépia</button>
+            </div>
+          </div>
+          <div class="account-line">
+            <span id="account-status">Conta IA: Conectada</span>
+            <button class="link-btn" id="toggle-account">Desconectar</button>
+          </div>
+        </div>
+
+        <!-- Scroll Area -->
+        <div class="scroll-area" id="scroll-area">
+          <div class="col">
+
+            <!-- BIBLE VIEW -->
+            <section id="view-bible">
+              <div class="chapter-head">
+                <h2 id="chapter-heading">João 15</h2>
+                <button class="chapter-explain-btn" id="explain-chapter-btn">✦ Explicar capítulo</button>
+              </div>
+              <div class="translation-sub" id="translation-sub">Bíblia Livre (PT) · Fonte aberta Bible-API.com</div>
+              <div class="verse-list" id="verse-list"></div>
+            </section>
+
+            <!-- LITURGY VIEW -->
+            <section id="view-liturgy" class="hidden">
+              <div class="today-card">
+                <div>
+                  <div class="today-date">Segunda-feira, 21 de dezembro</div>
+                  <div class="today-season">Advento · Liturgia de Hoje</div>
+                </div>
+                <span class="today-pill">Hoje</span>
+              </div>
+
+              <div class="lit-tabs" id="lit-tabs">
+                <button class="lit-tab" data-lit="0">1ª Leitura</button>
+                <button class="lit-tab" data-lit="1">Salmo</button>
+                <button class="lit-tab" data-lit="2">2ª Leitura</button>
+                <button class="lit-tab active" data-lit="3">Evangelho</button>
+              </div>
+
+              <div class="chapter-head">
+                <h2 id="lit-title">Lucas 1,39-45</h2>
+              </div>
+              <div class="verse-list" id="lit-body"></div>
+              <div class="swipe-footer">
+                <span>← Arraste para trocar de leitura</span>
+                <span>Domínio Público (PT)</span>
+              </div>
+            </section>
+
+          </div>
+        </div>
+
+        <!-- Floating Contextual Bar -->
+        <div class="floating-bar" id="floating-bar">
+          <button class="floating-cta" id="floating-cta">✦ Explicar 2 versículos (Jo 15:4–5)</button>
+          <button class="floating-clear" id="floating-clear" title="Limpar seleção">×</button>
+        </div>
+
+        <!-- SHEET 1: BOOK / CHAPTER / VERSE PICKER -->
+        <div class="sheet-backdrop hidden" id="nav-sheet-backdrop">
+          <div class="sheet" role="dialog" aria-label="Selecionar Livro, Capítulo e Versículo">
+            <div class="sheet-handle"></div>
+            <div class="sheet-head">
+              <span class="sheet-title">Ir para passagem</span>
+              <button class="sheet-close" id="nav-sheet-close" aria-label="Fechar">×</button>
+            </div>
+
+            <div class="step-tabs" id="nav-steps">
+              <button class="step-tab active" data-step="book">1. Livro</button>
+              <button class="step-tab" data-step="chapter">2. Capítulo</button>
+              <button class="step-tab" data-step="verse">3. Versículo</button>
+            </div>
+
+            <!-- Step 1: Book -->
+            <div id="step-book" style="display:flex;flex-direction:column;gap:10px;">
+              <input type="search" class="search-input" id="book-search" placeholder="Filtrar livro (ex.: João, Salmos, Gênesis)…" />
+              <div class="filter-pills" id="testament-pills">
+                <button class="filter-pill active" data-t="ALL">Todos</button>
+                <button class="filter-pill" data-t="AT">Antigo Testamento</button>
+                <button class="filter-pill" data-t="NT">Novo Testamento</button>
+              </div>
+              <div class="book-list" id="book-list"></div>
+            </div>
+
+            <!-- Step 2: Chapter -->
+            <div id="step-chapter" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="font-size:13px;color:var(--reading-muted);" id="chapter-step-label">Escolha o capítulo de João</div>
+              <div class="num-grid" id="chapter-grid"></div>
+            </div>
+
+            <!-- Step 3: Verse -->
+            <div id="step-verse" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="font-size:13px;color:var(--reading-muted);" id="verse-step-label">Ir direto a um versículo (opcional)</div>
+              <button class="btn-secondary" id="open-whole-chapter">Abrir capítulo inteiro</button>
+              <div class="num-grid" id="verse-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SHEET 2: BIBLE / TRANSLATION PICKER -->
+        <div class="sheet-backdrop hidden" id="bible-sheet-backdrop">
+          <div class="sheet" role="dialog" aria-label="Escolher Bíblia">
+            <div class="sheet-handle"></div>
+            <div class="sheet-head">
+              <span class="sheet-title">Escolher Bíblia</span>
+              <button class="sheet-close" id="bible-sheet-close" aria-label="Fechar">×</button>
+            </div>
+            <div id="translation-list"></div>
+          </div>
+        </div>
+
+        <!-- SHEET 3: AI EXPLANATION -->
+        <div class="sheet-backdrop hidden" id="ai-sheet-backdrop">
+          <div class="sheet" role="dialog" aria-label="Explicação com IA">
+            <div class="sheet-handle"></div>
+            <div class="sheet-head">
+              <span class="ref-badge" id="sheet-ref">João 15:4–5</span>
+              <button class="sheet-close" id="ai-sheet-close" aria-label="Fechar">×</button>
+            </div>
+
+            <div id="sheet-ready">
+              <div class="sheet-block" style="margin-bottom:14px;">
+                <h3>Em linguagem simples</h3>
+                <p>Jesus usa a imagem da videira e dos ramos para mostrar que a vida espiritual não nasce do nosso esforço isolado. Assim como um galho só dá uvas enquanto está ligado ao tronco, nós só produzimos bons frutos quando mantemos nossa ligação viva com Ele.</p>
+              </div>
+              <div class="sheet-block">
+                <h3>Como aplicar hoje</h3>
+                <p>Antes de tentar resolver tudo sozinho hoje, faça uma pausa curta de 2 minutos em silêncio e entregue uma decisão concreta do seu dia a Deus.</p>
+              </div>
+            </div>
+
+            <div id="sheet-loading" class="hidden">
+              <p style="font-size:13px;color:var(--reading-muted);margin-bottom:12px;">Preparando explicação na sua conta gratuita…</p>
+              <div class="shimmer" style="width:45%;"></div>
+              <div class="shimmer" style="width:100%;"></div>
+              <div class="shimmer" style="width:86%;"></div>
+            </div>
+
+            <div id="sheet-fallback" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+              <p style="font-size:14px;line-height:1.55;">Você pode ver a explicação agora mesmo sem login: copiamos o trecho exato e o pedido pronto para você colar no Gemini.</p>
+              <button class="btn-primary">Copiar prompt e abrir no Gemini ↗</button>
+              <button class="btn-secondary">Conectar conta gratuita OpenRouter</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+          <button class="nav-btn active" id="tab-bible">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Bíblia</span>
+          </button>
+          <button class="nav-btn" id="tab-liturgy">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Liturgia</span>
+          </button>
+        </nav>
+
+      </div>
+    </div>
+  </main>
+
+<script>
+  const translations = [
+    { id: 'bible-api:blivre', short: 'BLivre · PT', name: 'Bíblia Livre', lang: 'Português', source: 'Bible-API.com · Licença aberta' },
+    { id: 'helloao:por_blj', short: 'BLJ · PT', name: 'Bíblia Livre para Todos', lang: 'Português', source: 'helloao.org · Licença aberta' },
+    { id: 'helloao:spa_r09', short: 'RV1909 · ES', name: 'Reina-Valera 1909', lang: 'Español', source: 'helloao.org · Domínio Público' },
+    { id: 'bible-api:web', short: 'WEB · EN', name: 'World English Bible', lang: 'English', source: 'Bible-API.com · Public Domain' }
+  ];
+
+  const books = [
+    { id: 'GEN', name: 'Gênesis', abbr: 'Gn', t: 'AT', chapters: 50 },
+    { id: 'EXO', name: 'Êxodo', abbr: 'Ex', t: 'AT', chapters: 40 },
+    { id: 'PSA', name: 'Salmos', abbr: 'Sl', t: 'AT', chapters: 150 },
+    { id: 'PRO', name: 'Provérbios', abbr: 'Pr', t: 'AT', chapters: 31 },
+    { id: 'ISA', name: 'Isaías', abbr: 'Is', t: 'AT', chapters: 66 },
+    { id: 'MAT', name: 'Mateus', abbr: 'Mt', t: 'NT', chapters: 28 },
+    { id: 'MRK', name: 'Marcos', abbr: 'Mc', t: 'NT', chapters: 16 },
+    { id: 'LUK', name: 'Lucas', abbr: 'Lc', t: 'NT', chapters: 24 },
+    { id: 'JHN', name: 'João', abbr: 'Jo', t: 'NT', chapters: 21 },
+    { id: 'ACT', name: 'Atos dos Apóstolos', abbr: 'At', t: 'NT', chapters: 28 },
+    { id: 'ROM', name: 'Romanos', abbr: 'Rm', t: 'NT', chapters: 16 },
+    { id: 'REV', name: 'Apocalipse', abbr: 'Ap', t: 'NT', chapters: 22 }
+  ];
+
+  const sampleVerses = [
+    'Eu sou a videira verdadeira, e meu Pai é o lavrador.',
+    'Todo ramo em mim que não dá fruto, ele o corta; e todo o que dá fruto, ele o limpa, para que dê mais fruto ainda.',
+    'Vós já estais limpos pela palavra que vos tenho falado.',
+    'Permanecei em mim, e eu permanecerei em vós. Como o ramo não pode dar fruto de si mesmo, se não permanecer na videira, assim tampouco vós, se não permanecerdes em mim.',
+    'Eu sou a videira; vós, os ramos. Quem permanece em mim, e eu nele, esse dá muito fruto; pois sem mim nada podeis fazer.',
+    'Se alguém não permanecer em mim, será lançado fora como o ramo e secará.',
+    'Se permanecerdes em mim, e as minhas palavras permanecerem em vós, pedireis o que quiserdes, e vos será feito.',
+    'Nisto é glorificado meu Pai: que deis muito fruto; e assim sereis meus discípulos.'
+  ];
+
+  const liturgyReadings = [
+    { label: '1ª Leitura', ref: 'Cântico dos Cânticos 2,8-14', verses: ['Eis a voz do meu amado! Ei-lo que vem saltando sobre os montes, pulando sobre as colinas.', 'O meu amado fala e me diz: «Levanta-te, minha amada, formosa minha, e vem!»'] },
+    { label: 'Salmo', ref: 'Salmo 32(33)', verses: ['Aclamai o Senhor com a harpa, cantai-lhe hinos ao som da lira.', 'O plano do Senhor permanece para sempre, os desígnios do seu coração por todas as gerações.'] },
+    { label: '2ª Leitura', ref: 'Romanos 16,25-27', verses: ['A Deus, que tem o poder de vos confirmar segundo o meu Evangelho e a pregação de Jesus Cristo...', 'a Deus, único sábio, por Jesus Cristo, seja dada glória para sempre. Amém.'] },
+    { label: 'Evangelho', ref: 'Lucas 1,39-45', verses: ['Naqueles dias, Maria levantou-se e foi apressadamente para a região montanhosa, a uma cidade de Judá.', 'Entrou em casa de Zacarias e saudou Isabel. Assim que Isabel ouviu a saudação de Maria, a criança estremeceu no seu seio.', 'Bem-aventurada aquela que acreditou, porque será cumprido o que o Senhor lhe prometeu!'] }
+  ];
+
+  const app = document.getElementById('app');
+  const device = document.getElementById('device');
+
+  let state = {
+    tab: 'bible',
+    theme: 'dark',
+    fontSize: 18,
+    book: books.find(b => b.id === 'JHN'),
+    chapter: 15,
+    jumpedVerse: null,
+    selected: new Set([4, 5]),
+    translation: translations[0],
+    litIdx: 3,
+    aiMode: 'ready',
+    navStep: 'book',
+    pendingBook: books.find(b => b.id === 'JHN'),
+    pendingChapter: 15,
+    testamentFilter: 'ALL',
+    bookQuery: ''
+  };
+
+  function closeAllOverlays() {
+    document.getElementById('prefs-popover').classList.add('hidden');
+    document.getElementById('prefs-btn').classList.remove('active');
+    document.getElementById('nav-sheet-backdrop').classList.add('hidden');
+    document.getElementById('bible-sheet-backdrop').classList.add('hidden');
+    document.getElementById('ai-sheet-backdrop').classList.add('hidden');
+  }
+
+  function render() {
+    app.dataset.theme = state.theme;
+    app.style.setProperty('--reading-font-size', state.fontSize + 'px');
+    document.getElementById('font-display').textContent = state.fontSize + 'px';
+
+    const isBible = state.tab === 'bible';
+    document.getElementById('view-bible').classList.toggle('hidden', !isBible);
+    document.getElementById('view-liturgy').classList.toggle('hidden', isBible);
+    document.getElementById('tab-bible').classList.toggle('active', isBible);
+    document.getElementById('tab-liturgy').classList.toggle('active', !isBible);
+    document.getElementById('bible-picker-btn').classList.toggle('hidden', !isBible);
+
+    document.getElementById('header-ref').textContent = isBible
+      ? `${state.book.name} ${state.chapter}${state.jumpedVerse ? ':' + state.jumpedVerse : ''} ▾`
+      : '21 Dez · Hoje ▾';
+    document.getElementById('bible-picker-btn').textContent = `${state.translation.short} ▾`;
+    document.getElementById('chapter-heading').textContent = `${state.book.name} ${state.chapter}`;
+    document.getElementById('translation-sub').textContent = `${state.translation.name} (${state.translation.lang}) · ${state.translation.source}`;
+
+    // Render Bible verses
+    const vList = document.getElementById('verse-list');
+    vList.innerHTML = sampleVerses.map((text, idx) => {
+      const n = idx + 1;
+      const cls = ['verse', state.selected.has(n) ? 'selected' : '', state.jumpedVerse === n ? 'jumped' : ''].join(' ');
+      return `<div class="${cls}" data-v="${n}"><span class="vnum">${n}</span>${text}</div>`;
+    }).join('');
+    vList.querySelectorAll('.verse').forEach(el => {
+      el.addEventListener('click', () => {
+        const n = Number(el.dataset.v);
+        state.selected.has(n) ? state.selected.delete(n) : state.selected.add(n);
+        render();
+      });
+    });
+
+    // Render Liturgy
+    const curLit = liturgyReadings[state.litIdx];
+    document.getElementById('lit-title').textContent = curLit.ref;
+    document.getElementById('lit-body').innerHTML = curLit.verses.map((v, i) => `<div class="verse"><span class="vnum">${i + 1}</span>${v}</div>`).join('');
+    document.querySelectorAll('#lit-tabs .lit-tab').forEach(b => b.classList.toggle('active', Number(b.dataset.lit) === state.litIdx));
+
+    // Floating bar
+    const bar = document.getElementById('floating-bar');
+    const clearBtn = document.getElementById('floating-clear');
+    if (isBible) {
+      bar.classList.toggle('hidden', state.selected.size === 0);
+      clearBtn.classList.remove('hidden');
+      const nums = Array.from(state.selected).sort((a, b) => a - b);
+      const refText = nums.length === 1 ? `${state.book.abbr} ${state.chapter}:${nums[0]}` : `${state.book.abbr} ${state.chapter}:${nums[0]}–${nums[nums.length - 1]}`;
+      document.getElementById('floating-cta').textContent = `✦ Explicar ${nums.length} ${nums.length === 1 ? 'versículo' : 'versículos'} (${refText})`;
+    } else {
+      bar.classList.remove('hidden');
+      clearBtn.classList.add('hidden');
+      document.getElementById('floating-cta').textContent = `✦ Explicar ${curLit.label} (${curLit.ref})`;
+    }
+
+    // AI Sheet modes
+    document.getElementById('sheet-ready').classList.toggle('hidden', state.aiMode !== 'ready');
+    document.getElementById('sheet-loading').classList.toggle('hidden', state.aiMode !== 'loading');
+    document.getElementById('sheet-fallback').classList.toggle('hidden', state.aiMode !== 'fallback');
+    document.getElementById('account-status').textContent = state.aiMode === 'fallback' ? 'Conta IA: Desconectada' : 'Conta IA: Conectada';
+    document.getElementById('toggle-account').textContent = state.aiMode === 'fallback' ? 'Conectar' : 'Desconectar';
+  }
+
+  function renderNavSheet() {
+    document.querySelectorAll('#nav-steps .step-tab').forEach(b => b.classList.toggle('active', b.dataset.step === state.navStep));
+    document.getElementById('step-book').classList.toggle('hidden', state.navStep !== 'book');
+    document.getElementById('step-chapter').classList.toggle('hidden', state.navStep !== 'chapter');
+    document.getElementById('step-verse').classList.toggle('hidden', state.navStep !== 'verse');
+
+    // Books filtered
+    const q = state.bookQuery.trim().toLowerCase();
+    const filtered = books.filter(b =>
+      (state.testamentFilter === 'ALL' || b.t === state.testamentFilter) &&
+      (!q || b.name.toLowerCase().includes(q) || b.abbr.toLowerCase().includes(q))
+    );
+    document.getElementById('book-list').innerHTML = filtered.length
+      ? filtered.map(b => `
+          <button class="book-row ${state.pendingBook.id === b.id ? 'active' : ''}" data-book="${b.id}">
+            <span>${b.name}</span>
+            <span class="book-meta">${b.t} · ${b.chapters} cap.</span>
+          </button>`).join('')
+      : `<div style="font-size:13px;color:var(--reading-muted);padding:12px;">Nenhum livro encontrado para "${state.bookQuery}".</div>`;
+
+    document.querySelectorAll('#book-list .book-row').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.pendingBook = books.find(b => b.id === btn.dataset.book);
+        state.pendingChapter = 1;
+        state.navStep = 'chapter';
+        renderNavSheet();
+      });
+    });
+
+    // Chapters grid (show up to 25 for preview compactness)
+    document.getElementById('chapter-step-label').textContent = `Escolha o capítulo de ${state.pendingBook.name}`;
+    const maxCh = Math.min(state.pendingBook.chapters, 25);
+    document.getElementById('chapter-grid').innerHTML = Array.from({ length: maxCh }, (_, i) => i + 1).map(ch =>
+      `<button class="num-cell ${state.pendingChapter === ch ? 'active' : ''}" data-ch="${ch}">${ch}</button>`
+    ).join('');
+    document.querySelectorAll('#chapter-grid .num-cell').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.pendingChapter = Number(btn.dataset.ch);
+        state.navStep = 'verse';
+        renderNavSheet();
+      });
+    });
+
+    // Verses grid
+    document.getElementById('verse-step-label').textContent = `${state.pendingBook.name} ${state.pendingChapter} — ir direto a um versículo`;
+    document.getElementById('verse-grid').innerHTML = Array.from({ length: sampleVerses.length }, (_, i) => i + 1).map(v =>
+      `<button class="num-cell" data-ver="${v}">${v}</button>`
+    ).join('');
+    document.querySelectorAll('#verse-grid .num-cell').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = Number(btn.dataset.ver);
+        state.book = state.pendingBook;
+        state.chapter = state.pendingChapter;
+        state.jumpedVerse = v;
+        state.selected = new Set([v]);
+        closeAllOverlays();
+        render();
+      });
+    });
+  }
+
+  function renderBibleSheet() {
+    const groups = ['Português', 'Español', 'English'];
+    document.getElementById('translation-list').innerHTML = groups.map(lang => {
+      const items = translations.filter(t => t.lang === lang);
+      return `<div class="lang-group-title">${lang}</div>` + items.map(t => `
+        <button class="trans-row ${state.translation.id === t.id ? 'active' : ''}" data-tid="${t.id}">
+          <div>
+            <div class="trans-name">${t.name}</div>
+            <div class="trans-src">${t.source}</div>
+          </div>
+          <span class="trans-check">${state.translation.id === t.id ? 'Ativa ✓' : ''}</span>
+        </button>`).join('');
+    }).join('');
+    document.querySelectorAll('#translation-list .trans-row').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.translation = translations.find(t => t.id === btn.dataset.tid);
+        closeAllOverlays();
+        render();
+      });
+    });
+  }
+
+  // Bindings
+  document.getElementById('header-ref').addEventListener('click', () => {
+    if (state.tab !== 'bible') return;
+    closeAllOverlays();
+    state.pendingBook = state.book;
+    state.pendingChapter = state.chapter;
+    state.navStep = 'book';
+    renderNavSheet();
+    document.getElementById('nav-sheet-backdrop').classList.remove('hidden');
+  });
+
+  document.getElementById('bible-picker-btn').addEventListener('click', () => {
+    closeAllOverlays();
+    renderBibleSheet();
+    document.getElementById('bible-sheet-backdrop').classList.remove('hidden');
+  });
+
+  document.getElementById('nav-sheet-close').addEventListener('click', closeAllOverlays);
+  document.getElementById('bible-sheet-close').addEventListener('click', closeAllOverlays);
+  document.getElementById('ai-sheet-close').addEventListener('click', closeAllOverlays);
+  ['nav-sheet-backdrop', 'bible-sheet-backdrop', 'ai-sheet-backdrop'].forEach(id => {
+    document.getElementById(id).addEventListener('click', e => { if (e.target.id === id) closeAllOverlays(); });
+  });
+
+  document.querySelectorAll('#nav-steps .step-tab').forEach(b => b.addEventListener('click', () => {
+    state.navStep = b.dataset.step;
+    renderNavSheet();
+  }));
+  document.getElementById('book-search').addEventListener('input', e => {
+    state.bookQuery = e.target.value;
+    renderNavSheet();
+  });
+  document.querySelectorAll('#testament-pills .filter-pill').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#testament-pills .filter-pill').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.testamentFilter = b.dataset.t;
+    renderNavSheet();
+  }));
+  document.getElementById('open-whole-chapter').addEventListener('click', () => {
+    state.book = state.pendingBook;
+    state.chapter = state.pendingChapter;
+    state.jumpedVerse = null;
+    state.selected.clear();
+    closeAllOverlays();
+    render();
+  });
+
+  function openAiSheet(refLabel) {
+    closeAllOverlays();
+    document.getElementById('sheet-ref').textContent = refLabel;
+    document.getElementById('ai-sheet-backdrop').classList.remove('hidden');
+  }
+
+  document.getElementById('floating-clear').addEventListener('click', () => { state.selected.clear(); state.jumpedVerse = null; render(); });
+  document.getElementById('floating-cta').addEventListener('click', () => {
+    if (state.tab === 'bible') {
+      const nums = Array.from(state.selected).sort((a, b) => a - b);
+      openAiSheet(nums.length === 1 ? `${state.book.name} ${state.chapter}:${nums[0]}` : `${state.book.name} ${state.chapter}:${nums[0]}–${nums[nums.length - 1]}`);
+    } else {
+      const curLit = liturgyReadings[state.litIdx];
+      openAiSheet(`${curLit.label} · ${curLit.ref}`);
+    }
+  });
+  document.getElementById('explain-chapter-btn').addEventListener('click', () => openAiSheet(`${state.book.name} ${state.chapter} (capítulo inteiro)`));
+
+  document.getElementById('tab-bible').addEventListener('click', () => { closeAllOverlays(); state.tab = 'bible'; render(); });
+  document.getElementById('tab-liturgy').addEventListener('click', () => { closeAllOverlays(); state.tab = 'liturgy'; render(); });
+  document.querySelectorAll('#lit-tabs .lit-tab').forEach(b => b.addEventListener('click', () => { state.litIdx = Number(b.dataset.lit); render(); }));
+
+  document.getElementById('prefs-btn').addEventListener('click', () => {
+    const pop = document.getElementById('prefs-popover');
+    const wasHidden = pop.classList.contains('hidden');
+    closeAllOverlays();
+    if (wasHidden) {
+      pop.classList.remove('hidden');
+      document.getElementById('prefs-btn').classList.add('active');
+    }
+  });
+  document.getElementById('dec-font').addEventListener('click', () => { state.fontSize = Math.max(14, state.fontSize - 2); render(); });
+  document.getElementById('inc-font').addEventListener('click', () => { state.fontSize = Math.min(26, state.fontSize + 2); render(); });
+  document.querySelectorAll('#theme-row button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#theme-row button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.theme = b.dataset.theme;
+    render();
+  }));
+  document.getElementById('toggle-account').addEventListener('click', () => {
+    state.aiMode = state.aiMode === 'fallback' ? 'ready' : 'fallback';
+    document.querySelectorAll('#ai-mode-seg button').forEach(x => x.classList.toggle('active', x.dataset.mode === state.aiMode));
+    render();
+  });
+
+  document.querySelectorAll('#vp-seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#vp-seg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    device.classList.toggle('desktop', b.dataset.vp === 'desktop');
+  }));
+  document.querySelectorAll('#ai-mode-seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#ai-mode-seg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.aiMode = b.dataset.mode;
+    render();
+  }));
+
+  render();
+</script>
+</body>
+</html>

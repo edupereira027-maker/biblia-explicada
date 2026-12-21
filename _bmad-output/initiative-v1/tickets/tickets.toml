@@ -1,0 +1,42 @@
+# Bíblia Explicada — v1: épicos adotados verbatim do Epic Map do PRD (E01 -> E02 -> E03 -> E04).
+
+[[epic]]
+id = 1
+slug = "epic-leitor-biblia-pwa"
+title = "E01: Leitor da Bíblia multilíngue e base PWA"
+description = "O usuário instala a PWA no celular, escolhe traduções abertas em português (Bible-API.com e helloao.org), espanhol e inglês, e lê qualquer livro e capítulo em <= 3s, fornecendo a base de layout e o carregador de passagens para os épicos seguintes."
+covers = ["CAP-1"]
+okrs = ["OKR-1", "OKR-4"]
+
+[[epic]]
+id = 2
+slug = "epic-preferencias-leitura"
+title = "E02: Preferências de leitura"
+description = "O usuário aumenta ou diminui a fonte e troca a cor de fundo com ajustes salvos somente no aparelho, aplicados imediatamente na Bíblia e disponibilizados para a tela de liturgia diária."
+covers = ["CAP-2"]
+okrs = ["OKR-1"]
+after = [{ epic = 1, needs = "base de layout e tela de leitura bíblica" }]
+
+[[epic]]
+id = 3
+slug = "epic-liturgia-diaria"
+title = "E03: Liturgia diária católica"
+description = "O usuário abre a liturgia de um dia comum ou domingo e arrasta a tela lateralmente entre 1ª leitura, salmo, 2ª leitura (quando houver) e evangelho, usando calendário público, traduções abertas, acervo em domínio público para deuterocanônicos em PT e as preferências visuais do aparelho, expondo cada leitura para explicação com IA."
+covers = ["CAP-3"]
+okrs = ["OKR-1", "OKR-3", "OKR-4"]
+after = [
+  { epic = 1, needs = "carregador de passagens bíblicas nas traduções abertas" },
+  { epic = 2, needs = "preferências visuais de fonte e cor de fundo aplicadas às telas de leitura" },
+]
+
+[[epic]]
+id = 4
+slug = "epic-explicar-com-ia"
+title = "E04: Explicar com IA (Bíblia e Liturgia)"
+description = "O usuário seleciona 1 versículo, um bloco de versículos, o capítulo inteiro ou qualquer leitura da liturgia diária e recebe explicação em 'Em linguagem simples' e 'Como aplicar hoje' em <= 15s via OpenRouter OAuth PKCE (:free) ou fallback sem login 'Abrir no Gemini'."
+covers = ["CAP-4"]
+okrs = ["OKR-2", "OKR-3", "OKR-4"]
+after = [
+  { epic = 1, needs = "carregador e exibição de passagens da Bíblia" },
+  { epic = 3, needs = "leituras da liturgia diária carregadas com referência e texto" },
+]

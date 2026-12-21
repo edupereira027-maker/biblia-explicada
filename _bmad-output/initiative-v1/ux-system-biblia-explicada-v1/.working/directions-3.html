@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bíblia Explicada — Exploração de 3 Direções Visuais</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --studio-bg: #111317;
+    --studio-surface: #1A1D23;
+    --studio-border: #2A2F3A;
+    --studio-text: #F1F3F5;
+    --studio-muted: #9AA3B2;
+    --studio-accent: #E2B86B;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--studio-bg);
+    color: var(--studio-text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top Studio Controls */
+  .studio-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(17, 19, 23, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--studio-border);
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .studio-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .studio-title h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .studio-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(226, 184, 107, 0.14);
+    color: var(--studio-accent);
+    border: 1px solid rgba(226, 184, 107, 0.3);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .segmented {
+    display: inline-flex;
+    background: var(--studio-surface);
+    border: 1px solid var(--studio-border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .segmented button {
+    background: transparent;
+    border: none;
+    color: var(--studio-muted);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .segmented button:hover { color: var(--studio-text); }
+  .segmented button.active {
+    background: #2C323E;
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  }
+
+  /* Main Workspace */
+  .workspace {
+    flex: 1;
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  /* Rationale Sidebar */
+  .rationale-panel {
+    background: var(--studio-surface);
+    border: 1px solid var(--studio-border);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .dir-tag {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--studio-accent);
+    font-weight: 700;
+  }
+  .rationale-panel h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 4px;
+    letter-spacing: -0.02em;
+  }
+  .rationale-panel p {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #C7CEDB;
+  }
+
+  .token-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .swatch {
+    background: #13161B;
+    border: 1px solid var(--studio-border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .swatch-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.18);
+    flex-shrink: 0;
+  }
+  .swatch-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .swatch-name { font-size: 11px; font-weight: 600; color: var(--studio-text); }
+  .swatch-hex { font-size: 10.5px; color: var(--studio-muted); font-family: ui-monospace, monospace; }
+
+  .pref-tester {
+    border-top: 1px solid var(--studio-border);
+    padding-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pref-tester label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--studio-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .pref-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .pref-btn {
+    flex: 1;
+    background: #232832;
+    border: 1px solid var(--studio-border);
+    color: var(--studio-text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pref-btn.active {
+    border-color: var(--studio-accent);
+    background: rgba(226, 184, 107, 0.14);
+    color: var(--studio-accent);
+  }
+  .traits {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.5px;
+    color: #B8C0CE;
+  }
+  .traits li::before {
+    content: "• ";
+    color: var(--studio-accent);
+    font-weight: 700;
+  }
+
+  /* Device Stage */
+  .stage {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .device-frame {
+    width: 390px;
+    max-width: 100%;
+    height: 780px;
+    border-radius: 36px;
+    border: 8px solid #262B35;
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: width 0.25s ease, border-radius 0.25s ease;
+  }
+
+  .device-frame.desktop {
+    width: 100%;
+    max-width: 820px;
+    height: 760px;
+    border-radius: 16px;
+    border-width: 6px;
+  }
+
+  /* =========================================================
+     THEME TOKENS — 3 DISTINCT PERSONALITIES
+     ========================================================= */
+
+  /* Direction A: Papel & Calma (Editorial Clássico) */
+  .app-root[data-dir="papel"] {
+    --reading-bg: #FAF7F2;
+    --reading-surface: #FFFFFF;
+    --reading-surface-subtle: #F2ECE1;
+    --reading-fg: #26211C;
+    --reading-muted: #6E655B;
+    --reading-accent: #7C2D36;
+    --reading-accent-fg: #FFFFFF;
+    --reading-accent-soft: rgba(124, 45, 54, 0.10);
+    --reading-border: #E6DDD0;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-reading: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 3px rgba(38, 33, 28, 0.06);
+    --verse-num-color: #9C5A61;
+    --verse-highlight: rgba(124, 45, 54, 0.12);
+    --verse-highlight-border: #7C2D36;
+  }
+
+  /* Direction B: Serena Moderna (Canção Nova Atualizada) */
+  .app-root[data-dir="serena"] {
+    --reading-bg: #F8FAFC;
+    --reading-surface: #FFFFFF;
+    --reading-surface-subtle: #EEF2F7;
+    --reading-fg: #0F172A;
+    --reading-muted: #475569;
+    --reading-accent: #1D4ED8;
+    --reading-accent-fg: #FFFFFF;
+    --reading-accent-soft: rgba(29, 78, 216, 0.10);
+    --reading-border: #E2E8F0;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-reading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-pill: 999px;
+    --shadow-card: 0 4px 14px rgba(15, 23, 42, 0.06);
+    --verse-num-color: #2563EB;
+    --verse-highlight: rgba(29, 78, 216, 0.10);
+    --verse-highlight-border: #1D4ED8;
+  }
+
+  /* Direction C: Silêncio Monástico (Missal Contemporâneo Minimalista) */
+  .app-root[data-dir="monastica"] {
+    --reading-bg: #F4F3EE;
+    --reading-surface: #FAF9F5;
+    --reading-surface-subtle: #EAE8DF;
+    --reading-fg: #1F2421;
+    --reading-muted: #5C635D;
+    --reading-accent: #3A5A40;
+    --reading-accent-fg: #FAF9F5;
+    --reading-accent-soft: rgba(58, 90, 64, 0.11);
+    --reading-border: #DBD8CE;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-reading: "Charter", Georgia, "Times New Roman", serif;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-pill: 6px;
+    --shadow-card: none;
+    --verse-num-color: #8E733B;
+    --verse-highlight: rgba(142, 115, 59, 0.14);
+    --verse-highlight-border: #8E733B;
+  }
+
+  /* User Reading Preferences Overrides (E02 simulation) */
+  .app-root[data-bg-mode="sepia"] {
+    --reading-bg: #F4ECD8;
+    --reading-surface: #FAF4E6;
+    --reading-surface-subtle: #EAE0C8;
+    --reading-fg: #3B2F23;
+    --reading-muted: #6E5D4B;
+    --reading-border: #DFD2B6;
+  }
+
+  .app-root[data-bg-mode="dark"] {
+    --reading-bg: #141619;
+    --reading-surface: #1D2026;
+    --reading-surface-subtle: #252931;
+    --reading-fg: #ECEAE4;
+    --reading-muted: #A1A7B3;
+    --reading-border: #2D323D;
+    --verse-highlight: rgba(226, 184, 107, 0.16);
+    --verse-highlight-border: #E2B86B;
+  }
+  .app-root[data-bg-mode="dark"][data-dir="papel"] { --reading-accent: #D97B84; --reading-accent-fg: #141619; --verse-num-color: #D97B84; }
+  .app-root[data-bg-mode="dark"][data-dir="serena"] { --reading-accent: #60A5FA; --reading-accent-fg: #0F172A; --verse-num-color: #60A5FA; }
+  .app-root[data-bg-mode="dark"][data-dir="monastica"] { --reading-accent: #84A98C; --reading-accent-fg: #141619; --verse-num-color: #D4B475; }
+
+  /* App Inner Layout */
+  .app-root {
+    --reading-font-size: 18px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--reading-bg);
+    color: var(--reading-fg);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Header */
+  .app-header {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--reading-border);
+    background: var(--reading-bg);
+    flex-shrink: 0;
+  }
+
+  .app-selector {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    background: var(--reading-surface);
+    border: 1px solid var(--reading-border);
+    color: var(--reading-fg);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+  }
+  .app-root[data-dir="monastica"] .app-selector {
+    background: transparent;
+    border-color: transparent;
+    padding-left: 4px;
+    font-family: var(--font-reading);
+    font-size: 16px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--reading-border);
+    background: var(--reading-surface);
+    color: var(--reading-fg);
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .app-root[data-dir="monastica"] .icon-btn {
+    background: transparent;
+    border-color: var(--reading-border);
+  }
+
+  /* Scrollable Reading Content */
+  .app-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 20px 110px;
+  }
+  .device-frame.desktop .app-scroll {
+    padding: 28px 64px 110px;
+  }
+
+  .reading-column {
+    max-width: 620px;
+    margin: 0 auto;
+  }
+
+  .chapter-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    gap: 10px;
+  }
+  .chapter-title {
+    font-family: var(--font-reading);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .app-root[data-dir="monastica"] .chapter-title {
+    font-weight: 400;
+    font-size: 26px;
+    letter-spacing: 0.01em;
+  }
+  .translation-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--reading-muted);
+    background: var(--reading-surface-subtle);
+    padding: 4px 9px;
+    border-radius: var(--radius-pill);
+  }
+
+  /* Verses */
+  .verse-list {
+    font-family: var(--font-reading);
+    font-size: var(--reading-font-size);
+    line-height: 1.72;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .verse {
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: background 0.15s ease;
+  }
+  .verse.selected {
+    background: var(--verse-highlight);
+    border-left-color: var(--verse-highlight-border);
+  }
+  .verse-num {
+    font-family: var(--font-ui);
+    font-size: 0.72em;
+    font-weight: 700;
+    color: var(--verse-num-color);
+    margin-right: 6px;
+    vertical-align: super;
+  }
+
+  /* Liturgy Tabs */
+  .liturgy-date-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .liturgy-season {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--reading-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .liturgy-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--reading-border);
+  }
+  .lit-tab {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--reading-border);
+    background: var(--reading-surface);
+    color: var(--reading-muted);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .lit-tab.active {
+    background: var(--reading-accent);
+    border-color: var(--reading-accent);
+    color: var(--reading-accent-fg);
+  }
+  .app-root[data-dir="monastica"] .lit-tab {
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    padding: 0 10px;
+  }
+  .app-root[data-dir="monastica"] .lit-tab.active {
+    background: transparent;
+    color: var(--reading-fg);
+    border-bottom-color: var(--reading-accent);
+  }
+
+  .swipe-hint {
+    font-size: 12px;
+    color: var(--reading-muted);
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px dashed var(--reading-border);
+  }
+
+  /* Contextual AI Action Bar */
+  .floating-explain {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 72px;
+    background: var(--reading-accent);
+    color: var(--reading-accent-fg);
+    border: none;
+    border-radius: var(--radius-md);
+    min-height: 48px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.20);
+  }
+  .device-frame.desktop .floating-explain {
+    max-width: 440px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  /* AI Explanation Sheet / Screen */
+  .ai-card {
+    background: var(--reading-surface);
+    border: 1px solid var(--reading-border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .ai-ref-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--reading-accent);
+    background: var(--reading-accent-soft);
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    align-self: flex-start;
+  }
+  .ai-section h3 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--reading-muted);
+    margin-bottom: 6px;
+  }
+  .ai-section p {
+    font-family: var(--font-reading);
+    font-size: calc(var(--reading-font-size) - 1px);
+    line-height: 1.65;
+  }
+
+  .shimmer {
+    height: 14px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--reading-surface-subtle) 25%, var(--reading-border) 50%, var(--reading-surface-subtle) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    margin-bottom: 8px;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  .btn-primary {
+    min-height: 46px;
+    padding: 0 16px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--reading-accent);
+    color: var(--reading-accent-fg);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn-secondary {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--reading-border);
+    background: transparent;
+    color: var(--reading-fg);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    height: 60px;
+    background: var(--reading-surface);
+    border-top: 1px solid var(--reading-border);
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    flex-shrink: 0;
+  }
+  .nav-item {
+    border: none;
+    background: transparent;
+    color: var(--reading-muted);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .nav-item.active {
+    color: var(--reading-accent);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+  <header class="studio-bar">
+    <div class="studio-title">
+      <h1>Bíblia Explicada · Direções Visuais</h1>
+      <span class="studio-badge">3 opções para comparar</span>
+    </div>
+
+    <div class="control-groups">
+      <div class="segmented" id="dir-switch" aria-label="Direção visual">
+        <button class="active" data-dir="papel">A · Papel &amp; Calma</button>
+        <button data-dir="serena">B · Serena Moderna</button>
+        <button data-dir="monastica">C · Silêncio Monástico</button>
+      </div>
+
+      <div class="segmented" id="screen-switch" aria-label="Tela">
+        <button class="active" data-screen="bible">Bíblia</button>
+        <button data-screen="liturgy">Liturgia</button>
+        <button data-screen="ai">Explicação IA</button>
+      </div>
+
+      <div class="segmented" id="state-switch" aria-label="Estado">
+        <button class="active" data-state="normal">Normal</button>
+        <button data-state="loading">Carregando</button>
+        <button data-state="fallback">Fallback Gemini</button>
+      </div>
+
+      <div class="segmented" id="vp-switch" aria-label="Viewport">
+        <button class="active" data-vp="mobile">Celular</button>
+        <button data-vp="desktop">Desktop</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Rationale & Live Prefs -->
+    <aside class="rationale-panel">
+      <div>
+        <div class="dir-tag" id="dir-tag">DIREÇÃO A · EDITORIAL CLÁSSICO</div>
+        <h2 id="dir-title">Papel &amp; Calma</h2>
+      </div>
+      <p id="dir-desc">
+        Fundo marfim quente que descansa a vista, leitura bíblica em serifa clássica e interface limpa em sans-serif. O acento vinho litúrgico aparece apenas onde há ação ou seleção.
+      </p>
+
+      <div class="token-grid" id="token-grid"></div>
+
+      <ul class="traits" id="dir-traits"></ul>
+
+      <div class="pref-tester">
+        <label>Testar Preferências de Leitura (E02)</label>
+        <div class="pref-row">
+          <button class="pref-btn" id="font-dec">A−</button>
+          <button class="pref-btn" id="font-val" disabled style="cursor:default;opacity:0.85;">18px</button>
+          <button class="pref-btn" id="font-inc">A+</button>
+        </div>
+        <div class="pref-row" id="bg-mode-switch">
+          <button class="pref-btn active" data-bg="default">Padrão</button>
+          <button class="pref-btn" data-bg="sepia">Sépia</button>
+          <button class="pref-btn" data-bg="dark">Noturno</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Device Preview -->
+    <section class="stage">
+      <div class="device-frame" id="device-frame">
+        <div class="app-root" id="app-root" data-dir="papel" data-bg-mode="default">
+
+          <!-- App Top Bar -->
+          <div class="app-header">
+            <button class="app-selector" id="header-title">João 15 ▾</button>
+            <div class="header-actions">
+              <button class="icon-btn" title="Tradutor">PT</button>
+              <button class="icon-btn" id="quick-font-btn" title="Preferências de leitura">Aa</button>
+            </div>
+          </div>
+
+          <!-- Scroll Area -->
+          <div class="app-scroll">
+            <div class="reading-column">
+
+              <!-- SCREEN: BIBLE -->
+              <div id="view-bible">
+                <div class="chapter-meta">
+                  <div class="chapter-title">João 15</div>
+                  <span class="translation-pill">Bíblia Livre (PT)</span>
+                </div>
+
+                <div id="bible-normal" class="verse-list">
+                  <div class="verse"><span class="verse-num">1</span>Eu sou a videira verdadeira, e meu Pai é o lavrador.</div>
+                  <div class="verse"><span class="verse-num">2</span>Todo ramo em mim que não dá fruto, ele o corta; e todo o que dá fruto, ele o limpa, para que dê mais fruto ainda.</div>
+                  <div class="verse"><span class="verse-num">3</span>Vós já estais limpos pela palavra que vos tenho falado.</div>
+                  <div class="verse selected"><span class="verse-num">4</span>Permanecei em mim, e eu permanecerei em vós. Como o ramo não pode dar fruto de si mesmo, se não permanecer na videira, assim tampouco vós, se não permanecerdes em mim.</div>
+                  <div class="verse selected"><span class="verse-num">5</span>Eu sou a videira; vós, os ramos. Quem permanece em mim, e eu nele, esse dá muito fruto; pois sem mim nada podeis fazer.</div>
+                  <div class="verse"><span class="verse-num">6</span>Se alguém não permanecer em mim, será lançado fora como o ramo e secará.</div>
+                </div>
+
+                <div id="bible-loading" class="hidden" style="margin-top:8px;">
+                  <div class="shimmer" style="width:92%;"></div>
+                  <div class="shimmer" style="width:100%;"></div>
+                  <div class="shimmer" style="width:76%;"></div>
+                  <div class="shimmer" style="width:96%; margin-top:16px;"></div>
+                  <div class="shimmer" style="width:84%;"></div>
+                </div>
+              </div>
+
+              <!-- SCREEN: LITURGY -->
+              <div id="view-liturgy" class="hidden">
+                <div class="liturgy-date-bar">
+                  <span class="liturgy-season">Tempo Comum · Hoje</span>
+                  <span class="translation-pill">Domínio Público</span>
+                </div>
+                <div class="liturgy-tabs">
+                  <button class="lit-tab">1ª Leitura</button>
+                  <button class="lit-tab">Salmo</button>
+                  <button class="lit-tab active">Evangelho</button>
+                </div>
+
+                <div id="liturgy-normal">
+                  <div class="chapter-meta">
+                    <div class="chapter-title">João 15,1-8</div>
+                  </div>
+                  <div class="verse-list">
+                    <div class="verse"><span class="verse-num">1</span>Naquele tempo, disse Jesus a seus discípulos: «Eu sou a videira verdadeira, e meu Pai é o lavrador.»</div>
+                    <div class="verse"><span class="verse-num">4</span>Permanecei em mim, e eu permanecerei em vós. Como o ramo não pode dar fruto de si mesmo, se não permanecer na videira, assim tampouco vós.</div>
+                    <div class="verse"><span class="verse-num">5</span>Quem permanece em mim, e eu nele, esse dá muito fruto; pois sem mim nada podeis fazer.</div>
+                  </div>
+                  <div class="swipe-hint">
+                    <span>← Arraste para o Salmo</span>
+                    <span>1 toque para explicar</span>
+                  </div>
+                </div>
+
+                <div id="liturgy-loading" class="hidden">
+                  <div class="shimmer" style="width:60%;"></div>
+                  <div class="shimmer" style="width:100%; margin-top:12px;"></div>
+                  <div class="shimmer" style="width:90%;"></div>
+                </div>
+              </div>
+
+              <!-- SCREEN: AI EXPLANATION -->
+              <div id="view-ai" class="hidden">
+                <div class="ai-card" id="ai-normal">
+                  <span class="ai-ref-badge">João 15:4–5 · Explicação</span>
+                  <div class="ai-section">
+                    <h3>Em linguagem simples</h3>
+                    <p>Jesus usa a imagem da videira e dos ramos para mostrar que a vida espiritual não nasce do nosso esforço isolado. Assim como um galho só dá uvas enquanto está ligado ao tronco, nós só produzimos bons frutos quando mantemos nossa ligação viva com Ele.</p>
+                  </div>
+                  <div class="ai-section">
+                    <h3>Como aplicar hoje</h3>
+                    <p>Antes de correr para resolver tudo sozinho hoje, faça uma pausa curta de 2 minutos em silêncio e entregue uma decisão concreta do seu dia a Deus.</p>
+                  </div>
+                </div>
+
+                <div class="ai-card hidden" id="ai-loading">
+                  <span class="ai-ref-badge">João 15:4–5 · Gerando explicação…</span>
+                  <p style="font-size:13px;color:var(--reading-muted);">Lendo o trecho selecionado na sua conta OpenRouter…</p>
+                  <div>
+                    <div class="shimmer" style="width:45%;"></div>
+                    <div class="shimmer" style="width:100%;"></div>
+                    <div class="shimmer" style="width:88%;"></div>
+                  </div>
+                </div>
+
+                <div class="ai-card hidden" id="ai-fallback">
+                  <span class="ai-ref-badge">João 15:4–5 · Sem conta conectada</span>
+                  <p style="font-size:14px;line-height:1.55;">Você pode ver a explicação agora mesmo sem login: copiamos o trecho exato e o pedido pronto para você colar no Gemini.</p>
+                  <button class="btn-primary">Copiar prompt e abrir no Gemini ↗</button>
+                  <button class="btn-secondary">Conectar conta gratuita OpenRouter</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Floating Contextual Explain Bar -->
+          <button class="floating-explain" id="floating-explain">
+            <span id="floating-label">Explicar 2 versículos (Jo 15:4–5)</span>
+            <span>✦</span>
+          </button>
+
+          <!-- Bottom Navigation -->
+          <nav class="bottom-nav">
+            <button class="nav-item active" id="nav-bible">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span>Bíblia</span>
+            </button>
+            <button class="nav-item" id="nav-liturgy">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span>Liturgia</span>
+            </button>
+          </nav>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+  const directions = {
+    papel: {
+      tag: 'DIREÇÃO A · EDITORIAL CLÁSSICO',
+      title: 'Papel & Calma',
+      desc: 'Fundo marfim quente que descansa a vista, leitura bíblica em serifa clássica e interface limpa em sans-serif. O acento vinho litúrgico aparece apenas onde há ação ou seleção.',
+      swatches: [
+        { name: 'Papel', hex: '#FAF7F2' },
+        { name: 'Tinta', hex: '#26211C' },
+        { name: 'Vinho', hex: '#7C2D36' },
+        { name: 'Borda', hex: '#E6DDD0' }
+      ],
+      traits: [
+        'Sensação de livro bem impresso no celular',
+        'Serifa acolhedora no texto bíblico + UI limpa',
+        'Contraste suave sem branco ofuscante'
+      ]
+    },
+    serena: {
+      tag: 'DIREÇÃO B · CANÇÃO NOVA ATUALIZADA',
+      title: 'Serena Moderna',
+      desc: 'Visual claro, arejado e imediato com tipografia sans-serif nítida, abas em pílula e azul-marinho sereno. Muito familiar para quem já usa apps católicos e de leitura no celular.',
+      swatches: [
+        { name: 'Fundo', hex: '#F8FAFC' },
+        { name: 'Texto', hex: '#0F172A' },
+        { name: 'Azul', hex: '#1D4ED8' },
+        { name: 'Borda', hex: '#E2E8F0' }
+      ],
+      traits: [
+        'Máxima clareza e rapidez de escaneamento',
+        'Abas em pílula fáceis de tocar com o polegar',
+        'Estética contemporânea limpa e direta'
+      ]
+    },
+    monastica: {
+      tag: 'DIREÇÃO C · INESPERADA / MISSAL CONTEMPORÂNEO',
+      title: 'Silêncio Monástico',
+      desc: 'Ultra-minimalista e contemplativa: quase nenhuma borda ou sombra compete com a Palavra. Tons pedra/linho, verde-oliva profundo e números de versículo em dourado discreto.',
+      swatches: [
+        { name: 'Linho', hex: '#F4F3EE' },
+        { name: 'Grafite', hex: '#1F2421' },
+        { name: 'Oliva', hex: '#3A5A40' },
+        { name: 'Ouro', hex: '#8E733B' }
+      ],
+      traits: [
+        'Zero ruído visual: foco total na leitura',
+        'Abas com sublinhado fino estilo missal',
+        'Personalidade autoral única (foge do genérico)'
+      ]
+    }
+  };
+
+  let state = { dir: 'papel', screen: 'bible', uiState: 'normal', bgMode: 'default', fontSize: 18 };
+
+  const appRoot = document.getElementById('app-root');
+  const deviceFrame = document.getElementById('device-frame');
+
+  function render() {
+    appRoot.dataset.dir = state.dir;
+    appRoot.dataset.bgMode = state.bgMode;
+    appRoot.style.setProperty('--reading-font-size', state.fontSize + 'px');
+    document.getElementById('font-val').textContent = state.fontSize + 'px';
+
+    const d = directions[state.dir];
+    document.getElementById('dir-tag').textContent = d.tag;
+    document.getElementById('dir-title').textContent = d.title;
+    document.getElementById('dir-desc').textContent = d.desc;
+    document.getElementById('token-grid').innerHTML = d.swatches.map(s => `
+      <div class="swatch">
+        <span class="swatch-dot" style="background:${s.hex}"></span>
+        <div class="swatch-info">
+          <span class="swatch-name">${s.name}</span>
+          <span class="swatch-hex">${s.hex}</span>
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('dir-traits').innerHTML = d.traits.map(t => `<li>${t}</li>`).join('');
+
+    // Views
+    document.getElementById('view-bible').classList.toggle('hidden', state.screen !== 'bible');
+    document.getElementById('view-liturgy').classList.toggle('hidden', state.screen !== 'liturgy');
+    document.getElementById('view-ai').classList.toggle('hidden', state.screen !== 'ai');
+
+    // Header & Bottom Nav
+    document.getElementById('header-title').textContent =
+      state.screen === 'liturgy' ? 'Liturgia · 21 Dez ▾' :
+      state.screen === 'ai' ? '← Voltar à leitura' : 'João 15 ▾';
+    document.getElementById('nav-bible').classList.toggle('active', state.screen !== 'liturgy');
+    document.getElementById('nav-liturgy').classList.toggle('active', state.screen === 'liturgy');
+
+    // Floating CTA
+    const floating = document.getElementById('floating-explain');
+    floating.classList.toggle('hidden', state.screen === 'ai' || state.uiState === 'loading');
+    document.getElementById('floating-label').textContent =
+      state.screen === 'liturgy' ? 'Explicar este Evangelho' : 'Explicar 2 versículos (Jo 15:4–5)';
+
+    // States
+    document.getElementById('bible-normal').classList.toggle('hidden', state.uiState === 'loading');
+    document.getElementById('bible-loading').classList.toggle('hidden', state.uiState !== 'loading');
+    document.getElementById('liturgy-normal').classList.toggle('hidden', state.uiState === 'loading');
+    document.getElementById('liturgy-loading').classList.toggle('hidden', state.uiState !== 'loading');
+
+    document.getElementById('ai-normal').classList.toggle('hidden', state.uiState !== 'normal');
+    document.getElementById('ai-loading').classList.toggle('hidden', state.uiState !== 'loading');
+    document.getElementById('ai-fallback').classList.toggle('hidden', state.uiState !== 'fallback');
+  }
+
+  function bindGroup(id, key, onChange) {
+    const group = document.getElementById(id);
+    group.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        group.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        onChange(btn);
+        render();
+      });
+    });
+  }
+
+  bindGroup('dir-switch', 'dir', b => state.dir = b.dataset.dir);
+  bindGroup('screen-switch', 'screen', b => state.screen = b.dataset.screen);
+  bindGroup('state-switch', 'uiState', b => {
+    state.uiState = b.dataset.state;
+    if (state.uiState === 'fallback') {
+      state.screen = 'ai';
+      document.querySelectorAll('#screen-switch button').forEach(x => x.classList.toggle('active', x.dataset.screen === 'ai'));
+    }
+  });
+  bindGroup('vp-switch', 'vp', b => deviceFrame.classList.toggle('desktop', b.dataset.vp === 'desktop'));
+  bindGroup('bg-mode-switch', 'bgMode', b => state.bgMode = b.dataset.bg);
+
+  document.getElementById('font-dec').addEventListener('click', () => { state.fontSize = Math.max(14, state.fontSize - 2); render(); });
+  document.getElementById('font-inc').addEventListener('click', () => { state.fontSize = Math.min(26, state.fontSize + 2); render(); });
+  document.getElementById('floating-explain').addEventListener('click', () => {
+    state.screen = 'ai';
+    document.querySelectorAll('#screen-switch button').forEach(x => x.classList.toggle('active', x.dataset.screen === 'ai'));
+    render();
+  });
+  document.getElementById('nav-bible').addEventListener('click', () => {
+    state.screen = 'bible';
+    document.querySelectorAll('#screen-switch button').forEach(x => x.classList.toggle('active', x.dataset.screen === 'bible'));
+    render();
+  });
+  document.getElementById('nav-liturgy').addEventListener('click', () => {
+    state.screen = 'liturgy';
+    document.querySelectorAll('#screen-switch button').forEach(x => x.classList.toggle('active', x.dataset.screen === 'liturgy'));
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>

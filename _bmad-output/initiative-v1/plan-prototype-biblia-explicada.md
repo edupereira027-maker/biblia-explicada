@@ -3,14 +3,15 @@ title: 'Protótipo Web — Bíblia Explicada'
 type: feature
 ticket: ''
 created: '2026-12-21'
-status: in-progress
+status: built
 baseline_revision: 'NO_VCS'
 route: full
 route_source: auto
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran:
+  - quick
 review_loop_iteration: 0
 context:
   - _bmad-output/prototype-plan-biblia-explicada/prototype-plan-biblia-explicada.md
@@ -72,15 +73,15 @@ Repositório greenfield (`c:\Edu\Projetos\biblia-explicada` contém apenas `AGEN
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `.gitignore` e inicialização Git -- Criar `.gitignore`, inicializar repositório Git (`git init`), fazer commit base e criar/checkout na branch `prototype/bible-reader` -- Isolar o protótipo conforme `prototype-plan-biblia-explicada.md`.
-- [ ] `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx` -- Configurar projeto React 19 + TypeScript + Vite + Vitest com scripts `dev`, `build`, `test` e `typecheck` -- Base mínima sem backend ou banco de dados.
-- [ ] `src/data/books.ts` -- Definir lista canônica dos 66 livros em PT-BR com IDs USFM (`GEN`..`REV`) e capítulos -- Unificar seleção de livros entre `bible-api.com` e `helloao.org`.
-- [ ] `src/services/bibleApi.ts` -- Implementar clientes e parsers normalizados para `bible-api.com` e `bible.helloao.org` (incluindo filtro `language === 'por'` e extração segura de texto em `chapter.content`) -- Permitir comparação direta das duas fontes abertas.
-- [ ] `src/services/openRouterAuth.ts` -- Implementar geração PKCE S256, redirect para `openrouter.ai/auth`, troca `POST /api/v1/auth/keys`, persistência em `localStorage` e desconexão -- Habilitar login gratuito em 2 cliques sem chave manual.
-- [ ] `src/services/explainService.ts` -- Implementar prompt PT-BR, chamada `openrouter/free`, extração estruturada ("Em linguagem simples" / "Como aplicar hoje") e helper do fallback Gemini -- Entregar explicações consistentes e fallback zero-login.
-- [ ] `src/components/ReaderHeader.tsx`, `src/components/ChapterView.tsx`, `src/components/ExplanationDrawer.tsx` -- Implementar interface limpa de leitura, ação **Explicar capítulo** e **Explicar** por versículo, fluxo amigável de conexão e fallback Gemini -- Garantir foco em conforto de leitura e simplicidade para leigos.
-- [ ] `src/App.tsx`, `src/styles.css` -- Integrar estado de navegação (padrão inicial: Salmos 23), callback OAuth, cache leve em memória por capítulo e estilos responsivos de leitura -- Conectar ponta a ponta todos os fluxos do protótipo.
-- [ ] `src/services/__tests__/bibleApi.test.ts`, `src/services/__tests__/openRouterAuth.test.ts`, `src/services/__tests__/explainService.test.ts` -- Escrever testes unitários cobrindo todos os cenários R1–R6 da matriz I/O -- Garantir confiabilidade dos parsers, PKCE e tratamento de erros.
+- [x] `.gitignore` e inicialização Git -- Criar `.gitignore`, inicializar repositório Git (`git init`), fazer commit base e criar/checkout na branch `prototype/bible-reader` -- Isolar o protótipo conforme `prototype-plan-biblia-explicada.md`.
+- [x] `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx` -- Configurar projeto React 19 + TypeScript + Vite + Vitest com scripts `dev`, `build`, `test` e `typecheck` -- Base mínima sem backend ou banco de dados.
+- [x] `src/data/books.ts` -- Definir lista canônica dos 66 livros em PT-BR com IDs USFM (`GEN`..`REV`) e capítulos -- Unificar seleção de livros entre `bible-api.com` e `helloao.org`.
+- [x] `src/services/bibleApi.ts` -- Implementar clientes e parsers normalizados para `bible-api.com` e `bible.helloao.org` (incluindo filtro `language === 'por'` e extração segura de texto em `chapter.content`) -- Permitir comparação direta das duas fontes abertas.
+- [x] `src/services/openRouterAuth.ts` -- Implementar geração PKCE S256, redirect para `openrouter.ai/auth`, troca `POST /api/v1/auth/keys`, persistência em `localStorage` e desconexão -- Habilitar login gratuito em 2 cliques sem chave manual.
+- [x] `src/services/explainService.ts` -- Implementar prompt PT-BR, chamada `openrouter/free`, extração estruturada ("Em linguagem simples" / "Como aplicar hoje") e helper do fallback Gemini -- Entregar explicações consistentes e fallback zero-login.
+- [x] `src/components/ReaderHeader.tsx`, `src/components/ChapterView.tsx`, `src/components/ExplanationDrawer.tsx` -- Implementar interface limpa de leitura, ação **Explicar capítulo** e **Explicar** por versículo, fluxo amigável de conexão e fallback Gemini -- Garantir foco em conforto de leitura e simplicidade para leigos.
+- [x] `src/App.tsx`, `src/styles.css` -- Integrar estado de navegação (padrão inicial: Salmos 23), callback OAuth, cache leve em memória por capítulo e estilos responsivos de leitura -- Conectar ponta a ponta todos os fluxos do protótipo.
+- [x] `src/services/__tests__/bibleApi.test.ts`, `src/services/__tests__/openRouterAuth.test.ts`, `src/services/__tests__/explainService.test.ts` -- Escrever testes unitários cobrindo todos os cenários R1–R6 da matriz I/O -- Garantir confiabilidade dos parsers, PKCE e tratamento de erros.
 
 **Acceptance Criteria:**
 - R1/R2: WHEN o usuário abre o app, the system shall carregar um capítulo inicial legível (Salmos 23) e permitir alternar entre `bible-api.com` e traduções PT-BR da `bible.helloao.org` sem recarregar a página.
@@ -91,9 +92,23 @@ Repositório greenfield (`c:\Edu\Projetos\biblia-explicada` contém apenas `AGEN
 
 ## Implementation Notes
 
+- Repositório Git inicializado em `c:\Edu\Projetos\biblia-explicada` (commit base `b0bf861`) e branch `prototype/bible-reader` criada.
+- Protótipo implementado em React 19 + TypeScript + Vite + Vitest (19 testes cobrindo R1–R6).
+- Todos os 5 patches da revisão `quick` foram aplicados (StrictMode OAuth PKCE, retry de traduções HelloAO, guarda de requisições obsoletas em explicações, aguardar `books.json` antes do capítulo na HelloAO e foco preservado no fallback manual do Gemini).
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Pass 1 (`quick`) — 1 high, 3 medium, 1 low, 0 false, 0 maybe-false
+
+| Finding | Verdict | Route | Evidence / Action |
+|---|---|---|---|
+| `src/App.tsx:107-141` & `src/main.tsx:11-15` (R4 OAuth callback breaks in React `StrictMode`) | high | patch | Verified: `StrictMode` double-mount sets `cancelled = true` after `clearOAuthCodeFromUrl()` strips `?code`, dropping `setApiKey`/`setIsConnectingAuth(false)` and stranding UI in "Conectando...". Sent patch to implementer. |
+| `src/App.tsx:144-173` & `339-343` (R2 retry after `fetchHelloAoTranslations` failure does nothing) | medium | patch | Verified: `handleRetryChapter` increments `reloadNonce`, but the `helloao` translations `useEffect` does not depend on `reloadNonce` and chapter fetch returns early with empty `selectedTranslationId`. Sent patch to implementer. |
+| `src/App.tsx:371-404` (R5 stale in-flight explanation can overwrite newer selection) | medium | patch | Verified: `runExplanation` lacks a request sequence/cancellation guard, so slow responses can overwrite a newer passage or closed drawer. Sent patch to implementer. |
+| `src/services/explainService.ts:199-230` (R6 opens Gemini tab even when clipboard copy fails) | low | patch | Verified: `copyPromptAndOpenGemini` opens a new tab unconditionally even when `copied === false`, taking focus away from the manual copy `<textarea>`. Sent patch to implementer. |
+| `src/App.tsx:98-104,176-212,225-289` (R2/R3 chapter fetch races ahead of `helloao` `books.json`) | medium | patch | Verified: chapter fetch runs immediately while `books.json` is still loading, causing an avoidable 404/error flash on NT-only translations. Sent patch to implementer. |
 
 ## Design Notes
 

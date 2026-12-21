@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Epic Technical Design — E01: Leitor da Bíblia multilíngue e base PWA</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #141619;
+      --surface: #1D2026;
+      --subtle: #252931;
+      --ink: #ECEAE4;
+      --muted: #A1A7B3;
+      --accent: #60A5FA;
+      --accent-ink: #0F172A;
+      --accent-soft: #1E3A5F;
+      --border: #2D323D;
+      --ok: #34D399;
+      --warn: #FBBF24;
+      --err: #F87171;
+      --code-bg: #0E1014;
+      --shadow: none;
+    }
+    [data-theme="light"] {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --subtle: #EEF2F7;
+      --ink: #0F172A;
+      --muted: #475569;
+      --accent: #1D4ED8;
+      --accent-ink: #FFFFFF;
+      --accent-soft: #DBEAFE;
+      --border: #E2E8F0;
+      --ok: #059669;
+      --warn: #B45309;
+      --err: #B91C1C;
+      --code-bg: #F1F5F9;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="sepia"] {
+      --bg: #F4ECD8;
+      --surface: #FAF4E6;
+      --subtle: #EAE0C8;
+      --ink: #3B2F23;
+      --muted: #6E5D4B;
+      --accent: #1D4ED8;
+      --accent-ink: #FFFFFF;
+      --accent-soft: #DCE6F7;
+      --border: #DFD2B6;
+      --ok: #047857;
+      --warn: #B45309;
+      --err: #B91C1C;
+      --code-bg: #EFE5CE;
+      --shadow: 0 4px 14px rgba(59, 47, 35, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .topbar {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+    .badge.ok { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
+    .badge.warn { background: rgba(251, 191, 36, 0.16); color: var(--warn); }
+    .badge.err { background: rgba(248, 113, 113, 0.16); color: var(--err); }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .theme-switch { display: flex; gap: 6px; }
+    .theme-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .nav-tabs {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px 10px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .nav-tab.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin: 6px 0 4px; color: var(--ink); }
+    .kpi-sub { font-size: 13px; color: var(--muted); }
+    h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: -0.01em; }
+    h3 { margin: 18px 0 8px; font-size: 15px; color: var(--accent); }
+    p { margin: 0 0 12px; color: var(--ink); }
+    ul { margin: 0 0 12px; padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    .table-wrap { overflow-x: auto; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); background: var(--subtle); }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    pre {
+      margin: 10px 0 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    pre code { background: none; border: none; padding: 0; }
+    .ad-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .ad-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .ad-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+    .ad-meta { font-size: 13px; margin-bottom: 6px; }
+    .ad-meta strong { color: var(--muted); }
+    .svg-box {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    footer {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 20px 40px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <span class="badge">E01 · arch-epic</span>
+        <span class="badge ok">FINAL</span>
+        <h1>Leitor da Bíblia multilíngue e base PWA</h1>
+      </div>
+      <div class="theme-switch" role="group" aria-label="Tema visual Serena Moderna">
+        <button class="theme-btn active" data-set-theme="dark">Noturno</button>
+        <button class="theme-btn" data-set-theme="light">Claro</button>
+        <button class="theme-btn" data-set-theme="sepia">Sépia</button>
+      </div>
+    </div>
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="overview">Visão Geral &amp; APIs</button>
+      <button class="nav-tab" data-tab="contracts">Contratos de Domínio</button>
+      <button class="nav-tab" data-tab="workbox">Workbox &amp; Storage</button>
+      <button class="nav-tab" data-tab="flows">Fluxos &amp; Estados</button>
+      <button class="nav-tab" data-tab="decisions">Decisões (AD-8..11)</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-overview" class="panel active">
+      <div class="hero-grid">
+        <div class="card">
+          <div class="kpi-label">Cobertura &amp; OKRs</div>
+          <div class="kpi-val">CAP-1 · OKR-1 / OKR-4</div>
+          <div class="kpi-sub">≤ 3s (4G/Wi-Fi) · ≤ 1,5s (Bom) · ≤ 500ms em cache</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Invariantes</div>
+          <div class="kpi-val">INV-1 · INV-3 · INV-4</div>
+          <div class="kpi-sub">Licenças abertas · 0 segredos · Dados só no aparelho</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Abertura Padrão (AD-11)</div>
+          <div class="kpi-val">bible-api:blivre · JHN 1</div>
+          <div class="kpi-sub">Tema Noturno padrão · 73 livros USFM no domínio</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Service Worker (AD-10)</div>
+          <div class="kpi-val">autoUpdate · 150 cap.</div>
+          <div class="kpi-sub">CacheFirst 30d · Bypass estrito OpenRouter / OAuth</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Validação ao vivo das APIs externas (2026-12-21)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Fonte</th><th>Endpoint</th><th>HTTP / CORS / Cache</th><th>Achados concretos</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>helloao.org</strong></td>
+                <td><code>GET /api/available_translations.json</code></td>
+                <td><span class="badge ok">200</span> <code>CORS: *</code><br/><code>max-age=86400</code></td>
+                <td>1.530 traduções: <strong>5 <code>por</code></strong> (<code>por_blj</code>, <code>por_onbv</code>, <code>por_bsl</code> [66+15 apócrifos], <code>por_blt</code> [27], <code>por_tft</code> [27]), <strong>9 <code>spa</code></strong>, <strong>55 <code>eng</code></strong> (inclui porções de 1–6 livros filtradas por <code>numberOfBooks &gt;= 27</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>helloao.org</strong></td>
+                <td><code>GET /api/por_blj/JHN/15.json</code></td>
+                <td><span class="badge ok">200</span> <code>CORS: *</code><br/><code>max-age=86400</code></td>
+                <td><code>chapter.content[]</code> com <code>type: 'verse'</code> (<code>number</code>, <code>content</code> com strings/objetos) e <code>line_break</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Bible-API.com</strong></td>
+                <td><code>GET /data</code></td>
+                <td><span class="badge ok">200</span> <code>CORS: *</code><br/><span class="badge warn">Sem Cache-Control</span></td>
+                <td>Catálogo dinâmico oficial: <strong>7 <code>por</code></strong> (<code>blivre</code>, <code>arc1911</code>, <code>bdl</code>, <code>bpm</code>, <code>onbv</code>, <code>blt</code>, <code>tftp</code>), <strong>4 <code>spa</code></strong> (<code>bes</code>, <code>pddpt</code>, <code>rv1909</code>, <code>vbl</code>), <strong>10 <code>eng</code></strong> (<code>web</code>, <code>bsb</code>, <code>kjv</code>, <code>asv</code>, <code>bbe</code>, <code>darby</code>, <code>dra</code>, <code>oeb-us</code>, <code>oeb-cw</code>, <code>webbe</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Bible-API.com</strong></td>
+                <td><code>GET /data/{id}/JHN/15</code></td>
+                <td><span class="badge ok">200</span> <code>CORS: *</code><br/><span class="badge warn">Sem Cache-Control</span></td>
+                <td>Testado com <code>blivre</code>, <code>web</code>, <code>kjv</code>, <code>rv1909</code>, <code>bbe</code>, <code>oeb-us</code> (27 versículos). Atenção: <code>almeida</code> e <code>rvr</code> retornam <code>404</code> (IDs reais: <code>arc1911</code> e <code>rv1909</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Herdado do Spine &amp; Impacto no Contract Index</h2>
+        <div class="pill-row">
+          <span class="badge">AD-1 Client-side SPA/PWA</span>
+          <span class="badge">AD-2 USFM Canônico</span>
+          <span class="badge">AD-4 Tailwind v4 + :root</span>
+          <span class="badge">AD-5 Workbox + Bypass IA</span>
+          <span class="badge">AD-6 Storage Namespaced</span>
+          <span class="badge">AD-7 Vercel em /</span>
+        </div>
+        <p style="margin-top: 12px;">Zero conflitos com o spine. As duas linhas de <code>E01</code> no Contract Index do <code>arch-spine</code> foram atualizadas de <code>Planned</code> para <code>Defined</code> apontando para <code>contract.yaml</code> (<code>src/domain/bible/</code> e <code>src/domain/shared/</code>).</p>
+      </div>
+    </section>
+
+    <section id="tab-contracts" class="panel">
+      <div class="card">
+        <h2>src/domain/bible/ — Contratos Canônicos (AD-9)</h2>
+        <p>Contrato legível por máquina em <code>contract.yaml</code>. Consumido por <code>E01</code>, <code>E03</code> (liturgia + deuterocanônicos) e <code>E04</code> (explicação fiel ao trecho — <code>INV-6</code>).</p>
+        <pre><code>export type BibleLanguage = 'pt' | 'es' | 'en';
+export type BibleSource = 'bible-api' | 'helloao' | 'local-pd';
+export type Testament = 'AT' | 'NT';
+export type BookCanon = 'proto' | 'deutero';
+
+// 73 livros USFM: 66 protocanônicos + 7 deuterocanônicos (TOB, JDT, WIS, SIR, BAR, 1MA, 2MA)
+export type UsfmBookId = 'GEN' | /* ... 73 códigos USFM 3 letras ... */ 'REV';
+
+export interface BibleBook {
+  readonly id: UsfmBookId;
+  readonly name: string;         // pt-BR
+  readonly testament: Testament;
+  readonly canon: BookCanon;
+  readonly chapters: number;
+}
+
+export type TranslationId = `${BibleSource}:${string}`;
+export type TranslationScope = 'full' | 'nt-only' | 'with-deutero';
+
+export interface Translation {
+  readonly id: TranslationId;    // ex.: "bible-api:blivre", "helloao:por_blj"
+  readonly source: BibleSource;
+  readonly rawId: string;
+  readonly language: BibleLanguage;
+  readonly name: string;
+  readonly shortName: string;
+  readonly scope: TranslationScope;
+  readonly bookCount: number;
+  readonly license: string;
+  readonly licenseUrl?: string;
+}
+
+export interface Verse { readonly number: number; readonly text: string; }
+
+export type PassageScope =
+  | { readonly kind: 'chapter' }
+  | { readonly kind: 'verses'; readonly numbers: readonly number[] };
+
+export interface Passage {
+  readonly translationId: TranslationId;
+  readonly translationName: string;
+  readonly language: BibleLanguage;
+  readonly bookId: UsfmBookId;
+  readonly bookName: string;
+  readonly chapter: number;
+  readonly verses: readonly Verse[];
+  readonly scope: PassageScope;
+  readonly referenceLabel: string; // ex.: "João 15" ou "João 15:4–5"
+}
+
+export interface BibleProvider {
+  readonly source: BibleSource;
+  listTranslations(signal?: AbortSignal): Promise&lt;readonly Translation[]&gt;;
+  getBooks(rawTranslationId: string, signal?: AbortSignal): Promise&lt;readonly BibleBook[]&gt;;
+  getChapter(rawTranslationId: string, bookId: UsfmBookId, chapter: number, signal?: AbortSignal): Promise&lt;Passage&gt;;
+}</code></pre>
+        <ul>
+          <li><code>slicePassage(chapter, verseNumbers)</code>: ordena/deduplica versículos, preserva texto literal (<code>INV-6</code>) e lança <code>AppError('NOT_FOUND')</code> se vazio.</li>
+          <li><code>resolveValidReference(books, bookId, chapter)</code>: preserva referência ao trocar tradução (<code>E01-REQ-04</code>) ou ajusta com aviso <code>pt-BR</code>.</li>
+          <li><code>getBooks</code>: <code>helloao</code> consulta <code>/{rawId}/books.json</code>; <code>bible-api</code> deriva os 66 livros localmente via <code>scope</code> sem HTTP extra.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>src/domain/shared/ — Plataforma Compartilhada</h2>
+        <pre><code>export type AppErrorCode =
+  | 'NETWORK' | 'NOT_FOUND' | 'RATE_LIMITED'
+  | 'AUTH_EXPIRED' | 'PARSE_ERROR' | 'UNAVAILABLE';
+
+export class AppError extends Error {
+  readonly code: AppErrorCode;
+  readonly retryable: boolean;
+  readonly cause?: unknown;
+}
+
+export interface StoragePort {
+  get&lt;T&gt;(key: string): T | null;
+  set&lt;T&gt;(key: string, value: T): void;
+  remove(key: string): void;
+  readonly isMemoryFallback: boolean;
+}
+
+export function getLocalDateIso(date?: Date): string; // "YYYY-MM-DD" local</code></pre>
+      </div>
+    </section>
+
+    <section id="tab-workbox" class="panel">
+      <div class="card">
+        <h2>Regras Concretas de Runtime Cache — vite-plugin-pwa (AD-10)</h2>
+        <p><code>registerType: 'autoUpdate'</code> · <code>navigateFallbackDenylist: [/^\/auth\/callback/]</code></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Padrão (urlPattern)</th><th>Estratégia</th><th>Cache</th><th>Limites &amp; TTL</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>^https://openrouter\.ai/.*</code> e <code>[?&amp;]code=</code></td>
+                <td><span class="badge err">NetworkOnly</span></td>
+                <td>—</td>
+                <td>Bypass estrito (OAuth PKCE e streaming IA — <code>AD-5</code>)</td>
+              </tr>
+              <tr>
+                <td><code>available_translations.json</code> e <code>bible-api.com/data</code></td>
+                <td><span class="badge warn">StaleWhileRevalidate</span></td>
+                <td><code>bible-catalogs-v1</code></td>
+                <td><code>maxEntries: 10</code> · 7 dias · <code>statuses: [0, 200]</code></td>
+              </tr>
+              <tr>
+                <td><code>helloao.org/api/*/books.json</code></td>
+                <td><span class="badge ok">CacheFirst</span></td>
+                <td><code>bible-books-v1</code></td>
+                <td><code>maxEntries: 40</code> · 30 dias · <code>statuses: [0, 200]</code></td>
+              </tr>
+              <tr>
+                <td>Capítulos <code>helloao.org</code> e <code>bible-api.com</code></td>
+                <td><span class="badge ok">CacheFirst</span></td>
+                <td><code>bible-chapters-v1</code></td>
+                <td><code>maxEntries: 150</code> · 30 dias · <code>statuses: [0, 200]</code> (≤ 500ms)</td>
+              </tr>
+              <tr>
+                <td><code>^/pd-bible/pt/.*\.json$</code> (pronto para E03)</td>
+                <td><span class="badge ok">CacheFirst</span></td>
+                <td><code>pd-bible-pt-v1</code></td>
+                <td><code>maxEntries: 20</code> · 30 dias</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Schema localStorage &amp; Fallback em Memória (AD-6, E01-REQ-10)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Chave</th><th>Dono</th><th>Formato</th><th>Recuperação</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>biblia_explicada:v1:last-reading</code></td>
+                <td><code>E01</code></td>
+                <td><code>{ version: 1, translationId, bookId, chapter, updatedAt }</code></td>
+                <td>JSON inválido ou versão divergente volta para <code>bible-api:blivre</code> / <code>JHN 1</code>.</td>
+              </tr>
+              <tr>
+                <td><code>biblia_explicada:v1:preferences</code></td>
+                <td><code>E02</code></td>
+                <td>Reservada para <code>E02</code></td>
+                <td>Não tocada por <code>E01</code>.</td>
+              </tr>
+              <tr>
+                <td><code>biblia_explicada:v1:ai-session</code></td>
+                <td><code>E04</code></td>
+                <td>Reservada para <code>E04</code></td>
+                <td>Não tocada por <code>E01</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top: 12px;">Se <code>localStorage</code> lançar <code>SecurityError</code> ou <code>QuotaExceededError</code>, o adaptador alterna silenciosamente para <code>Map&lt;string, string&gt;</code> em memória (<code>isMemoryFallback = true</code>).</p>
+      </div>
+    </section>
+
+    <section id="tab-flows" class="panel">
+      <div class="card">
+        <h2>Fluxo de Carregamento, Cache Workbox e Telemetria (E01-REQ-07..11)</h2>
+        <div class="svg-box">
+          <svg viewBox="0 0 880 260" width="100%" height="auto" role="img" aria-label="Fluxo de carga de capítulo com Workbox CacheFirst e recuperação de erro">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#60A5FA" />
+              </marker>
+              <marker id="arr-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#34D399" />
+              </marker>
+              <marker id="arr-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#F87171" />
+              </marker>
+            </defs>
+            <rect x="16" y="88" width="150" height="66" rx="12" fill="#1D2026" stroke="#60A5FA" stroke-width="1.5" />
+            <text x="91" y="114" fill="#ECEAE4" font-size="13" font-weight="700" text-anchor="middle">BibleReaderPage</text>
+            <text x="91" y="134" fill="#A1A7B3" font-size="11" text-anchor="middle">Skeleton + AbortCtrl</text>
+
+            <rect x="210" y="88" width="170" height="66" rx="12" fill="#1D2026" stroke="#60A5FA" stroke-width="1.5" />
+            <text x="295" y="114" fill="#ECEAE4" font-size="13" font-weight="700" text-anchor="middle">BibleService</text>
+            <text x="295" y="134" fill="#A1A7B3" font-size="11" text-anchor="middle">performance.measure</text>
+
+            <rect x="424" y="88" width="180" height="66" rx="12" fill="#1D2026" stroke="#34D399" stroke-width="1.5" />
+            <text x="514" y="114" fill="#ECEAE4" font-size="13" font-weight="700" text-anchor="middle">Workbox (CacheFirst)</text>
+            <text x="514" y="134" fill="#34D399" font-size="11" text-anchor="middle">Hit ≤ 500ms (150 cap / 30d)</text>
+
+            <rect x="656" y="26" width="206" height="64" rx="12" fill="#1D2026" stroke="#60A5FA" stroke-width="1.5" />
+            <text x="759" y="52" fill="#ECEAE4" font-size="13" font-weight="700" text-anchor="middle">Bible-API / helloao.org</text>
+            <text x="759" y="72" fill="#A1A7B3" font-size="11" text-anchor="middle">Cache miss → 200 JSON (CORS *)</text>
+
+            <rect x="656" y="162" width="206" height="66" rx="12" fill="#1D2026" stroke="#F87171" stroke-width="1.5" />
+            <text x="759" y="188" fill="#F87171" font-size="13" font-weight="700" text-anchor="middle">AppError (pt-BR)</text>
+            <text x="759" y="208" fill="#A1A7B3" font-size="11" text-anchor="middle">Tentar novamente / Trocar tradução</text>
+
+            <rect x="16" y="190" width="210" height="52" rx="10" fill="#1D2026" stroke="#2D323D" stroke-width="1.5" />
+            <text x="121" y="212" fill="#ECEAE4" font-size="12" font-weight="700" text-anchor="middle">StoragePort (last-reading)</text>
+            <text x="121" y="230" fill="#A1A7B3" font-size="11" text-anchor="middle">localStorage → fallback memória</text>
+
+            <line x1="166" y1="121" x2="208" y2="121" stroke="#60A5FA" stroke-width="1.8" marker-end="url(#arr)" />
+            <line x1="380" y1="121" x2="422" y2="121" stroke="#60A5FA" stroke-width="1.8" marker-end="url(#arr)" />
+            <path d="M 604 108 L 654 64" stroke="#60A5FA" stroke-width="1.8" fill="none" marker-end="url(#arr)" />
+            <path d="M 604 134 L 654 188" stroke="#F87171" stroke-width="1.8" fill="none" marker-end="url(#arr-err)" />
+            <path d="M 514 88 C 514 34, 91 34, 91 86" stroke="#34D399" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#arr-ok)" />
+            <text x="302" y="34" fill="#34D399" font-size="11" font-weight="600" text-anchor="middle">Passage normalizada + tokens :root</text>
+            <line x1="91" y1="154" x2="91" y2="188" stroke="#60A5FA" stroke-width="1.5" marker-end="url(#arr)" />
+          </svg>
+        </div>
+        <p>Trocas rápidas cancelam a requisição anterior via <code>AbortController</code>; saltos para versículo rolam até <code>[data-verse-number]</code> respeitando <code>prefers-reduced-motion</code>.</p>
+      </div>
+    </section>
+
+    <section id="tab-decisions" class="panel">
+      <div class="ad-grid">
+        <div class="ad-card">
+          <div class="ad-title">AD-8 — Catálogo híbrido com seed estático e filtro ≥ 27 livros</div>
+          <div class="ad-meta"><strong>Binds:</strong> E01, E03</div>
+          <div class="ad-meta"><strong>Prevents:</strong> Abertura bloqueada por catálogo remoto e porções de 1–6 livros em EN.</div>
+          <div class="ad-meta"><strong>Rule:</strong> <code>BibleCatalogService</code> exibe seed estático imediato e mescla em paralelo <code>bible-api.com/data</code> e <code>helloao.org</code> filtrando <code>por/spa/eng</code> com <code>numberOfBooks &gt;= 27</code>.</div>
+        </div>
+        <div class="ad-card">
+          <div class="ad-title">AD-9 — Tabela USFM de 73 livros e Passage imutável</div>
+          <div class="ad-meta"><strong>Binds:</strong> E01, E03, E04</div>
+          <div class="ad-meta"><strong>Prevents:</strong> Refatoração de tipos em E03 (deuterocanônicos) e quebra de <code>INV-6</code> em E04.</div>
+          <div class="ad-meta"><strong>Rule:</strong> <code>src/domain/bible/</code> define os 73 livros USFM com <code>canon: 'proto' | 'deutero'</code> e expõe <code>slicePassage</code> puro.</div>
+        </div>
+        <div class="ad-card">
+          <div class="ad-title">AD-10 — Workbox Runtime Cache e atualização autoUpdate</div>
+          <div class="ad-meta"><strong>Binds:</strong> E01, E03, E04</div>
+          <div class="ad-meta"><strong>Prevents:</strong> Falha em <code>OKR-4</code> (≤ 500ms) sem <code>Cache-Control</code> e interceptação de OAuth/IA.</div>
+          <div class="ad-meta"><strong>Rule:</strong> <code>registerType: 'autoUpdate'</code>, <code>navigateFallbackDenylist: [/^\/auth\/callback/]</code>, <code>NetworkOnly</code> em <code>openrouter.ai</code> / <code>?code=</code>, <code>StaleWhileRevalidate</code> em catálogos e <code>CacheFirst</code> em livros/capítulos.</div>
+        </div>
+        <div class="ad-card">
+          <div class="ad-title">AD-11 — Abertura padrão JHN 1 e telemetria local</div>
+          <div class="ad-meta"><strong>Binds:</strong> E01</div>
+          <div class="ad-meta"><strong>Prevents:</strong> Tela vazia no primeiro acesso e ausência de evidência para <code>OKR-4</code>.</div>
+          <div class="ad-meta"><strong>Rule:</strong> Sem <code>last-reading</code> válido, abre <code>bible-api:blivre</code> em <code>JHN 1</code>; cada carga concluída registra <code>performance.measure('bible:load-chapter')</code> localmente (<code>INV-4</code>).</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Bíblia Explicada v1 · Epic Technical Design E01 · Status: final · 2026-12-21 · Fonte canônica: <code>arch-epic-leitor-biblia-pwa.md</code> &amp; <code>contract.yaml</code>
+  </footer>
+
+  <script>
+    document.querySelectorAll('[data-set-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.documentElement.setAttribute('data-theme', btn.dataset.setTheme);
+        document.querySelectorAll('[data-set-theme]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+    document.querySelectorAll('[data-tab]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

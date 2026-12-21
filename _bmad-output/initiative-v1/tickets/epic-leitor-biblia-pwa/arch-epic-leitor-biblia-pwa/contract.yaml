@@ -1,0 +1,197 @@
+schema_version: "1.0.0"
+status: final
+epic: epic-leitor-biblia-pwa
+owner: E01
+consumers:
+  - E02
+  - E03
+  - E04
+updated: "2026-12-21"
+
+modules:
+  bible:
+    canonical_path: src/domain/bible/
+    types:
+      BibleLanguage:
+        enum: [pt, es, en]
+      BibleSource:
+        enum: [bible-api, helloao, local-pd]
+      Testament:
+        enum: [AT, NT]
+      BookCanon:
+        enum: [proto, deutero]
+      UsfmBookId:
+        description: "73 canonical 3-letter uppercase USFM book codes (66 protocanonical + 7 deuterocanonical: TOB, JDT, WIS, SIR, BAR, 1MA, 2MA)"
+        pattern: "^[A-Z0-9]{3}$"
+      TranslationId:
+        description: "Namespaced translation identifier <source>:<rawId>"
+        pattern: "^(bible-api|helloao|local-pd):[a-zA-Z0-9_-]+$"
+      TranslationScope:
+        enum: [full, nt-only, with-deutero]
+      BibleBook:
+        type: object
+        required: [id, name, testament, canon, chapters]
+        properties:
+          id: { $ref: "#/modules/bible/types/UsfmBookId" }
+          name: { type: string }
+          testament: { $ref: "#/modules/bible/types/Testament" }
+          canon: { $ref: "#/modules/bible/types/BookCanon" }
+          chapters: { type: integer, minimum: 1 }
+      Translation:
+        type: object
+        required: [id, source, rawId, language, name, shortName, scope, bookCount, license]
+        properties:
+          id: { $ref: "#/modules/bible/types/TranslationId" }
+          source: { $ref: "#/modules/bible/types/BibleSource" }
+          rawId: { type: string }
+          language: { $ref: "#/modules/bible/types/BibleLanguage" }
+          name: { type: string }
+          shortName: { type: string }
+          scope: { $ref: "#/modules/bible/types/TranslationScope" }
+          bookCount: { type: integer, minimum: 1 }
+          license: { type: string }
+          licenseUrl: { type: string, format: uri }
+      Verse:
+        type: object
+        required: [number, text]
+        properties:
+          number: { type: integer, minimum: 1 }
+          text: { type: string, minLength: 1 }
+      PassageScope:
+        oneOf:
+          - type: object
+            required: [kind]
+            properties:
+              kind: { const: chapter }
+          - type: object
+            required: [kind, numbers]
+            properties:
+              kind: { const: verses }
+              numbers:
+                type: array
+                minItems: 1
+                items: { type: integer, minimum: 1 }
+      Passage:
+        type: object
+        required: [translationId, translationName, language, bookId, bookName, chapter, verses, scope, referenceLabel]
+        properties:
+          translationId: { $ref: "#/modules/bible/types/TranslationId" }
+          translationName: { type: string }
+          language: { $ref: "#/modules/bible/types/BibleLanguage" }
+          bookId: { $ref: "#/modules/bible/types/UsfmBookId" }
+          bookName: { type: string }
+          chapter: { type: integer, minimum: 1 }
+          verses:
+            type: array
+            minItems: 1
+            items: { $ref: "#/modules/bible/types/Verse" }
+          scope: { $ref: "#/modules/bible/types/PassageScope" }
+          referenceLabel: { type: string }
+    ports:
+      BibleProvider:
+        methods:
+          - name: listTranslations
+            params: [{ name: signal, type: AbortSignal, optional: true }]
+            returns: "Promise<readonly Translation[]>"
+          - name: getBooks
+            params:
+              - { name: rawTranslationId, type: string }
+              - { name: signal, type: AbortSignal, optional: true }
+            returns: "Promise<readonly BibleBook[]>"
+          - name: getChapter
+            params:
+              - { name: rawTranslationId, type: string }
+              - { name: bookId, type: UsfmBookId }
+              - { name: chapter, type: number }
+              - { name: signal, type: AbortSignal, optional: true }
+            returns: "Promise<Passage>"
+    pure_helpers:
+      - name: slicePassage
+        signature: "(chapter: Passage, verseNumbers: readonly number[]) => Passage"
+      - name: resolveValidReference
+        signature: "(books: readonly BibleBook[], desiredBookId: UsfmBookId, desiredChapter: number) => { bookId: UsfmBookId; chapter: number; adjusted: boolean; notice?: string }"
+      - name: parseTranslationId
+        signature: "(id: TranslationId) => { source: BibleSource; rawId: string }"
+
+  shared:
+    canonical_path: src/domain/shared/
+    types:
+      AppErrorCode:
+        enum: [NETWORK, NOT_FOUND, RATE_LIMITED, AUTH_EXPIRED, PARSE_ERROR, UNAVAILABLE]
+      AppError:
+        type: object
+        required: [code, message, retryable]
+        properties:
+          code: { $ref: "#/modules/shared/types/AppErrorCode" }
+          message: { type: string, description: "User-facing pt-BR message without technical jargon" }
+          retryable: { type: boolean }
+          cause: { description: "Optional underlying error for local debugging" }
+    ports:
+      StoragePort:
+        namespace_prefix: "biblia_explicada:v1:"
+        keys:
+          last-reading:
+            owner: E01
+            schema:
+              type: object
+              required: [version, translationId, bookId, chapter, updatedAt]
+              properties:
+                version: { const: 1 }
+                translationId: { $ref: "#/modules/bible/types/TranslationId" }
+                bookId: { $ref: "#/modules/bible/types/UsfmBookId" }
+                chapter: { type: integer, minimum: 1 }
+                updatedAt: { type: string, format: date-time }
+          preferences:
+            owner: E02
+          ai-session:
+            owner: E04
+        methods:
+          - name: get
+            signature: "<T>(key: string) => T | null"
+          - name: set
+            signature: "<T>(key: string, value: T) => void"
+          - name: remove
+            signature: "(key: string) => void"
+        properties:
+          - name: isMemoryFallback
+            type: boolean
+    pure_helpers:
+      - name: getLocalDateIso
+        signature: "(date?: Date) => string"
+        description: "Returns YYYY-MM-DD in device local timezone"
+
+workbox_runtime_cache:
+  registerType: autoUpdate
+  navigateFallbackDenylist:
+    - "^/auth/callback"
+  rules:
+    - id: openrouter-and-oauth-bypass
+      urlPattern: "(^https://openrouter\\.ai/.*|[?&]code=)"
+      handler: NetworkOnly
+    - id: bible-catalogs
+      urlPattern: "^https://(bible\\.helloao\\.org/api/available_translations\\.json|bible-api\\.com/data)$"
+      handler: StaleWhileRevalidate
+      cacheName: bible-catalogs-v1
+      maxEntries: 10
+      maxAgeSeconds: 604800
+      cacheableStatuses: [0, 200]
+    - id: helloao-books
+      urlPattern: "^https://bible\\.helloao\\.org/api/[^/]+/books\\.json$"
+      handler: CacheFirst
+      cacheName: bible-books-v1
+      maxEntries: 40
+      maxAgeSeconds: 2592000
+      cacheableStatuses: [0, 200]
+    - id: bible-chapters
+      urlPattern: "^https://(bible\\.helloao\\.org/api/[^/]+/[A-Z0-9]{3}/\\d+\\.json|bible-api\\.com/data/[^/]+/[A-Za-z0-9]{3}/\\d+)$"
+      handler: CacheFirst
+      cacheName: bible-chapters-v1
+      maxEntries: 150
+      maxAgeSeconds: 2592000
+      cacheableStatuses: [0, 200]
+    - id: pd-bible-pt
+      urlPattern: "^/pd-bible/pt/.*\\.json$"
+      handler: CacheFirst
+      cacheName: pd-bible-pt-v1
+      maxEntries: 20
+      maxAgeSeconds: 2592000

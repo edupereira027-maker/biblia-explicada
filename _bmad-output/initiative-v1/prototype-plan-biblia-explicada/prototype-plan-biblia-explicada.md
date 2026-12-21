@@ -62,3 +62,14 @@ This is a prototype, to build autonomously with `bmad-build-auto` once the user 
 
 - **O que pode ser simplificado ou pulado:** sem autenticação própria do app, sem banco de dados, sem persistência em nuvem, sem busca textual avançada, sem modo offline completo e sem suporte a múltiplos provedores OAuth além do OpenRouter + fallback Gemini.
 - **Profundidade de revisão (`review depth`):** `none` (protótipo descartável focado em aprendizado rápido).
+
+## Outcome
+
+- **Veredito:** `proven` — os dois riscos do critério de descarte foram superados.
+- **O que o protótipo ensinou:**
+  - Ambas as fontes abertas de traduções bíblicas (**Bible-API.com** e **Free Use Bible API `helloao.org`**) funcionaram satisfatoriamente; a v1 deve manter as duas opções para que o usuário escolha a tradução de sua preferência.
+  - O fluxo de login gratuito de IA via **OpenRouter OAuth PKCE** (sem exigir que o usuário copie/cole uma chave de API) não se mostrou complicado para o usuário comum.
+- **O que foi simplificado ou simulado:** sem conta própria do app, sem banco de dados ou persistência em nuvem, sem busca textual avançada, sem modo offline completo, sem múltiplos provedores OAuth além do OpenRouter + fallback Gemini, e sem suíte de testes ou revisão formal (`review depth: none`).
+- **Decisão:** **Descartar o código do protótipo** e manter apenas os aprendizados validados para planejar e construir a v1 limpa do zero (começando pelo **PRD** com o John, com qualidade e testes planejados).
+- **Aviso de esforço:** o esforço gasto para montar este protótipo não serve como estimativa para a construção real da v1 em produção.
+

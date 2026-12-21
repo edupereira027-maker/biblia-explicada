@@ -1,0 +1,89 @@
+# E01: Leitor da Bíblia multilíngue e base PWA — histórias em ordem de construção (lane único sobre src/ limpo).
+
+[[entry]]
+id = 1
+type = "story"
+title = "Ler a Bíblia na base limpa com fontes abertas e persistência local"
+description = "Substitui o protótipo pela base limpa mobile-first (shell com barra de 2 abas, contratos USFM/Storage e adaptadores Bible-API.com e helloao.org) que as histórias 2 e 3 consomem. Abre João 1 em português no tema Noturno padrão com skeleton não bloqueante, recuperação de erro em pt-BR com tentativa novamente, fallback em memória e medição local de latência."
+verify = "Abrir o app em viewport mobile (390x844), ver João 1 carregado sem overflow horizontal, confirmar medição bible:load-chapter no DevTools, recarregar mantendo a última leitura e validar mensagem de erro com 'Tentar novamente' em falha de rede."
+covers = ["E01-REQ-02", "E01-REQ-06", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11"]
+okrs = ["OKR-1", "OKR-4"]
+invariants = ["INV-1", "INV-3", "INV-4"]
+context = [
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+]
+references = [
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#information-architecture",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#voice-and-tone",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#state-patterns",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#accessibility-floor",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md (AD-8, AD-9, AD-11)",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Navegar por livro, capítulo, versículo e trocar traduções PT, ES e EN"
+description = "Conecta os sheets de Referência (busca de livro, filtro AT/NT, capítulo e salto para versículo) e de Bíblia/Tradução (PT, ES, EN nas duas fontes abertas) ao shell, adaptadores e persistência da história 1. Preserva livro e capítulo USFM ao trocar de tradução, cancela requisições concorrentes e liga a ação 'Trocar tradução' na recuperação de erro ou passagem indisponível."
+verify = "Buscar um livro pelo nome no seletor, abrir um capítulo saltando para um versículo específico e alternar entre traduções PT, ES e EN mantendo a mesma referência (ou aviso claro com troca de tradução se a tradução for apenas NT)."
+covers = ["E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-09"]
+okrs = ["OKR-1", "OKR-4"]
+invariants = ["INV-1", "INV-3"]
+context = [
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+]
+references = [
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#component-patterns",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#accessibility-floor",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#key-flows",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md (AD-8, AD-9)",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+]
+after = [1]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Instalar como PWA com cache local rápido e deploy estático na Vercel"
+description = "Empacota o leitor completo das histórias 1 e 2 como PWA instalável com manifest, ícones, Service Worker Workbox (autoUpdate, runtime cache de catálogos/capítulos e bypass estrito de OAuth/OpenRouter) e vercel.json na raiz (/). Entrega o smoke E2E Playwright em viewport mobile validando leitura, troca de idioma PT/ES/EN e retorno sub-500ms em cache."
+verify = "Gerar build de produção, inspecionar manifest e Service Worker ativos no navegador, reabrir um capítulo visitado a partir do cache local sem bloquear a navegação e rodar o smoke E2E Playwright mobile passando limpo."
+covers = ["E01-REQ-01", "E01-REQ-07"]
+okrs = ["OKR-1", "OKR-4"]
+invariants = ["INV-1", "INV-3", "INV-4"]
+context = [
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+]
+references = [
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#state-patterns",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md (AD-10)",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+]
+after = [2]
+hitl = false
+risk = "medium"
+refine = true
