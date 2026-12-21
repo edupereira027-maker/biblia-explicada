@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Bíblia Explicada">
+  <rect width="512" height="512" rx="112" fill="#141619" />
+  <rect x="32" y="32" width="448" height="448" rx="88" fill="#1D2026" stroke="#2D323D" stroke-width="4" />
+  <g transform="translate(116 116)">
+    <path
+      d="M140 52 C108 32 62 28 24 40 C16 42.5 10 50 10 58 V232 C10 241 19 248 28 245 C64 234 106 238 140 258 C174 238 216 234 252 245 C261 248 270 241 270 232 V58 C270 50 264 42.5 256 40 C218 28 172 32 140 52 Z"
+      fill="none"
+      stroke="#60A5FA"
+      stroke-width="20"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <line x1="140" y1="54" x2="140" y2="254" stroke="#60A5FA" stroke-width="18" stroke-linecap="round" />
+    <line x1="56" y1="106" x2="108" y2="106" stroke="#ECEAE4" stroke-width="12" stroke-linecap="round" />
+    <line x1="56" y1="146" x2="108" y2="146" stroke="#ECEAE4" stroke-width="12" stroke-linecap="round" opacity="0.82" />
+    <line x1="172" y1="106" x2="224" y2="106" stroke="#ECEAE4" stroke-width="12" stroke-linecap="round" />
+    <line x1="172" y1="146" x2="224" y2="146" stroke="#ECEAE4" stroke-width="12" stroke-linecap="round" opacity="0.82" />
+    <line x1="172" y1="186" x2="206" y2="186" stroke="#60A5FA" stroke-width="12" stroke-linecap="round" />
+  </g>
+</svg>

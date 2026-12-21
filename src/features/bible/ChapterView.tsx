@@ -1,0 +1,85 @@
+import type { Passage } from '../../domain/bible/types';
+
+export interface ChapterNotice {
+  readonly message: string;
+  readonly onOpenTranslations: () => void;
+}
+
+export interface ChapterViewProps {
+  readonly passage: Passage;
+  readonly jumpedVerse?: number | null;
+  readonly notice?: ChapterNotice | null;
+}
+
+export function ChapterView({ passage, jumpedVerse = null, notice = null }: ChapterViewProps) {
+  return (
+    <article
+      className="bg-[var(--reading-bg)] text-[var(--reading-fg)]"
+      style={{ fontFamily: 'var(--font-reading)' }}
+    >
+      {notice ? (
+        <div
+          role="status"
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 py-2.5 text-[13.5px] text-[var(--reading-fg)]"
+        >
+          <p className="m-0 leading-[1.5] text-[var(--ink-secondary)]">{notice.message}</p>
+          <button
+            type="button"
+            onClick={notice.onOpenTranslations}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 text-[13px] font-bold text-[var(--accent)]"
+          >
+            Trocar tradução
+          </button>
+        </div>
+      ) : null}
+
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[24px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--reading-fg)]">
+          {passage.referenceLabel}
+        </h1>
+      </div>
+      <p className="mb-4 text-[12px] font-semibold text-[var(--ink-secondary)]">
+        {passage.translationName} · {passage.language.toUpperCase()}
+      </p>
+
+      <div
+        className="flex flex-col gap-[10px]"
+        style={{
+          fontSize: 'var(--reading-font-size)',
+          lineHeight: 1.72,
+          backgroundColor: 'var(--reading-bg)',
+          color: 'var(--reading-fg)',
+        }}
+      >
+        {passage.verses.map((verse) => {
+          const isJumped = jumpedVerse === verse.number;
+          return (
+            <p
+              key={verse.number}
+              data-verse-number={verse.number}
+              data-jumped={isJumped ? 'true' : undefined}
+              className={`m-0 rounded-[10px] border-l-[3px] px-2.5 py-1.5 break-words ${
+                isJumped
+                  ? 'border-l-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]'
+                  : 'border-l-transparent'
+              }`}
+            >
+              <sup
+                className="mr-1.5 font-bold"
+                style={{
+                  fontFamily: 'var(--font-ui)',
+                  fontSize: '0.72em',
+                  color: 'var(--verse-num)',
+                  lineHeight: 1,
+                }}
+              >
+                {verse.number}
+              </sup>
+              {verse.text}
+            </p>
+          );
+        })}
+      </div>
+    </article>
+  );
+}
