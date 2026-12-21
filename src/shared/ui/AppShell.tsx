@@ -2,11 +2,16 @@ import type { ReactNode } from 'react';
 import { BottomNav } from './BottomNav';
 import type { AppTab } from './BottomNav';
 
+export type ShellOverlay = 'none' | 'reference' | 'translation';
+
 export interface AppShellProps {
   readonly activeTab: AppTab;
   readonly onSelectTab: (tab: AppTab) => void;
   readonly referenceLabel: string;
   readonly translationLabel: string;
+  readonly activeOverlay?: ShellOverlay;
+  readonly onOpenReference?: () => void;
+  readonly onOpenTranslations?: () => void;
   readonly children: ReactNode;
 }
 
@@ -15,8 +20,16 @@ export function AppShell({
   onSelectTab,
   referenceLabel,
   translationLabel,
+  activeOverlay = 'none',
+  onOpenReference,
+  onOpenTranslations,
   children,
 }: AppShellProps) {
+  const refEnabled = Boolean(onOpenReference);
+  const translationEnabled = Boolean(onOpenTranslations);
+  const refActive = activeOverlay === 'reference';
+  const translationActive = activeOverlay === 'translation';
+
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[var(--reading-bg)] text-[var(--reading-fg)]">
       <header className="sticky top-0 z-10 border-b border-[var(--border-hairline)] bg-[var(--reading-bg)]">
@@ -25,9 +38,18 @@ export function AppShell({
             <>
               <button
                 type="button"
-                disabled
-                aria-disabled="true"
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-default items-center gap-1.5 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3 text-[13.5px] font-bold text-[var(--reading-fg)] whitespace-nowrap"
+                disabled={!refEnabled}
+                aria-disabled={!refEnabled ? 'true' : undefined}
+                aria-expanded={refEnabled ? refActive : undefined}
+                aria-haspopup={refEnabled ? 'dialog' : undefined}
+                onClick={onOpenReference}
+                className={`inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[13.5px] font-bold whitespace-nowrap ${
+                  refEnabled ? 'cursor-pointer' : 'cursor-default'
+                } ${
+                  refActive
+                    ? 'border-[var(--accent)] bg-[var(--surface-raised)] text-[var(--accent)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--surface-raised)] text-[var(--reading-fg)]'
+                }`}
                 aria-label={`Referência atual: ${referenceLabel}`}
               >
                 <span>{referenceLabel}</span>
@@ -39,9 +61,18 @@ export function AppShell({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  className="inline-flex min-h-[44px] min-w-[44px] cursor-default items-center gap-1 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-2.5 text-[12.5px] font-bold text-[var(--accent)] whitespace-nowrap"
+                  disabled={!translationEnabled}
+                  aria-disabled={!translationEnabled ? 'true' : undefined}
+                  aria-expanded={translationEnabled ? translationActive : undefined}
+                  aria-haspopup={translationEnabled ? 'dialog' : undefined}
+                  onClick={onOpenTranslations}
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-[10px] border px-2.5 text-[12.5px] font-bold whitespace-nowrap ${
+                    translationEnabled ? 'cursor-pointer' : 'cursor-default'
+                  } ${
+                    translationActive
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--surface-raised)] text-[var(--accent)]'
+                  }`}
                   aria-label={`Tradução atual: ${translationLabel}`}
                 >
                   <span>{translationLabel}</span>
