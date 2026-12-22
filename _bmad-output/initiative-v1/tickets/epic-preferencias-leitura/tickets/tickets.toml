@@ -1,0 +1,34 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Ajustar tamanho da fonte e tema de leitura com persistência local"
+description = "O usuário abre o painel Aa para ajustar o tamanho da fonte (14px–26px) e alternar entre os temas Noturno, Claro e Sépia com aplicação imediata em toda a leitura. As preferências ficam salvas apenas no aparelho e expostas em contexto global para Bíblia e Liturgia."
+verify = "No celular ou navegador, abrir Aa, aumentar a fonte até 26px sem quebra de layout, trocar o tema para Claro e Sépia, recarregar a página e confirmar a persistência local; simular localStorage bloqueado e confirmar fallback em memória."
+covers = [
+  "E02-REQ-01",
+  "E02-REQ-02",
+  "E02-REQ-03",
+  "E02-REQ-04",
+  "E02-REQ-05",
+  "E02-REQ-06",
+  "E02-REQ-07",
+  "E02-REQ-08",
+  "E02-REQ-09",
+  "E02-REQ-10",
+]
+okrs = ["OKR-1"]
+invariants = ["INV-3", "INV-4"]
+context = [
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md",
+]
+after = ["epic-leitor-biblia-pwa"]
+hitl = false
+risk = "low"
+references = [
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#component-patterns",
+  "architecture — _bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md (AD-4, AD-6)",
+]
+refine = true
