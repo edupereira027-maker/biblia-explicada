@@ -1,0 +1,49 @@
+﻿flowchart TD
+  Main["src/main.tsx (new)"]
+  SW["vite-plugin-pwa + src/app/pwa-config.ts (new)"]
+  App["src/app/App.tsx (new)"]
+
+  subgraph UI["src/shared/ui (new)"]
+    AppShell["AppShell"]
+    BottomNav["BottomNav (Bíblia / Liturgia)"]
+  end
+
+  subgraph Feature["src/features/bible (new)"]
+    ReaderPage["BibleReaderPage"]
+    Views["ChapterView / Skeleton / ErrorState"]
+    Sheets["ReferenceSheet / TranslationSheet"]
+    ReaderSvc["bible-reader-service"]
+    CatalogSvc["bible-catalog-service"]
+  end
+
+  subgraph Domain["src/domain (new)"]
+    BibleDomain["bible: types, books (73 USFM), helpers"]
+    SharedDomain["shared: AppError, StoragePort"]
+  end
+
+  subgraph Adapters["src/adapters (new)"]
+    HelloAo["helloao-provider"]
+    BibleApi["bible-api-provider"]
+    LocalStore["local-storage-adapter"]
+  end
+
+  Main -->|"registers"| SW
+  Main -->|"renders"| App
+  App -->|"composes"| AppShell
+  AppShell -->|"renders"| BottomNav
+  App -->|"creates & injects"| ReaderSvc
+  App -->|"creates & injects"| CatalogSvc
+  App -->|"creates"| HelloAo
+  App -->|"creates"| BibleApi
+  App -->|"creates"| LocalStore
+  App -->|"renders"| ReaderPage
+  ReaderPage -->|"renders"| Views
+  ReaderPage -->|"opens"| Sheets
+  ReaderPage -->|"calls"| ReaderSvc
+  ReaderPage -->|"calls"| CatalogSvc
+  ReaderSvc -->|"reads & writes last reading via"| SharedDomain
+  ReaderSvc -->|"loads chapter via"| BibleDomain
+  CatalogSvc -->|"filters licenses & scopes via"| BibleDomain
+  HelloAo -->|"implements BibleProvider"| BibleDomain
+  BibleApi -->|"implements BibleProvider"| BibleDomain
+  LocalStore -->|"implements StoragePort (memory fallback)"| SharedDomain

@@ -1,4 +1,4 @@
-schema_version: "1.0.0"
+schema_version: "1.1.0"
 status: final
 epic: epic-leitor-biblia-pwa
 owner: E01
@@ -6,7 +6,7 @@ consumers:
   - E02
   - E03
   - E04
-updated: "2026-12-21"
+updated: "2026-12-22"
 
 modules:
   bible:
@@ -27,7 +27,19 @@ modules:
         description: "Namespaced translation identifier <source>:<rawId>"
         pattern: "^(bible-api|helloao|local-pd):[a-zA-Z0-9_-]+$"
       TranslationScope:
-        enum: [full, nt-only, with-deutero]
+        enum: [full, nt-only, with-deutero, partial]
+      OpenLicenseKind:
+        enum: [public-domain, cc0, cc-by, cc-by-sa]
+      LicenseEvaluation:
+        type: object
+        required: [eligible, requiresAttribution]
+        properties:
+          eligible: { type: boolean }
+          kind: { $ref: "#/modules/bible/types/OpenLicenseKind" }
+          label: { type: string }
+          requiresAttribution: { type: boolean }
+          reason:
+            enum: [missing, restrictive, unrecognized]
       BibleBook:
         type: object
         required: [id, name, testament, canon, chapters]
@@ -39,7 +51,7 @@ modules:
           chapters: { type: integer, minimum: 1 }
       Translation:
         type: object
-        required: [id, source, rawId, language, name, shortName, scope, bookCount, license]
+        required: [id, source, rawId, language, name, shortName, scope, bookCount, license, requiresAttribution]
         properties:
           id: { $ref: "#/modules/bible/types/TranslationId" }
           source: { $ref: "#/modules/bible/types/BibleSource" }
@@ -49,8 +61,10 @@ modules:
           shortName: { type: string }
           scope: { $ref: "#/modules/bible/types/TranslationScope" }
           bookCount: { type: integer, minimum: 1 }
-          license: { type: string }
+          license: { type: string, minLength: 1 }
           licenseUrl: { type: string, format: uri }
+          requiresAttribution: { type: boolean }
+          attribution: { type: string, description: "Required attribution credit text when requiresAttribution is true" }
       Verse:
         type: object
         required: [number, text]
@@ -106,12 +120,30 @@ modules:
               - { name: signal, type: AbortSignal, optional: true }
             returns: "Promise<Passage>"
     pure_helpers:
+      - name: evaluateTranslationLicense
+        signature: "(license?: string | null, licenseUrl?: string | null) => LicenseEvaluation"
+        description: "Fail-closed allow-list check (PD, CC0, CC BY, CC BY-SA) mandatory for every translation regardless of bookCount (INV-1); rejects missing, unrecognized, or restrictive licenses."
+      - name: deriveTranslationScope
+        signature: "(books: readonly BibleBook[]) => TranslationScope"
+        description: "Derives full, nt-only, with-deutero, or partial strictly from actual USFM book IDs instead of numeric bookCount ranges."
       - name: slicePassage
         signature: "(chapter: Passage, verseNumbers: readonly number[]) => Passage"
       - name: resolveValidReference
         signature: "(books: readonly BibleBook[], desiredBookId: UsfmBookId, desiredChapter: number) => { bookId: UsfmBookId; chapter: number; adjusted: boolean; notice?: string }"
+        description: "Throws AppError('UNAVAILABLE') when books is empty; never falls back to a full 66-book canon."
       - name: parseTranslationId
         signature: "(id: TranslationId) => { source: BibleSource; rawId: string }"
+    policies:
+      license_enforcement:
+        invariant: INV-1
+        mode: fail-closed
+        applies_regardless_of_book_count: true
+        allowed_kinds: [public-domain, cc0, cc-by, cc-by-sa]
+        on_missing_or_restrictive: exclude_from_catalog
+        ui_attribution_required_when: "requiresAttribution === true (display license, licenseUrl when present, and attribution in TranslationSheet and active chapter footer)"
+      catalog_and_reference_safety:
+        books_fallback_prohibited: "Never fall back to full 66-book canon on unknown translationId, missing provider, or failed/empty getBooks; propagate AppError(UNAVAILABLE|NOT_FOUND)."
+        verse_selection_rule: "Never use a fixed verse grid (e.g. 1..50); list only actual Passage.verses numbers for loaded chapters, defer/load before verse jump on unloaded chapters, and show a non-blocking pt-BR notice if a requested verse does not exist."
 
   shared:
     canonical_path: src/domain/shared/

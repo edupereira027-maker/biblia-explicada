@@ -1,0 +1,74 @@
+@import "tailwindcss" source("../../");
+
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-reading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Tema Noturno padrão (AD-4 / DESIGN.md) */
+  --reading-bg: #141619;
+  --reading-fg: #ECEAE4;
+  --reading-font-size: 18px;
+  --surface-raised: #1D2026;
+  --surface-subtle: #252931;
+  --ink-secondary: #A1A7B3;
+  --ink-disabled: #64748B;
+  --accent: #60A5FA;
+  --accent-ink: #0F172A;
+  --accent-soft: #1E3A5F;
+  --verse-num: #60A5FA;
+  --border-hairline: #2D323D;
+  --status-warning: #D97706;
+  --status-error: #F87171;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--reading-bg);
+  color: var(--reading-fg);
+  font-family: var(--font-ui);
+  overflow-x: hidden;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-line {
+  background: linear-gradient(
+    90deg,
+    var(--surface-subtle) 25%,
+    var(--border-hairline) 50%,
+    var(--surface-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line {
+    animation: none;
+    background: var(--surface-subtle);
+  }
+}

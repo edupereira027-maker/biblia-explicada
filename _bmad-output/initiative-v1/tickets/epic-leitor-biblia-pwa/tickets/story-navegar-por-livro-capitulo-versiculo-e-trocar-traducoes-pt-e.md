@@ -26,7 +26,7 @@ hitl: false
 risk: low
 tracker_id: "6"
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/6"
-tracker_status: backlog
+tracker_status: done
 ---
 
 # Navegar por livro, capítulo, versículo e trocar traduções PT, ES e EN

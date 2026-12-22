@@ -30,6 +30,7 @@ companions:
   - _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md
   - _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml
 after: []
+status: done
 refined: true
 risk: medium
 ---
@@ -48,8 +49,8 @@ O usuário instala o app no celular, abre qualquer capítulo em português e alt
 
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| OKR-1 — Conforto de leitura | Legibilidade e fluidez no celular (fonte, cor de fundo, leitura de capítulo e arrastar entre leituras da liturgia) | Não existe (protótipo descartado) | Leitura sem zoom manual nem quebra de layout em 100% dos fluxos testados (capítulo e liturgia) | Ajuste de fonte e fundo aplica na hora em Bíblia e liturgia; arrastar entre leituras é fluido sem travar | Experiência percebida pelo autor como igual ou superior ao app Canção Nova para leitura diária | Checklist manual do autor no celular com 3 capítulos e 1 dia de liturgia na homologação da v1 | 1.1, 1.2, 1.3 |
-| OKR-4 — Tempo de resposta | Tempo para carregar uma leitura/liturgia e tempo para receber a explicação de IA | Não medido | Leitura/liturgia carrega em ≤ 3s; explicação de IA responde (ou inicia exibição) em ≤ 15s | Leitura/liturgia em ≤ 1,5s; explicação em ≤ 8s com aviso claro de carregamento | Troca de capítulo/leitura em ≤ 500ms (cache local); explicação com texto aparecendo em ≤ 3s | Medição manual/DevTools em rede 4G e Wi-Fi durante o teste de aprovação da v1 | 1.1, 1.2, 1.3 |
+| OKR-1 — Conforto de leitura | Legibilidade e fluidez no celular (fonte, cor de fundo, leitura de capítulo e arrastar entre leituras da liturgia) | Não existe (protótipo descartado) | Leitura sem zoom manual nem quebra de layout em 100% dos fluxos testados (capítulo e liturgia) | Ajuste de fonte e fundo aplica na hora em Bíblia e liturgia; arrastar entre leituras é fluido sem travar | Experiência percebida pelo autor como igual ou superior ao app Canção Nova para leitura diária | Checklist manual do autor no celular com 3 capítulos e 1 dia de liturgia na homologação da v1 | 1.1, 1.2, 1.3, 1.5 |
+| OKR-4 — Tempo de resposta | Tempo para carregar uma leitura/liturgia e tempo para receber a explicação de IA | Não medido | Leitura/liturgia carrega em ≤ 3s; explicação de IA responde (ou inicia exibição) em ≤ 15s | Leitura/liturgia em ≤ 1,5s; explicação em ≤ 8s com aviso claro de carregamento | Troca de capítulo/leitura em ≤ 500ms (cache local); explicação com texto aparecendo em ≤ 3s | Medição manual/DevTools em rede 4G e Wi-Fi durante o teste de aprovação da v1 | 1.1, 1.2, 1.3, 1.5 |
 
 ## Invariants
 
@@ -78,6 +79,8 @@ O usuário instala o app no celular, abre qualquer capítulo em português e alt
 | **1.1** | Ler a Bíblia na base limpa com fontes abertas e persistência local | E01-REQ-02, E01-REQ-06, E01-REQ-08, E01-REQ-09, E01-REQ-10, E01-REQ-11 | INV-1, INV-3, INV-4 | OKR-1, OKR-4 |
 | **1.2** | Navegar por livro, capítulo, versículo e trocar traduções PT, ES e EN | E01-REQ-03, E01-REQ-04, E01-REQ-05, E01-REQ-09 | INV-1, INV-3 | OKR-1, OKR-4 |
 | **1.3** | Instalar como PWA com cache local rápido e deploy estático na Vercel | E01-REQ-01, E01-REQ-07 | INV-1, INV-3, INV-4 | OKR-1, OKR-4 |
+| **1.4** | Exibir somente traduções com licenças abertas verificadas | E01-REQ-03 | INV-1 | — |
+| **1.5** | Navegar somente por livros e versículos disponíveis | E01-REQ-03, E01-REQ-05, E01-REQ-09 | INV-1 | OKR-1, OKR-4 |
 
 ## Done when
 
@@ -113,3 +116,5 @@ O usuário instala o app no celular, abre qualquer capítulo em português e alt
 - Decision (2026-12-21): `OQ-3` resolvida em `AD-7` (`arch-spine`): hospedagem estática da PWA na Vercel na raiz (`/`, `*.vercel.app` com HTTPS e `vercel.json`).
 - Decision (2026-12-21): Executar `arch-epic` com Winston antes de fatiar `E01` em histórias para validar ao vivo `available_translations.json` (`helloao.org`) e `bible-api.com`, fechar os contratos compartilhados (`src/domain/bible/` e `src/domain/shared/`) e calibrar o runtime cache Workbox.
 - Decision (2026-12-21): Fatiamento de `E01` aprovado em lane único sequencial (`1.1 → 1.2 → 1.3`) com `plan_checkpoint` em `1.1`: todas as 3 histórias constroem sobre a base nova em `src/` e `1.3` valida o fluxo completo mobile (leitura, troca de idioma e cache) via Playwright.
+- Source conflict: A implementação concluída em 1.2 trata licenças ausentes/restritivas como abertas e oferece referências de versículos que podem não existir, contrariando `INV-1`, `E01-REQ-03` e `E01-REQ-05`; as histórias 1.4 e 1.5 tratam esses desvios.
+- Decision (2026-12-22): Após a retrospectiva E01 e a atualização de AD-8/`contract.yaml`, replanejar em duas histórias sequenciais: 1.4 para elegibilidade de licença e atribuição; 1.5 para escopo e navegação reais, com validação manual final na PWA instalada. A história 1.5 depende das histórias 1.3 e 1.4 por exigir PWA implantável e catálogo já filtrado.

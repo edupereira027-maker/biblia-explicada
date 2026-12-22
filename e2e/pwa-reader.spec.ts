@@ -1,0 +1,230 @@
+import { expect, test } from '@playwright/test';
+
+const MOCK_CATALOG_BIBLE_API = {
+  translations: [
+    {
+      identifier: 'blivre',
+      name: 'Bíblia Livre',
+      language: 'Portuguese',
+      language_code: 'por',
+      license: 'CC BY 4.0',
+    },
+    {
+      identifier: 'rv1909',
+      name: 'Reina Valera 1909',
+      language: 'Spanish',
+      language_code: 'spa',
+      license: 'Public Domain',
+    },
+    {
+      identifier: 'web',
+      name: 'World English Bible',
+      language: 'English',
+      language_code: 'eng',
+      license: 'Public Domain',
+    },
+  ],
+};
+
+const MOCK_CHAPTERS: Record<string, { translation: { identifier: string; name: string; language_code: string }; verses: Array<{ verse: number; text: string }> }> = {
+  blivre: {
+    translation: { identifier: 'blivre', name: 'Bíblia Livre', language_code: 'por' },
+    verses: [
+      { verse: 1, text: 'No princípio era o Verbo, e o Verbo estava com Deus, e o Verbo era Deus.' },
+      { verse: 2, text: 'Ele estava no princípio com Deus.' },
+      { verse: 3, text: 'Todas as coisas foram feitas por ele, e sem ele nada do que foi feito se fez.' },
+      { verse: 4, text: 'Nele estava a vida, e a vida era a luz dos homens.' },
+    ],
+  },
+  rv1909: {
+    translation: { identifier: 'rv1909', name: 'Reina Valera 1909', language_code: 'spa' },
+    verses: [
+      { verse: 1, text: 'En el principio era el Verbo, y el Verbo era con Dios, y el Verbo era Dios.' },
+      { verse: 2, text: 'Este era en el principio con Dios.' },
+      { verse: 3, text: 'Todas las cosas por él fueron hechas; y sin él nada de lo que es hecho, fue hecho.' },
+      { verse: 4, text: 'En él estaba la vida, y la vida era la luz de los hombres.' },
+    ],
+  },
+  web: {
+    translation: { identifier: 'web', name: 'World English Bible', language_code: 'eng' },
+    verses: [
+      { verse: 1, text: 'In the beginning was the Word, and the Word was with God, and the Word was God.' },
+      { verse: 2, text: 'The same was in the beginning with God.' },
+      { verse: 3, text: 'All things were made through him. Without him, nothing was made that has been made.' },
+      { verse: 4, text: 'In him was life, and the life was the light of men.' },
+    ],
+  },
+};
+
+test('PWA reader smoke on mobile 390×844: João 1, PT/ES/EN switch, layout and Workbox cache', async ({
+  page,
+  context,
+}) => {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  let rv1909Requests = 0;
+
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      consoleErrors.push(msg.text());
+    }
+  });
+  page.on('pageerror', (err) => {
+    pageErrors.push(err.message);
+  });
+
+  await context.route('https://bible-api.com/data', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(MOCK_CATALOG_BIBLE_API),
+    });
+  });
+
+  await context.route('https://bible-api.com/data/*/JHN/1', async (route) => {
+    const url = route.request().url();
+    const match = url.match(/\/data\/([^/]+)\/JHN\/1$/);
+    const id = match?.[1] ?? 'blivre';
+    if (id === 'rv1909') {
+      rv1909Requests += 1;
+    }
+    const payload = MOCK_CHAPTERS[id] ?? MOCK_CHAPTERS.blivre;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(payload),
+    });
+  });
+
+  await context.route('https://bible.helloao.org/api/available_translations.json', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ translations: [] }),
+    });
+  });
+
+  await page.goto('/');
+
+  // 1. João 1 loads in Portuguese
+  await expect(page.getByText('No princípio era o Verbo')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Referência atual: João 1/i })).toBeVisible();
+
+  // 2. Manifest is linked and valid
+  const manifestData = await page.evaluate(async () => {
+    const link = document.querySelector('link[rel="manifest"]');
+    if (!link) return null;
+    const href = link.getAttribute('href');
+    if (!href) return null;
+    const res = await fetch(href);
+    if (!res.ok) return null;
+    return res.json();
+  });
+  expect(manifestData?.display).toBe('standalone');
+  expect(manifestData?.icons?.some((icon: { sizes: string }) => icon.sizes === '192x192')).toBe(
+    true,
+  );
+  expect(
+    manifestData?.icons?.some(
+      (icon: { sizes: string; purpose?: string }) =>
+        icon.sizes === '512x512' && icon.purpose === 'any',
+    ),
+  ).toBe(true);
+  expect(
+    manifestData?.icons?.some((icon: { purpose?: string }) => icon.purpose === 'maskable'),
+  ).toBe(true);
+
+  // 3. No horizontal overflow on mobile 390×844
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+
+  // 4. Touch targets >= 44px on header and bottom navigation buttons
+  const smallTargets = await page.evaluate(() => {
+    const elements = Array.from(document.querySelectorAll('header button, nav button'));
+    return elements
+      .map((el) => {
+        const rect = el.getBoundingClientRect();
+        return {
+          label: el.getAttribute('aria-label') || el.textContent?.trim() || 'button',
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        };
+      })
+      .filter((item) => item.width < 44 || item.height < 44);
+  });
+  expect(smallTargets).toEqual([]);
+
+  // 5. Performance measure recorded locally (OKR-4)
+  const measureCount = await page.evaluate(
+    () => performance.getEntriesByName('bible:load-chapter').length,
+  );
+  expect(measureCount).toBeGreaterThanOrEqual(1);
+
+  // 6. Wait for Service Worker to become active and control the page
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+
+  // Reload once so the page is controlled by the active Service Worker
+  await page.reload();
+  await expect(page.getByText('No princípio era o Verbo')).toBeVisible();
+
+  // Wait until SW actually controls this client
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+
+  // Switch to ES (RV1909)
+  await page.getByRole('button', { name: /Tradução atual:/i }).click();
+  await page
+    .getByRole('dialog', { name: /Escolher Bíblia/i })
+    .getByText('Reina Valera 1909', { exact: true })
+    .click();
+  await expect(page.getByText('En el principio era el Verbo')).toBeVisible();
+
+  // Switch to EN (WEB)
+  await page.getByRole('button', { name: /Tradução atual:/i }).click();
+  await page
+    .getByRole('dialog', { name: /Escolher Bíblia/i })
+    .getByText('World English Bible', { exact: true })
+    .click();
+  await expect(page.getByText('In the beginning was the Word')).toBeVisible();
+
+  // Verify Workbox cached chapters in bible-chapters-v1
+  const cachedChapterKeys = await page.evaluate(async () => {
+    const cache = await caches.open('bible-chapters-v1');
+    const keys = await cache.keys();
+    return keys.map((req) => req.url);
+  });
+  expect(
+    cachedChapterKeys.some((url) => url.includes('bible-api.com/data/rv1909/JHN/1')),
+  ).toBe(true);
+  expect(
+    cachedChapterKeys.some((url) => url.includes('bible-api.com/data/web/JHN/1')),
+  ).toBe(true);
+
+  expect(rv1909Requests).toBe(1);
+
+  // Switch back to ES (already cached) and verify quick load <= 500ms without hitting network again
+  await page.evaluate(() => {
+    performance.clearMeasures('bible:load-chapter');
+  });
+  await page.getByRole('button', { name: /Tradução atual:/i }).click();
+  await page.getByRole('dialog', { name: /Escolher Bíblia/i }).getByText('Reina Valera 1909').click();
+  await expect(page.getByText('En el principio era el Verbo')).toBeVisible();
+  expect(rv1909Requests).toBe(1);
+  const loadMeasureDuration = await page.evaluate(() => {
+    const entries = performance.getEntriesByName('bible:load-chapter');
+    const last = entries[entries.length - 1];
+    return last ? last.duration : -1;
+  });
+  expect(loadMeasureDuration).toBeGreaterThanOrEqual(0);
+  expect(loadMeasureDuration).toBeLessThanOrEqual(500);
+
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});

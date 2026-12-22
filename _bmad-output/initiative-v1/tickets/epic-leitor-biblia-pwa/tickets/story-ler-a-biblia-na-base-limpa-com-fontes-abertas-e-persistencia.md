@@ -29,7 +29,7 @@ hitl: false
 risk: medium
 tracker_id: "5"
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/5"
-tracker_status: backlog
+tracker_status: done
 ---
 
 # Ler a Bíblia na base limpa com fontes abertas e persistência local

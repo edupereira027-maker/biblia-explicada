@@ -17,6 +17,7 @@ companions:
   - _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/ux-system-biblia-explicada-v1.md
   - _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md
   - _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md
+status: in-progress
 risk: medium
 ---
 

@@ -87,3 +87,58 @@ after = [2]
 hitl = false
 risk = "medium"
 refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Exibir somente traduções com licenças abertas verificadas"
+description = "O catálogo e o seed passam a apresentar apenas traduções com licenças elegíveis verificadas e créditos exigidos, fornecendo a base filtrada que a história 5 consome. O responsável confere as fontes oficiais das traduções incluídas no seed."
+verify = "Simular licenças permitidas, restritivas, ausentes e desconhecidas; confirmar exclusão ou inclusão correta e exibição de licença e atribuição."
+covers = ["E01-REQ-03"]
+invariants = ["INV-1"]
+context = [
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+]
+references = [
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md, section Components",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md, section Component Patterns",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md, section Invariants and decisions (AD-8)",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml, modules.bible.policies.license_enforcement",
+]
+after = [2]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Navegar somente por livros e versículos disponíveis"
+description = "Sobre a PWA instalável da história 3 e o catálogo filtrado da história 4, a navegação oferece apenas livros e versículos presentes na tradução escolhida e informa quando uma referência não está disponível. O responsável valida a leitura da PWA instalada em aparelho e redes reais."
+verify = "Testar escopos completos, parciais e NT, falhas de catálogo, capítulos com menos e mais de 50 versículos e referência ausente; medir a leitura na PWA instalada."
+covers = ["E01-REQ-03", "E01-REQ-05", "E01-REQ-09"]
+okrs = ["OKR-1", "OKR-4"]
+invariants = ["INV-1"]
+context = [
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+]
+references = [
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md, section Components",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md, sections Component Patterns, State Patterns, and Key Flows",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa.md, sections Story seam contracts and Invariants and decisions (AD-8)",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml, modules.bible.policies.catalog_and_reference_safety",
+]
+after = [3, 4]
+hitl = true
+risk = "medium"
+refine = true
