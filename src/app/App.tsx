@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { createBibleApiProvider } from '../adapters/bible-api/bible-api-provider';
 import { createHelloAoProvider } from '../adapters/helloao/helloao-provider';
 import { createLocalStorageAdapter } from '../adapters/local-storage/local-storage-adapter';
+import type { StoragePort } from '../domain/shared';
 import { createBibleCatalogService } from '../features/bible/bible-catalog-service';
 import type { BibleCatalogService } from '../features/bible/bible-catalog-service';
 import {
@@ -11,6 +12,8 @@ import {
 } from '../features/bible/BibleReaderPage';
 import { createBibleReaderService } from '../features/bible/bible-reader-service';
 import type { BibleReaderService } from '../features/bible/bible-reader-service';
+import { PreferencesProvider } from '../features/preferences/PreferencesContext';
+import { PreferencesSheet } from '../features/preferences/PreferencesSheet';
 import { AppShell } from '../shared/ui/AppShell';
 import type { ShellOverlay } from '../shared/ui/AppShell';
 import type { AppTab } from '../shared/ui/BottomNav';
@@ -25,12 +28,19 @@ function resolveInitialTab(): AppTab {
 export interface AppProps {
   readonly readerService?: BibleReaderService;
   readonly catalogService?: BibleCatalogService;
+  readonly storage?: StoragePort;
 }
 
 export function App({
   readerService: injectedService,
   catalogService: injectedCatalogService,
+  storage: injectedStorage,
 }: AppProps = {}) {
+  const defaultStorage = useMemo(
+    () => injectedStorage ?? createLocalStorageAdapter(),
+    [injectedStorage],
+  );
+
   const defaultProviders = useMemo(
     () => ({
       'bible-api': createBibleApiProvider(),
@@ -43,12 +53,11 @@ export function App({
     if (injectedService) {
       return injectedService;
     }
-    const storage = createLocalStorageAdapter();
     return createBibleReaderService({
-      storage,
+      storage: defaultStorage,
       providers: defaultProviders,
     });
-  }, [defaultProviders, injectedService]);
+  }, [defaultProviders, defaultStorage, injectedService]);
 
   const defaultCatalogService = useMemo(() => {
     if (injectedCatalogService) {
@@ -89,40 +98,48 @@ export function App({
     setActiveOverlay((current) => (current === 'translation' ? 'none' : 'translation'));
   }, []);
 
+  const handleOpenPreferences = useCallback(() => {
+    setActiveOverlay((current) => (current === 'preferences' ? 'none' : 'preferences'));
+  }, []);
+
   const handleCloseOverlay = useCallback(() => {
     setActiveOverlay('none');
   }, []);
 
   return (
-    <AppShell
-      activeTab={activeTab}
-      onSelectTab={handleSelectTab}
-      referenceLabel={headerRef}
-      translationLabel={headerTranslation}
-      activeOverlay={activeOverlay}
-      onOpenReference={activeTab === 'bible' ? handleOpenReference : undefined}
-      onOpenTranslations={activeTab === 'bible' ? handleOpenTranslations : undefined}
-    >
-      {activeTab === 'bible' ? (
-        <BibleReaderPage
-          service={defaultService}
-          catalogService={defaultCatalogService}
-          activeOverlay={activeOverlay}
-          onOpenTranslations={handleOpenTranslations}
-          onCloseOverlay={handleCloseOverlay}
-          onHeaderUpdate={handleHeaderUpdate}
-        />
-      ) : (
-        <section className="rounded-[16px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] p-5">
-          <h1 className="mb-2 text-[22px] font-bold tracking-[-0.02em] text-[var(--reading-fg)]">
-            Liturgia Diária
-          </h1>
-          <p className="text-[15px] leading-[1.65] text-[var(--ink-secondary)]">
-            As leituras do dia estarão disponíveis em breve nesta aba. Enquanto isso, você pode
-            continuar sua leitura na aba Bíblia.
-          </p>
-        </section>
-      )}
-    </AppShell>
+    <PreferencesProvider storage={defaultStorage}>
+      <AppShell
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        referenceLabel={headerRef}
+        translationLabel={headerTranslation}
+        activeOverlay={activeOverlay}
+        onOpenReference={activeTab === 'bible' ? handleOpenReference : undefined}
+        onOpenTranslations={activeTab === 'bible' ? handleOpenTranslations : undefined}
+        onOpenPreferences={handleOpenPreferences}
+      >
+        {activeTab === 'bible' ? (
+          <BibleReaderPage
+            service={defaultService}
+            catalogService={defaultCatalogService}
+            activeOverlay={activeOverlay}
+            onOpenTranslations={handleOpenTranslations}
+            onCloseOverlay={handleCloseOverlay}
+            onHeaderUpdate={handleHeaderUpdate}
+          />
+        ) : (
+          <section className="rounded-[16px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] p-5">
+            <h1 className="mb-2 text-[22px] font-bold tracking-[-0.02em] text-[var(--reading-fg)]">
+              Liturgia Diária
+            </h1>
+            <p className="text-[15px] leading-[1.65] text-[var(--ink-secondary)]">
+              As leituras do dia estarão disponíveis em breve nesta aba. Enquanto isso, você pode
+              continuar sua leitura na aba Bíblia.
+            </p>
+          </section>
+        )}
+        {activeOverlay === 'preferences' ? <PreferencesSheet onClose={handleCloseOverlay} /> : null}
+      </AppShell>
+    </PreferencesProvider>
   );
 }

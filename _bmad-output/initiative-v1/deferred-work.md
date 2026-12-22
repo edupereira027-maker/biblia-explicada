@@ -5,3 +5,7 @@
 - source_plan: none
   summary: Implementar a história 1.5 (Navegar somente por livros e versículos disponíveis) após a conclusão da história 1.4.
   evidence: Separada da história 1.4 no Step 1 (multi-goal check) por ser um entregável independente com dependência unidirecional (consome o catálogo filtrado da 1.4) e validação manual própria na PWA instalada.
+
+- source_plan: `C:/Edu/Projetos/biblia-explicada/_bmad-output/initiative-v1/tickets/epic-preferencias-leitura/tickets/story-ajustar-tamanho-da-fonte-e-tema-de-leitura-com-persistencia-local-plan.md`
+  summary: Mover `applyPreferencesToRoot` de `src/domain/preferences/preferences-store.ts` para camada de UI (`src/features/preferences/` ou `src/shared/ui/`) para manter `src/domain/` 100% livre de referências a `document`.
+  evidence: Atualmente `applyPreferencesToRoot` segue o Code Map do plano aprovado e aceita `doc` opcional injetado, mas o padrão de `arch-spine-biblia-explicada-v1.md` reserva `domain/` apenas para lógica pura sem APIs de navegador.

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { BottomNav } from './BottomNav';
 import type { AppTab } from './BottomNav';
 
-export type ShellOverlay = 'none' | 'reference' | 'translation';
+export type ShellOverlay = 'none' | 'reference' | 'translation' | 'preferences';
 
 export interface AppShellProps {
   readonly activeTab: AppTab;
@@ -12,6 +12,7 @@ export interface AppShellProps {
   readonly activeOverlay?: ShellOverlay;
   readonly onOpenReference?: () => void;
   readonly onOpenTranslations?: () => void;
+  readonly onOpenPreferences?: () => void;
   readonly children: ReactNode;
 }
 
@@ -23,16 +24,19 @@ export function AppShell({
   activeOverlay = 'none',
   onOpenReference,
   onOpenTranslations,
+  onOpenPreferences,
   children,
 }: AppShellProps) {
   const refEnabled = Boolean(onOpenReference);
   const translationEnabled = Boolean(onOpenTranslations);
+  const prefsEnabled = Boolean(onOpenPreferences);
   const refActive = activeOverlay === 'reference';
   const translationActive = activeOverlay === 'translation';
+  const prefsActive = activeOverlay === 'preferences';
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[var(--reading-bg)] text-[var(--reading-fg)]">
-      <header className="sticky top-0 z-10 border-b border-[var(--border-hairline)] bg-[var(--reading-bg)]">
+      <header className="sticky top-0 z-50 border-b border-[var(--border-hairline)] bg-[var(--reading-bg)]">
         <div className="mx-auto flex w-full max-w-[640px] items-center justify-between gap-2 px-4 py-2.5">
           {activeTab === 'bible' ? (
             <>
@@ -83,9 +87,18 @@ export function AppShell({
 
                 <button
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  className="inline-flex min-h-[44px] min-w-[44px] cursor-default items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-2.5 text-[13px] font-bold text-[var(--reading-fg)]"
+                  disabled={!prefsEnabled}
+                  aria-disabled={!prefsEnabled ? 'true' : undefined}
+                  aria-expanded={prefsEnabled ? prefsActive : undefined}
+                  aria-haspopup={prefsEnabled ? 'dialog' : undefined}
+                  onClick={onOpenPreferences}
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] border px-2.5 text-[13px] font-bold ${
+                    prefsEnabled ? 'cursor-pointer' : 'cursor-default'
+                  } ${
+                    prefsActive
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--surface-raised)] text-[var(--reading-fg)]'
+                  }`}
                   aria-label="Preferências de leitura"
                   title="Preferências de leitura"
                 >
@@ -100,9 +113,18 @@ export function AppShell({
               </span>
               <button
                 type="button"
-                disabled
-                aria-disabled="true"
-                className="inline-flex min-h-[44px] min-w-[44px] cursor-default items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-2.5 text-[13px] font-bold text-[var(--reading-fg)]"
+                disabled={!prefsEnabled}
+                aria-disabled={!prefsEnabled ? 'true' : undefined}
+                aria-expanded={prefsEnabled ? prefsActive : undefined}
+                aria-haspopup={prefsEnabled ? 'dialog' : undefined}
+                onClick={onOpenPreferences}
+                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] border px-2.5 text-[13px] font-bold ${
+                  prefsEnabled ? 'cursor-pointer' : 'cursor-default'
+                } ${
+                  prefsActive
+                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--surface-raised)] text-[var(--reading-fg)]'
+                }`}
                 aria-label="Preferências de leitura"
                 title="Preferências de leitura"
               >
