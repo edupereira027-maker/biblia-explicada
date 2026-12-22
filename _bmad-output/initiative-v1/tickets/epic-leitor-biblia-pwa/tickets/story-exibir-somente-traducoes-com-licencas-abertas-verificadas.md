@@ -12,7 +12,7 @@ hitl: true
 risk: high
 tracker_id: "10"
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/10"
-tracker_status: backlog
+tracker_status: done
 ---
 
 # Exibir somente traduções com licenças abertas verificadas

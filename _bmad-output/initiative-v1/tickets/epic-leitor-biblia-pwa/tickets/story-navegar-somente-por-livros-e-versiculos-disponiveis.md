@@ -13,7 +13,7 @@ hitl: true
 risk: medium
 tracker_id: "11"
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/11"
-tracker_status: backlog
+tracker_status: done
 ---
 
 # Navegar somente por livros e versículos disponíveis
