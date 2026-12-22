@@ -100,6 +100,7 @@ describe('Bible navigation, translations & edge cases', () => {
         scope: 'nt-only',
         bookCount: 4,
         license: 'PD',
+        requiresAttribution: false,
       },
     ]);
 
@@ -255,15 +256,33 @@ describe('Bible navigation, translations & edge cases', () => {
       fireEvent.change(searchInput, { target: { value: 'sal' } });
       fireEvent.click(within(dialog).getByRole('button', { name: /Salmos/i }));
 
-      // Escolhe capítulo 23 e versículo 4
+      // Escolhe capítulo 23 (ainda não carregado) -> não oferece grade fixa de versículos
       fireEvent.click(within(dialog).getByRole('button', { name: 'Capítulo 23' }));
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Versículo 4' }));
+      expect(within(dialog).queryByRole('button', { name: 'Versículo 4' })).not.toBeInTheDocument();
+      expect(
+        within(dialog).getByText(/Abra este capítulo primeiro para ver os versículos disponíveis/i),
+      ).toBeInTheDocument();
+
+      // Abre capítulo inteiro primeiro
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Abrir capítulo inteiro' }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(await screen.findByRole('heading', { name: 'Salmos 23' })).toBeInTheDocument();
+
+      // Agora com Salmos 23 carregado (6 versículos), reabre e escolhe versículo 4
+      fireEvent.click(screen.getByRole('button', { name: /Referência atual/i }));
+      const loadedDialog = screen.getByRole('dialog', { name: /Selecionar livro/i });
+      fireEvent.click(within(loadedDialog).getByRole('tab', { name: /3\. Versículo/i }));
+      expect(within(loadedDialog).getByRole('button', { name: 'Versículo 6' })).toBeInTheDocument();
+      expect(within(loadedDialog).queryByRole('button', { name: 'Versículo 7' })).not.toBeInTheDocument();
+      fireEvent.click(within(loadedDialog).getByRole('button', { name: 'Versículo 4' }));
 
       await waitFor(() => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       });
 
-      expect(await screen.findByRole('heading', { name: 'Salmos 23' })).toBeInTheDocument();
       const verse4 = document.querySelector('[data-verse-number="4"]');
       expect(verse4).not.toBeNull();
       expect(verse4).toHaveAttribute('data-jumped', 'true');
@@ -390,5 +409,386 @@ describe('Bible navigation, translations & edge cases', () => {
     });
     expect(loadChapter).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('heading', { name: 'João 1' })).toBeInTheDocument();
+  });
+
+  it('exibe licença verificada, link seguro (sem aninhar <a> em <button>) e crédito apenas quando exigido', async () => {
+    const customSeed: readonly Translation[] = [
+      ...STATIC_TRANSLATIONS_SEED,
+      {
+        id: 'bible-api:unsafe',
+        source: 'bible-api',
+        rawId: 'unsafe',
+        language: 'en',
+        name: 'Unsafe Link Bible',
+        shortName: 'UNSAFE',
+        scope: 'full',
+        bookCount: 66,
+        license: 'CC BY 4.0',
+        licenseUrl: 'javascript:alert(1)',
+        requiresAttribution: true,
+        attribution: '',
+      },
+    ];
+
+    const readerService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:bes',
+        bookId: 'JHN',
+        chapter: 15,
+      }),
+      loadChapter: vi.fn().mockImplementation(async (target: ReadingTarget) =>
+        makePassage(target.translationId, target.bookId, target.chapter),
+      ),
+    };
+
+    render(
+      <App
+        readerService={readerService}
+        catalogService={makeCatalogService(customSeed)}
+      />,
+    );
+
+    // ChapterView exibe crédito obrigatório para tradução CC BY (bible-api:bes)
+    expect(await screen.findByRole('heading', { name: 'João 15' })).toBeInTheDocument();
+    const attributionBlock = screen.getByTestId('chapter-attribution');
+    expect(attributionBlock).toHaveTextContent('© 2018 AudioBiblia.org / Irma Flores');
+    const chapterLicenseLink = within(attributionBlock).getByRole('link', { name: 'CC BY 4.0' });
+    expect(chapterLicenseLink).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
+    expect(chapterLicenseLink).toHaveAttribute('target', '_blank');
+    expect(chapterLicenseLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    // Abre TranslationSheet e verifica link seguro vs inseguro e ausência de <a> dentro de <button>
+    fireEvent.click(screen.getByRole('button', { name: /Tradução atual/i }));
+    const dialog = screen.getByRole('dialog', { name: /Escolher Bíblia/i });
+
+    expect(dialog.querySelector('button a')).toBeNull();
+    expect(within(dialog).getByText('Unsafe Link Bible (CC BY 4.0)')).toBeInTheDocument();
+    expect(dialog.querySelector('a[href^="javascript:"]')).toBeNull();
+
+    // Troca para tradução Domínio público (bible-api:web): não deve exibir bloco de crédito
+    const englishSection = within(dialog).getByRole('region', { name: 'English' });
+    fireEvent.click(
+      within(englishSection).getByRole('button', { name: /World English Bible.*Bible-API\.com/i }),
+    );
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Tradução atual: WEB · EN/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('chapter-attribution')).not.toBeInTheDocument();
+  });
+
+  it('exibe exatamente os versículos reais em capítulos com mais de 50 versículos (ex.: Salmos 119)', async () => {
+    const readerService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:blivre',
+        bookId: 'PSA',
+        chapter: 119,
+      }),
+      loadChapter: vi.fn().mockResolvedValue(makePassage('bible-api:blivre', 'PSA', 119, 176)),
+    };
+
+    render(<App readerService={readerService} catalogService={makeCatalogService()} />);
+    expect(await screen.findByRole('heading', { name: 'Salmos 119' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Referência atual/i }));
+    const dialog = screen.getByRole('dialog', { name: /Selecionar livro/i });
+    fireEvent.click(within(dialog).getByRole('tab', { name: /3\. Versículo/i }));
+
+    expect(within(dialog).getByRole('button', { name: 'Versículo 1' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Versículo 176' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Versículo 177' })).not.toBeInTheDocument();
+  });
+
+  it('exibe aviso não bloqueante quando versículo solicitado não existe no capítulo carregado', async () => {
+    const referenceSheetModule = await import('../ReferenceSheet');
+    const originalReferenceSheet = referenceSheetModule.ReferenceSheet;
+    const spy = vi
+      .spyOn(referenceSheetModule, 'ReferenceSheet')
+      .mockImplementation((props) => (
+        <div role="dialog" aria-label="Selecionar livro, capítulo e versículo">
+          <button
+            type="button"
+            onClick={() => props.onSelect({ bookId: 'JHN', chapter: 1, verse: 99 })}
+          >
+            Saltar para versículo 99
+          </button>
+        </div>
+      ));
+
+    try {
+      const readerService: BibleReaderService = {
+        getInitialTarget: () => ({
+          translationId: 'bible-api:blivre',
+          bookId: 'JHN',
+          chapter: 1,
+        }),
+        loadChapter: vi.fn().mockResolvedValue(makePassage('bible-api:blivre', 'JHN', 1, 6)),
+      };
+
+      render(<App readerService={readerService} catalogService={makeCatalogService()} />);
+      expect(await screen.findByRole('heading', { name: 'João 1' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /Referência atual/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Saltar para versículo 99' }));
+
+      const statusBanner = await screen.findByRole('status');
+      expect(statusBanner).toHaveTextContent(
+        'O versículo 99 não está disponível neste capítulo desta tradução.',
+      );
+      expect(screen.getByRole('heading', { name: 'João 1' })).toBeInTheDocument();
+      expect(document.querySelector('[data-jumped="true"]')).toBeNull();
+      expect(within(statusBanner).getByRole('button', { name: 'Trocar tradução' })).toBeInTheDocument();
+    } finally {
+      spy.mockImplementation(originalReferenceSheet);
+      spy.mockRestore();
+    }
+  });
+
+  it('exibe ChapterErrorState quando getBooks falha na troca de tradução', async () => {
+    const getBooksForTranslation = vi
+      .fn()
+      .mockResolvedValueOnce(getBooksForScope('full'))
+      .mockRejectedValueOnce(
+        new AppError({
+          code: 'UNAVAILABLE',
+          message: 'Não foi possível carregar os livros desta tradução. Tente novamente.',
+          retryable: true,
+        }),
+      )
+      .mockResolvedValueOnce(getBooksForScope('full'));
+
+    const catalogService: BibleCatalogService = {
+      getSeedTranslations: () => STATIC_TRANSLATIONS_SEED,
+      loadCatalog: vi.fn().mockResolvedValue(STATIC_TRANSLATIONS_SEED),
+      getBooksForTranslation,
+    };
+
+    const readerService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:blivre',
+        bookId: 'JHN',
+        chapter: 1,
+      }),
+      loadChapter: vi.fn().mockImplementation(async (target: ReadingTarget) =>
+        makePassage(target.translationId, target.bookId, target.chapter),
+      ),
+    };
+
+    render(<App readerService={readerService} catalogService={catalogService} />);
+    expect(await screen.findByRole('heading', { name: 'João 1' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Tradução atual/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Almeida Revista e Corrigida 1911/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/Não foi possível carregar os livros/i);
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByRole('button', { name: /Tradução atual: ARC 1911 · PT/i })).toBeInTheDocument();
+    expect(getBooksForTranslation).toHaveBeenCalledTimes(3);
+  });
+
+  it('exibe ChapterErrorState quando getBooks falha e permite tentar novamente ou trocar tradução', async () => {
+    const getBooksForTranslation = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new AppError({
+          code: 'UNAVAILABLE',
+          message: 'Não foi possível carregar os livros desta tradução. Tente novamente.',
+          retryable: true,
+        }),
+      )
+      .mockResolvedValue(getBooksForScope('full'));
+
+    const catalogService: BibleCatalogService = {
+      getSeedTranslations: () => STATIC_TRANSLATIONS_SEED,
+      loadCatalog: vi.fn().mockResolvedValue(STATIC_TRANSLATIONS_SEED),
+      getBooksForTranslation,
+    };
+
+    const readerService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:blivre',
+        bookId: 'JHN',
+        chapter: 1,
+      }),
+      loadChapter: vi.fn().mockResolvedValue(makePassage('bible-api:blivre', 'JHN', 1)),
+    };
+
+    render(<App readerService={readerService} catalogService={catalogService} />);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/Não foi possível carregar os livros/i);
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Trocar tradução' }));
+    expect(screen.getByRole('dialog', { name: /Escolher Bíblia/i })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByRole('heading', { name: 'João 1' })).toBeInTheDocument();
+    expect(getBooksForTranslation).toHaveBeenCalledTimes(2);
+  });
+
+  it('exibe badge "Catálogo parcial" no TranslationSheet para traduções com scope partial', async () => {
+    const partialSeed: readonly Translation[] = [
+      ...STATIC_TRANSLATIONS_SEED,
+      {
+        id: 'helloao:eng_partial40',
+        source: 'helloao',
+        rawId: 'eng_partial40',
+        language: 'en',
+        name: 'Partial 40 Books Bible',
+        shortName: 'P40',
+        scope: 'partial',
+        bookCount: 40,
+        license: 'Domínio público',
+        requiresAttribution: false,
+      },
+    ];
+
+    const readerService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:blivre',
+        bookId: 'JHN',
+        chapter: 1,
+      }),
+      loadChapter: vi.fn().mockResolvedValue(makePassage('bible-api:blivre', 'JHN', 1)),
+    };
+
+    render(<App readerService={readerService} catalogService={makeCatalogService(partialSeed)} />);
+    expect(await screen.findByRole('heading', { name: 'João 1' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Tradução atual/i }));
+    const dialog = screen.getByRole('dialog', { name: /Escolher Bíblia/i });
+    expect(within(dialog).getByText('Catálogo parcial')).toBeInTheDocument();
+  });
+
+  it('exibe aviso de versículo ausente mesmo quando onOpenTranslations não é fornecido', async () => {
+    const { BibleReaderPage } = await import('../BibleReaderPage');
+    const referenceSheetModule = await import('../ReferenceSheet');
+    const originalReferenceSheet = referenceSheetModule.ReferenceSheet;
+    const spy = vi
+      .spyOn(referenceSheetModule, 'ReferenceSheet')
+      .mockImplementation((props) => (
+        <div role="dialog" aria-label="Selecionar livro, capítulo e versículo">
+          <button
+            type="button"
+            onClick={() => props.onSelect({ bookId: 'JHN', chapter: 1, verse: 99 })}
+          >
+            Saltar para versículo 99
+          </button>
+        </div>
+      ));
+
+    try {
+      const readerService: BibleReaderService = {
+        getInitialTarget: () => ({
+          translationId: 'bible-api:blivre',
+          bookId: 'JHN',
+          chapter: 1,
+        }),
+        loadChapter: vi.fn().mockResolvedValue(makePassage('bible-api:blivre', 'JHN', 1, 6)),
+      };
+
+      render(<BibleReaderPage service={readerService} activeOverlay="reference" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Saltar para versículo 99' }));
+
+      const statusBanner = await screen.findByRole('status');
+      expect(statusBanner).toHaveTextContent(
+        'O versículo 99 não está disponível neste capítulo desta tradução.',
+      );
+      expect(within(statusBanner).queryByRole('button', { name: 'Trocar tradução' })).not.toBeInTheDocument();
+    } finally {
+      spy.mockImplementation(originalReferenceSheet);
+      spy.mockRestore();
+    }
+  });
+
+  it('exibe ChapterErrorState sem lançar erro ao selecionar tradução partial sem catalogService', async () => {
+    const { BibleReaderPage } = await import('../BibleReaderPage');
+    const translationSheetModule = await import('../TranslationSheet');
+    const originalTranslationSheet = translationSheetModule.TranslationSheet;
+    const spy = vi
+      .spyOn(translationSheetModule, 'TranslationSheet')
+      .mockImplementation((props) => (
+        <div role="dialog" aria-label="Escolher Bíblia ou tradução">
+          <button
+            type="button"
+            onClick={() =>
+              props.onSelect({
+                id: 'helloao:eng_partial40',
+                source: 'helloao',
+                rawId: 'eng_partial40',
+                language: 'en',
+                name: 'Partial 40 Books Bible',
+                shortName: 'P40',
+                scope: 'partial',
+                bookCount: 40,
+                license: 'Domínio público',
+                requiresAttribution: false,
+              })
+            }
+          >
+            Escolher parcial
+          </button>
+        </div>
+      ));
+
+    try {
+      const readerService: BibleReaderService = {
+        getInitialTarget: () => ({
+          translationId: 'bible-api:blivre',
+          bookId: 'JHN',
+          chapter: 1,
+        }),
+        loadChapter: vi.fn().mockResolvedValue(makePassage('bible-api:blivre', 'JHN', 1, 6)),
+      };
+
+      render(<BibleReaderPage service={readerService} activeOverlay="translation" />);
+      expect(await screen.findByRole('heading', { name: 'João 1' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Escolher parcial' }));
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(/Não foi possível carregar os livros/i);
+    } finally {
+      spy.mockImplementation(originalTranslationSheet);
+      spy.mockRestore();
+    }
+  });
+
+  it('não chama loadChapter novamente enquanto booksError estiver ativo', async () => {
+    const loadChapter = vi.fn().mockResolvedValue(makePassage('bible-api:blivre', 'JHN', 1));
+    const catalogService: BibleCatalogService = {
+      getSeedTranslations: () => STATIC_TRANSLATIONS_SEED,
+      loadCatalog: vi.fn().mockResolvedValue(STATIC_TRANSLATIONS_SEED),
+      getBooksForTranslation: vi
+        .fn()
+        .mockResolvedValueOnce(getBooksForScope('full'))
+        .mockRejectedValueOnce(
+          new AppError({
+            code: 'UNAVAILABLE',
+            message: 'Não foi possível carregar os livros desta tradução. Tente novamente.',
+            retryable: true,
+          }),
+        ),
+    };
+
+    const readerService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:blivre',
+        bookId: 'JHN',
+        chapter: 1,
+      }),
+      loadChapter,
+    };
+
+    render(<App readerService={readerService} catalogService={catalogService} />);
+    expect(await screen.findByRole('heading', { name: 'João 1' })).toBeInTheDocument();
+    expect(loadChapter).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Tradução atual/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Almeida Revista e Corrigida 1911/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/Não foi possível carregar os livros/i);
+    expect(loadChapter).toHaveBeenCalledTimes(1);
   });
 });

@@ -11,15 +11,13 @@ export interface ReferenceSheetProps {
   readonly books: readonly BibleBook[];
   readonly currentBookId: UsfmBookId;
   readonly currentChapter: number;
-  readonly currentVerseCount?: number;
+  readonly availableVerseNumbers?: readonly number[];
   readonly onSelect: (selection: ReferenceSelection) => void;
   readonly onClose: () => void;
 }
 
 type PickerStep = 'book' | 'chapter' | 'verse';
 type TestamentFilter = 'ALL' | Testament;
-
-const DEFAULT_VERSE_GRID_COUNT = 50;
 
 export function normalizeSearchText(value: string): string {
   return value
@@ -33,7 +31,7 @@ export function ReferenceSheet({
   books,
   currentBookId,
   currentChapter,
-  currentVerseCount,
+  availableVerseNumbers,
   onSelect,
   onClose,
 }: ReferenceSheetProps) {
@@ -73,28 +71,27 @@ export function ReferenceSheet({
     });
   }, [books, searchQuery, testamentFilter]);
 
-  const verseCount = useMemo(() => {
-    if (
-      selectedBook &&
+  const isCurrentChapterLoaded = Boolean(
+    selectedBook &&
       selectedBook.id === currentBookId &&
       selectedChapter === currentChapter &&
-      typeof currentVerseCount === 'number' &&
-      currentVerseCount > 0
-    ) {
-      return currentVerseCount;
-    }
-    return DEFAULT_VERSE_GRID_COUNT;
-  }, [currentBookId, currentChapter, currentVerseCount, selectedBook, selectedChapter]);
+      availableVerseNumbers &&
+      availableVerseNumbers.length > 0,
+  );
 
   const chapterNumbers = useMemo(() => {
     const total = selectedBook?.chapters ?? 1;
     return Array.from({ length: total }, (_, index) => index + 1);
   }, [selectedBook]);
 
-  const verseNumbers = useMemo(
-    () => Array.from({ length: verseCount }, (_, index) => index + 1),
-    [verseCount],
-  );
+  const verseNumbers = useMemo(() => {
+    if (!isCurrentChapterLoaded || !availableVerseNumbers) {
+      return [];
+    }
+    return Array.from(
+      new Set(availableVerseNumbers.filter((n) => Number.isInteger(n) && n >= 1)),
+    ).sort((a, b) => a - b);
+  }, [availableVerseNumbers, isCurrentChapterLoaded]);
 
   const handleBookPick = (book: BibleBook) => {
     setSelectedBookId(book.id);
@@ -302,19 +299,25 @@ export function ReferenceSheet({
               Abrir capítulo inteiro
             </button>
 
-            <div className="grid grid-cols-5 gap-2" aria-label="Escolher versículo">
-              {verseNumbers.map((verse) => (
-                <button
-                  key={verse}
-                  type="button"
-                  onClick={() => handleVersePick(verse)}
-                  aria-label={`Versículo ${verse}`}
-                  className="min-h-[44px] min-w-[44px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--reading-bg)] text-[14px] font-bold text-[var(--reading-fg)]"
-                >
-                  {verse}
-                </button>
-              ))}
-            </div>
+            {verseNumbers.length > 0 ? (
+              <div className="grid grid-cols-5 gap-2" aria-label="Escolher versículo">
+                {verseNumbers.map((verse) => (
+                  <button
+                    key={verse}
+                    type="button"
+                    onClick={() => handleVersePick(verse)}
+                    aria-label={`Versículo ${verse}`}
+                    className="min-h-[44px] min-w-[44px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--reading-bg)] text-[14px] font-bold text-[var(--reading-fg)]"
+                  >
+                    {verse}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--reading-bg)] p-4 text-center text-[14px] text-[var(--ink-secondary)]">
+                Abra este capítulo primeiro para ver os versículos disponíveis.
+              </p>
+            )}
           </div>
         ) : null}
       </div>

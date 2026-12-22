@@ -1,5 +1,8 @@
-import { getBooksForScope } from '../../domain/bible/books';
-import { parseTranslationId } from '../../domain/bible/helpers';
+import {
+  deriveTranslationScope,
+  evaluateTranslationLicense,
+  parseTranslationId,
+} from '../../domain/bible/helpers';
 import type {
   BibleBook,
   BibleLanguage,
@@ -7,7 +10,9 @@ import type {
   BibleSource,
   Translation,
   TranslationId,
+  TranslationScope,
 } from '../../domain/bible/types';
+import { AppError, isAppError } from '../../domain/shared/app-error';
 
 export const MIN_TRANSLATION_BOOKS = 27;
 
@@ -36,7 +41,10 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'BLivre',
     scope: 'full',
     bookCount: 66,
-    license: 'CC BY 4.0',
+    license: 'CC BY 3.0 BR',
+    licenseUrl: 'https://creativecommons.org/licenses/by/3.0/br/',
+    requiresAttribution: true,
+    attribution: 'Bíblia Livre (CC BY 3.0 BR)',
   },
   {
     id: 'bible-api:arc1911',
@@ -48,6 +56,7 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    requiresAttribution: false,
   },
   {
     id: 'bible-api:blt',
@@ -58,7 +67,10 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'BLT',
     scope: 'nt-only',
     bookCount: 27,
-    license: 'CC BY 4.0',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    requiresAttribution: true,
+    attribution: 'Bíblia Livre para Todos (NT) (CC BY-SA 4.0)',
   },
   {
     id: 'helloao:por_blj',
@@ -69,7 +81,10 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'BLJ',
     scope: 'full',
     bookCount: 66,
-    license: 'CC BY 4.0',
+    license: 'CC BY',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=porbr2018',
+    requiresAttribution: true,
+    attribution: 'Bíblia Livre JFA (CC BY)',
   },
   {
     id: 'helloao:por_bsl',
@@ -78,9 +93,11 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     language: 'pt',
     name: 'Bíblia Sagrada Livre',
     shortName: 'BSL',
-    scope: 'with-deutero',
-    bookCount: 81,
-    license: 'Domínio público / licença aberta',
+    scope: 'full',
+    bookCount: 66,
+    license: 'Domínio público',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=porbrbsl',
+    requiresAttribution: false,
   },
 
   // Español
@@ -94,6 +111,7 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    requiresAttribution: false,
   },
   {
     id: 'bible-api:bes',
@@ -104,7 +122,10 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'BES',
     scope: 'full',
     bookCount: 66,
-    license: 'CC BY-SA 4.0',
+    license: 'CC BY 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    requiresAttribution: true,
+    attribution: '© 2018 AudioBiblia.org / Irma Flores',
   },
   {
     id: 'helloao:spa_r09',
@@ -116,6 +137,8 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=spaRV1909',
+    requiresAttribution: false,
   },
   {
     id: 'helloao:spa_pdt',
@@ -126,7 +149,10 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'PDT',
     scope: 'full',
     bookCount: 66,
-    license: 'Licença aberta',
+    license: 'CC BY',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=spapddpt',
+    requiresAttribution: true,
+    attribution: 'Palabra de Dios para Todos (CC BY)',
   },
 
   // English
@@ -140,6 +166,7 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    requiresAttribution: false,
   },
   {
     id: 'bible-api:kjv',
@@ -151,6 +178,7 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    requiresAttribution: false,
   },
   {
     id: 'helloao:BSB',
@@ -162,6 +190,8 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    licenseUrl: 'https://berean.bible/',
+    requiresAttribution: false,
   },
   {
     id: 'helloao:ENGWEBP',
@@ -173,8 +203,29 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=engwebp',
+    requiresAttribution: false,
   },
 ];
+
+function normalizeEligibleTranslation(item: Translation): Translation | null {
+  if (item.bookCount < MIN_TRANSLATION_BOOKS) {
+    return null;
+  }
+  const evaluation = evaluateTranslationLicense(item.license, item.licenseUrl);
+  if (!evaluation.eligible || !evaluation.label) {
+    return null;
+  }
+  const requiresAttribution = evaluation.requiresAttribution;
+  return {
+    ...item,
+    license: evaluation.label,
+    requiresAttribution,
+    attribution: requiresAttribution
+      ? item.attribution?.trim() || `${item.name} (${evaluation.label})`
+      : undefined,
+  };
+}
 
 export interface TranslationLanguageGroup {
   readonly language: BibleLanguage;
@@ -191,12 +242,13 @@ export function groupTranslationsByLanguage(
   }
 
   for (const item of translations) {
-    if (item.bookCount < MIN_TRANSLATION_BOOKS) {
+    const normalized = normalizeEligibleTranslation(item);
+    if (!normalized) {
       continue;
     }
-    const bucket = byLanguage.get(item.language);
+    const bucket = byLanguage.get(normalized.language);
     if (bucket) {
-      bucket.push(item);
+      bucket.push(normalized);
     }
   }
 
@@ -222,20 +274,22 @@ export function mergeTranslations(
   const byId = new Map<TranslationId, Translation>();
 
   for (const item of seed) {
-    if (item.bookCount >= MIN_TRANSLATION_BOOKS) {
-      byId.set(item.id, item);
+    const normalized = normalizeEligibleTranslation(item);
+    if (normalized) {
+      byId.set(normalized.id, normalized);
     }
   }
 
   for (const list of remoteLists) {
     for (const item of list) {
-      if (item.bookCount < MIN_TRANSLATION_BOOKS) {
-        continue;
-      }
       if (item.source !== 'bible-api' && item.source !== 'helloao') {
         continue;
       }
-      byId.set(item.id, item);
+      const normalized = normalizeEligibleTranslation(item);
+      if (!normalized) {
+        continue;
+      }
+      byId.set(normalized.id, normalized);
     }
   }
 
@@ -280,15 +334,18 @@ export function createBibleCatalogService(
   options: BibleCatalogServiceOptions,
 ): BibleCatalogService {
   const { providers, seed = STATIC_TRANSLATIONS_SEED } = options;
-  let cachedCatalog: readonly Translation[] = seed;
-
-  const findTranslation = (translationId: TranslationId): Translation | undefined =>
-    cachedCatalog.find((item) => item.id === translationId) ??
-    seed.find((item) => item.id === translationId);
+  const eligibleSeed = seed
+    .map(normalizeEligibleTranslation)
+    .filter((item): item is Translation => item !== null);
+  let cachedCatalog: readonly Translation[] = eligibleSeed;
+  const derivedByTranslationId = new Map<
+    TranslationId,
+    { readonly scope: TranslationScope; readonly bookCount: number }
+  >();
 
   return {
     getSeedTranslations(): readonly Translation[] {
-      return seed;
+      return eligibleSeed;
     },
 
     async loadCatalog(signal?: AbortSignal): Promise<readonly Translation[]> {
@@ -319,7 +376,10 @@ export function createBibleCatalogService(
         return cachedCatalog;
       }
 
-      cachedCatalog = mergeTranslations(seed, remoteLists);
+      cachedCatalog = mergeTranslations(eligibleSeed, remoteLists).map((item) => {
+        const derived = derivedByTranslationId.get(item.id);
+        return derived ? { ...item, ...derived } : item;
+      });
       return cachedCatalog;
     },
 
@@ -331,20 +391,28 @@ export function createBibleCatalogService(
         throw new DOMException('The operation was aborted.', 'AbortError');
       }
 
-      const known = findTranslation(translationId);
       let source: BibleSource;
       let rawId: string;
       try {
         const parsed = parseTranslationId(translationId);
         source = parsed.source;
         rawId = parsed.rawId;
-      } catch {
-        return getBooksForScope(known?.scope ?? 'full');
+      } catch (error) {
+        throw new AppError({
+          code: 'NOT_FOUND',
+          message: 'Não foi possível identificar os livros desta tradução.',
+          retryable: false,
+          cause: error,
+        });
       }
 
       const provider = providers[source];
       if (!provider) {
-        return getBooksForScope(known?.scope ?? 'full');
+        throw new AppError({
+          code: 'UNAVAILABLE',
+          message: 'Esta fonte bíblica não está disponível agora.',
+          retryable: false,
+        });
       }
 
       try {
@@ -352,15 +420,42 @@ export function createBibleCatalogService(
         if (signal?.aborted) {
           throw new DOMException('The operation was aborted.', 'AbortError');
         }
-        if (books.length > 0) {
-          return books;
+        if (books.length === 0) {
+          throw new AppError({
+            code: 'UNAVAILABLE',
+            message: 'Não foi possível carregar os livros desta tradução agora.',
+            retryable: true,
+          });
         }
-        return getBooksForScope(known?.scope ?? 'full');
+        const derivedScope = deriveTranslationScope(books);
+        derivedByTranslationId.set(translationId, {
+          scope: derivedScope,
+          bookCount: books.length,
+        });
+        const matchIndex = cachedCatalog.findIndex((item) => item.id === translationId);
+        if (matchIndex !== -1) {
+          const current = cachedCatalog[matchIndex];
+          if (current.scope !== derivedScope || current.bookCount !== books.length) {
+            const updated = [...cachedCatalog];
+            updated[matchIndex] = {
+              ...current,
+              scope: derivedScope,
+              bookCount: books.length,
+            };
+            cachedCatalog = updated;
+          }
+        }
+        return books;
       } catch (error) {
-        if (isAbortError(error, signal)) {
+        if (isAbortError(error, signal) || isAppError(error)) {
           throw error;
         }
-        return getBooksForScope(known?.scope ?? 'full');
+        throw new AppError({
+          code: 'UNAVAILABLE',
+          message: 'Não foi possível carregar os livros desta tradução. Tente novamente.',
+          retryable: true,
+          cause: error,
+        });
       }
     },
   };

@@ -100,7 +100,8 @@ export function getBooksForScope(scope: TranslationScope): readonly BibleBook[] 
     case 'with-deutero':
       return CANONICAL_BIBLE_BOOKS;
     case 'full':
-    default:
       return CANONICAL_BIBLE_BOOKS.filter((book) => book.canon === 'proto');
+    case 'partial':
+      return [];
   }
 }

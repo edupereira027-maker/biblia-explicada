@@ -3,15 +3,75 @@ import { AppError } from '../../../domain/shared/app-error';
 import { createBibleApiProvider } from '../bible-api-provider';
 
 describe('createBibleApiProvider', () => {
-  it('lista traduções PT/ES/EN e deriva livros localmente por escopo', async () => {
+  it('lista traduções PT/ES/EN verificadas, extrai licenseUrl/attribution e rejeita licenças inválidas', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(
         JSON.stringify({
           translations: [
-            { identifier: 'blivre', name: 'Bíblia Livre', language_code: 'por', license: 'CC BY' },
-            { identifier: 'blt', name: 'Bíblia Livre NT', language_code: 'por', license: 'CC BY' },
-            { identifier: 'rv1909', name: 'Reina Valera 1909', language_code: 'spa', license: 'PD' },
-            { identifier: 'kjv', name: 'King James Version', language_code: 'eng', license: 'PD' },
+            {
+              identifier: 'blivre',
+              name: 'Bíblia Livre',
+              language_code: 'por',
+              license: 'CC BY 3.0 BR (https://creativecommons.org/licenses/by/3.0/br/)',
+              url: 'https://bible-api.com/data/blivre',
+            },
+            {
+              identifier: 'blt',
+              name: 'Bíblia Livre NT',
+              language_code: 'por',
+              license: 'CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)',
+              url: 'https://bible-api.com/data/blt',
+            },
+            {
+              identifier: 'bes',
+              name: 'La Biblia en Español Sencillo',
+              language_code: 'spa',
+              license:
+                'CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); © 2018 AudioBiblia.org / Irma Flores',
+              url: 'https://bible-api.com/data/bes',
+            },
+            {
+              identifier: 'rv1909',
+              name: 'Reina Valera 1909',
+              language_code: 'spa',
+              license: 'Public Domain',
+              url: 'https://bible-api.com/data/rv1909',
+            },
+            {
+              identifier: 'kjv',
+              name: 'King James Version',
+              language_code: 'eng',
+              license: 'PD',
+            },
+            {
+              identifier: 'missing_lic',
+              name: 'Sem Licença',
+              language_code: 'eng',
+            },
+            {
+              identifier: 'restricted',
+              name: 'Restrita',
+              language_code: 'eng',
+              license: 'CC BY-NC-ND 4.0',
+            },
+            {
+              identifier: 'unknown_lic',
+              name: 'Desconhecida',
+              language_code: 'eng',
+              license: 'Custom License',
+            },
+            {
+              identifier: 'unsafe_url',
+              name: 'URL Insegura',
+              language_code: 'eng',
+              license: 'CC BY 4.0 (javascript:alert(1))',
+            },
+            {
+              identifier: 'multi_paren',
+              name: 'Multi Paren',
+              language_code: 'eng',
+              license: 'CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) (International)',
+            },
             { identifier: 'fra', name: 'Ignorada', language_code: 'fra', license: 'PD' },
           ],
         }),
@@ -24,15 +84,42 @@ describe('createBibleApiProvider', () => {
     expect(translations.map((t) => t.id)).toEqual([
       'bible-api:blivre',
       'bible-api:blt',
+      'bible-api:bes',
       'bible-api:rv1909',
       'bible-api:kjv',
+      'bible-api:unsafe_url',
+      'bible-api:multi_paren',
     ]);
+    expect(translations[0]).toMatchObject({
+      license: 'CC BY 3.0 BR',
+      licenseUrl: 'https://creativecommons.org/licenses/by/3.0/br/',
+      requiresAttribution: true,
+      attribution: 'Bíblia Livre (CC BY 3.0 BR)',
+    });
     expect(translations[1].scope).toBe('nt-only');
+    expect(translations[2]).toMatchObject({
+      license: 'CC BY 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+      requiresAttribution: true,
+      attribution: '© 2018 AudioBiblia.org / Irma Flores',
+    });
+    // Não usa entry.url (/data/<id>) como link de licença
+    expect(translations[3]).toMatchObject({
+      license: 'Domínio público',
+      licenseUrl: undefined,
+      requiresAttribution: false,
+      attribution: undefined,
+    });
+    expect(translations[5].licenseUrl).toBeUndefined();
+    expect(translations[6].licenseUrl).toBe('https://creativecommons.org/licenses/by/4.0/');
 
     const fullBooks = await provider.getBooks('blivre');
     const ntBooks = await provider.getBooks('blt');
     expect(fullBooks).toHaveLength(66);
     expect(ntBooks).toHaveLength(27);
+    await expect(provider.getBooks('unknown_translation')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

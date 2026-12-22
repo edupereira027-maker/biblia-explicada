@@ -1,0 +1,32 @@
+﻿sequenceDiagram
+  participant Page as BibleReaderPage
+  participant Cat as bible-catalog-service
+  participant BibleApi as bible-api-provider
+  participant HelloAo as helloao-provider
+  participant Domain as domain/bible/helpers
+
+  Note over Cat: Init: eligibleSeed filtered by normalizeEligibleTranslation
+  Page->>Cat: loadCatalog(signal)
+  par Promise.allSettled
+    Cat->>BibleApi: listTranslations(signal)
+  and
+    Cat->>HelloAo: listTranslations(signal)
+  end
+  alt all providers fail
+    Cat-->>Page: return cachedCatalog (fallback to eligibleSeed)
+  else >= 1 provider succeeds
+    Cat->>Cat: mergeTranslations(eligibleSeed, remoteLists)
+    Cat->>Cat: reapply derivedByTranslationId (scope, bookCount)
+    Cat-->>Page: return cachedCatalog
+  end
+
+  Page->>Cat: getBooksForTranslation(translationId, signal)
+  Cat->>Domain: parseTranslationId(translationId)
+  Cat->>BibleApi: getBooks(rawId, signal) [or helloao]
+  alt books.length == 0 or error
+    Cat-->>Page: throw AppError (UNAVAILABLE / NOT_FOUND)
+  else books loaded
+    Cat->>Domain: deriveTranslationScope(books)
+    Cat->>Cat: save in derivedByTranslationId & patch cachedCatalog
+    Cat-->>Page: return books
+  end

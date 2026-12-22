@@ -1,10 +1,10 @@
 ---
 title: "Epic Technical Design — E01: Leitor da Bíblia multilíngue e base PWA"
 template: arch-epic
-version: 1.1.0
+version: 1.2.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-21"
+updated: "2026-12-22"
 sources:
   - _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/epic-leitor-biblia-pwa.md
   - _bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md
@@ -53,13 +53,13 @@ companions:
 - [src/data/books.ts](../../../../../../src/data/books.ts): já define os 66 livros protocanônicos com códigos USFM de 3 letras (`GEN`–`REV`), nomes em `pt-BR`, testamento `AT`/`NT`, contagem de capítulos e helpers `resolveValidReference` / `getAdjacentChapter`, mas **não** inclui os 7 livros deuterocanônicos exigidos por `AD-2` (`TOB`, `JDT`, `WIS`, `SIR`, `BAR`, `1MA`, `2MA`).
 - [src/services/bibleApi.ts](../../../../../../src/services/bibleApi.ts): mistura lógica de domínio, erros específicos (`BibleApiError`) e `fetch` HTTP no mesmo arquivo; lista fixa de 5 traduções PT para `Bible-API.com` e filtro apenas `por` para `helloao.org` (sem `spa`/`eng`, sem suporte a `Passage` com intervalo de versículos nem `performance.measure`). Todo `src/` do protótipo será substituído pela arquitetura em camadas definida no spine (`domain/`, `adapters/`, `features/`, `shared/ui/`, `app/`).
 
-### Validação ao vivo das APIs externas (2026-12-21)
+### Validação ao vivo das APIs externas (2026-12-21; revisada em 2026-12-22)
 
 | Fonte | Endpoint validado | HTTP / CORS / Cache-Control | Achados concretos |
 |---|---|---|---|
-| **helloao.org** | `GET https://bible.helloao.org/api/available_translations.json` | `200` / `CORS: *` / `max-age=86400, public` | 1.530 traduções no total: **5 `por`** (`por_blj`, `por_blt` [27 livros], `por_bsl` [66+15 apócrifos], `por_onbv`, `por_tft` [27 livros]), **9 `spa`** (`spa_bes`, `spa_bll`, `spa_blm`, `spa_onbv`, `spa_pdt`, `spa_r09`, `spa_rvg`, `spa_v2p`, `spa_vbl`) e **55 `eng`** (`BSB`, `ENGWEBP`, `eng_asv`, `eng_bbe`, `eng_dra`, etc., incluindo porções parciais de 1–6 livros). |
+| **helloao.org** | `GET https://bible.helloao.org/api/available_translations.json` | `200` / `CORS: *` / `max-age=86400, public` | 1.530 traduções no total: **5 `por`** (`por_blj`, `por_blt` [27 livros], `por_bsl` [66 livros — revisão 2026-12-22 corrigiu a anotação anterior de 66+15 apócrifos], `por_onbv`, `por_tft` [27 livros]), **9 `spa`** (`spa_bes`, `spa_bll`, `spa_blm`, `spa_onbv`, `spa_pdt`, `spa_r09`, `spa_rvg`, `spa_v2p`, `spa_vbl`) e **55 `eng`** (`BSB`, `ENGWEBP`, `eng_asv`, `eng_bbe`, `eng_dra`, etc., incluindo porções parciais de 1–6 livros). **Atenção (`INV-1`):** o catálogo público inclui entradas com licença restritiva ou ausente (ex.: `eng_emtv`), exigindo filtragem estrita por allow-list de licenças independentemente da quantidade de livros. |
 | **helloao.org** | `GET https://bible.helloao.org/api/por_blj/JHN/15.json` | `200` / `CORS: *` / `max-age=86400, public` | Payload JSON com `chapter.content[]` contendo itens `type: 'verse'` (`number`, `content: Array<string \| { text?, lineBreak?, noteId? }>`) e `type: 'line_break'`. Também retorna `nextChapterApiLink`, `previousChapterApiLink` e `numberOfVerses`. |
-| **Bible-API.com** | `GET https://bible-api.com/data` | `200` / `CORS: *` / sem `Cache-Control` | Catálogo dinâmico oficial em JSON: **7 `por`** (`arc1911`, `bdl`, `blivre`, `blt` [NT], `bpm`, `onbv`, `tftp` [NT]), **4 `spa`** (`bes`, `pddpt`, `rv1909`, `vbl`) e **10 `eng`** (`asv`, `bsb`, `bbe`, `darby`, `dra`, `kjv`, `web`, `oeb-cw`, `webbe`, `oeb-us`). Todas PD ou CC BY / CC BY-SA (`INV-1`). |
+| **Bible-API.com** | `GET https://bible-api.com/data` | `200` / `CORS: *` / sem `Cache-Control` | Catálogo dinâmico oficial em JSON: **7 `por`** (`arc1911`, `bdl`, `blivre`, `blt` [NT], `bpm`, `onbv`, `tftp` [NT]), **4 `spa`** (`bes`, `pddpt`, `rv1909`, `vbl`) e **10 `eng`** (`asv`, `bsb`, `bbe`, `darby`, `dra`, `kjv`, `web`, `oeb-cw`, `webbe`, `oeb-us`). Entradas retornadas devem passar pela mesma allow-list de licenças (`INV-1`), sem promover licenças ausentes a abertas. |
 | **Bible-API.com** | `GET https://bible-api.com/data/{id}/JHN/15` | `200` / `CORS: *` / sem `Cache-Control` | Testado com `blivre`, `web`, `kjv`, `rv1909`, `bbe`, `oeb-us` (todos `200`, 27 versículos, chaves `translation` e `verses`). `almeida` e `rvr` retornam `404` — os IDs válidos são `arc1911` e `rv1909`. |
 
 ## Story seam contracts
@@ -97,7 +97,17 @@ export interface BibleBook {
 }
 
 export type TranslationId = `${BibleSource}:${string}`;
-export type TranslationScope = 'full' | 'nt-only' | 'with-deutero';
+export type TranslationScope = 'full' | 'nt-only' | 'with-deutero' | 'partial';
+
+export type OpenLicenseKind = 'public-domain' | 'cc0' | 'cc-by' | 'cc-by-sa';
+
+export interface LicenseEvaluation {
+  readonly eligible: boolean;
+  readonly kind?: OpenLicenseKind;
+  readonly label?: string;
+  readonly requiresAttribution: boolean;
+  readonly reason?: 'missing' | 'restrictive' | 'unrecognized';
+}
 
 export interface Translation {
   readonly id: TranslationId;    // ex.: "bible-api:blivre", "helloao:por_blj"
@@ -110,6 +120,8 @@ export interface Translation {
   readonly bookCount: number;
   readonly license: string;
   readonly licenseUrl?: string;
+  readonly requiresAttribution: boolean;
+  readonly attribution?: string; // Texto de crédito/atribuição quando exigido pela licença (ex.: CC BY / CC BY-SA)
 }
 
 export interface Verse {
@@ -147,10 +159,18 @@ export interface BibleProvider {
 ```
 
 **Regras puras obrigatórias em `src/domain/bible/`:**
+- `evaluateTranslationLicense(license?: string | null, licenseUrl?: string | null): LicenseEvaluation` — valida metadados de licença contra allow-list estrita (`Public Domain`/`PD`, `CC0`, `CC BY`, `CC BY-SA`, rejeitando `NC`/`ND`, copyright restritivo, valores desconhecidos ou ausentes). **Fail-closed (`INV-1`):** licença ausente, vazia ou restritiva retorna `{ eligible: false, requiresAttribution: false, reason }` e exclui a tradução do catálogo **independentemente da quantidade de livros**. Nunca sintetizar ou substituir licença ausente por rótulo aberto padrão.
+- `deriveTranslationScope(books: readonly BibleBook[]): TranslationScope` — deriva o escopo exclusivamente a partir dos IDs USFM realmente presentes: `'with-deutero'` se contiver todos os 66 protocanônicos mais ao menos um deuterocanônico; `'full'` se contiver exatamente todos os 66 protocanônicos; `'nt-only'` se contiver exatamente os 27 livros do NT; `'partial'` em qualquer outro subconjunto (ex.: 28–65 livros ou porções incompletas). Proibido inferir `'full'` apenas por faixa numérica (`28..66`).
 - `slicePassage(chapter: Passage, verseNumbers: readonly number[]): Passage` — ordena e deduplica `verseNumbers`, filtra `chapter.verses` preservando o texto literal (`INV-6`) e gera `referenceLabel` compacto (ex.: `João 15:4–5` ou `João 15:4, 7`). Lança `AppError('NOT_FOUND')` se nenhum versículo corresponder.
-- `resolveValidReference(books: readonly BibleBook[], desiredBookId: UsfmBookId, desiredChapter: number)` — mantém `desiredBookId` e `desiredChapter` quando válidos na nova tradução (`E01-REQ-04`), ajusta o capítulo dentro do intervalo do livro se exceder ou faz fallback para o primeiro livro disponível retornando `adjusted: true` e `notice` em `pt-BR`.
+- `resolveValidReference(books: readonly BibleBook[], desiredBookId: UsfmBookId, desiredChapter: number)` — mantém `desiredBookId` e `desiredChapter` quando válidos na nova tradução (`E01-REQ-04`), ajusta o capítulo dentro do intervalo do livro se exceder ou faz fallback para o primeiro livro disponível retornando `adjusted: true` e `notice` em `pt-BR`. Lança `AppError('UNAVAILABLE')` se `books` estiver vazio.
 - `parseTranslationId(id: TranslationId): { source: BibleSource; rawId: string }` — valida o formato `<source>:<rawId>`.
-- **Nota de implementação para `getBooks`:** o adaptador `helloao` consulta `GET /{rawId}/books.json` (cacheado em `CacheFirst`); o adaptador `bible-api` deriva os livros localmente da tabela canônica de 66 livros filtrada por `scope` (`nt-only` para `blt`/`tftp`, `full` para as demais) sem requisição HTTP extra.
+- **Nota de implementação para `getBooks` e política anti-fallback inexistente:**
+  - O adaptador `helloao` consulta `GET /{rawId}/books.json` (cacheado em `CacheFirst`) e deriva `scope` dos livros reais retornados.
+  - O adaptador `bible-api` deriva os livros localmente apenas para `rawId` conhecidos e verificados na tabela estática de traduções abertas (`nt-only` para `blt`/`tftp`, `full` para as completas verificadas); para `rawId` desconhecido, lança `AppError('NOT_FOUND')`.
+  - **Proibição de fallback para cânon completo:** se o ID não estiver no seed verificado, o provider não existir, ou `getBooks` falhar/retornar lista vazia, o serviço **não** pode substituir o resultado pelo cânon completo de 66 livros; deve propagar `AppError('UNAVAILABLE' | 'NOT_FOUND', retryable)` para que a UI exiba recuperação em `pt-BR` (`E01-REQ-09`).
+- **Exibição de licença e atribuição na UI:**
+  - O seletor de traduções (`TranslationSheet`) deve exibir o rótulo da licença (`translation.license`), link clicável (`translation.licenseUrl`, quando disponível, com `target="_blank" rel="noopener noreferrer"`) e o texto de atribuição (`translation.attribution`) sempre que `requiresAttribution === true` (ex.: `CC BY`, `CC BY-SA`).
+  - A tela de leitura deve exibir a licença/atribuição da tradução ativa no rodapé do capítulo (ou área de metadados da tradução) quando `requiresAttribution === true`, garantindo cumprimento contínuo de `INV-1`.
 
 ### `src/domain/shared/` — Contratos de plataforma compartilhada
 
@@ -257,18 +277,27 @@ stateDiagram-v2
     Error --> Loading: "Tentar novamente" ou "Trocar tradução"
 ```
 
-**Regras de concorrência e limpeza:**
+**Regras de concorrência, navegação de versículos e limpeza:**
 - Toda troca rápida de capítulo ou tradução cancela a requisição anterior via `AbortController`; respostas abortadas nunca sobrescrevem o estado mais recente.
-- Navegar para um versículo específico (`E01-REQ-05`) rola suavemente até `[data-verse-number="<n>"]` (ou instantaneamente quando `prefers-reduced-motion: reduce`) e aplica destaque visual temporário no versículo-alvo.
+- **Prevenção de salto para versículos inexistentes (`E01-REQ-05`, `E01-REQ-09`):**
+  - O seletor de referência (`ReferenceSheet`) **não** pode usar grade fixa arbitrária (ex.: `1–50`) para capítulos cuja contagem real de versículos não é conhecida.
+  - Para o capítulo atualmente carregado (ou já disponível no cache/estado), a grade de versículos deve listar **exatamente** os números existentes em `Passage.verses` (cobrindo tanto capítulos curtos `< 50` quanto longos `> 50`, como Salmo 119).
+  - Ao escolher outro livro/capítulo ainda não carregado, o seletor deve carregar o capítulo antes de habilitar o salto de versículo (ou desabilitar a etapa de versículo até o carregamento concluir), evitando oferecer números inexistentes.
+  - Se um salto para versículo específico for solicitado e o número não existir em `Passage.verses` após a carga, o leitor mantém o capítulo visível e exibe aviso não bloqueante em `pt-BR` informando que o versículo solicitado não está disponível nesta tradução/capítulo.
+- Navegar para um versículo existente (`E01-REQ-05`) rola suavemente até `[data-verse-number="<n>"]` (ou instantaneamente quando `prefers-reduced-motion: reduce`) e aplica destaque visual temporário no versículo-alvo.
 - Apenas um overlay (sheet de Referência ou sheet de Tradução) pode ficar aberto por vez (`EXPERIENCE.md`).
 
 ## Invariants and decisions
 
-### AD-8 — Catálogo híbrido de traduções com seed estático e filtro ≥ 27 livros
+### AD-8 — Catálogo híbrido com verificação obrigatória de licença (`INV-1`), seed consistente e filtro ≥ 27 livros
 - **Binds:** `E01`, `E03`
-- **Prevents:** Tela inicial bloqueada aguardando catálogo remoto em rede lenta e poluição do seletor `EN` com porções parciais de 1–6 livros do `helloao.org`.
-- **Rule:** O `BibleCatalogService` exibe imediatamente um seed estático de traduções abertas (`PT`, `ES`, `EN`). Em paralelo, o serviço mescla `bible-api.com/data` e `helloao.org/api/available_translations.json` filtrando `por`/`spa`/`eng` com `numberOfBooks >= 27`.
-- **Why:** Garante abertura inicial dentro de `OKR-4` (≤ 3s), mantém apenas fontes abertas (`INV-1`) e preserva descoberta automática de traduções completas ou NT-only (com badge).
+- **Prevents:** Exposição de textos com licença ausente ou restritiva (`INV-1`), tela inicial bloqueada em rede lenta, divergência entre seed e catálogo real (como `por_bsl` anunciado com 81 livros quando a API retorna 66), poluição do seletor `EN` com porções parciais de 1–6 livros e fallback silencioso para livros inexistentes.
+- **Rule:**
+  1. O `BibleCatalogService` exibe imediatamente um seed estático contendo **apenas** traduções com licença aberta verificada e `bookCount`/`scope` aderentes aos dados reais das APIs (ex.: `por_bsl` com `66` livros e `scope: 'full'`).
+  2. Ao mesclar `bible-api.com/data` e `helloao.org/api/available_translations.json`, **toda** entrada candidata deve passar por `evaluateTranslationLicense` **independentemente da quantidade de livros** (aplicável antes/junto ao filtro de idioma `por`/`spa`/`eng` e `bookCount >= 27`). Licenças ausentes, desconhecidas ou restritivas são descartadas (`fail-closed`), nunca convertidas em licença aberta padrão.
+  3. O `scope` é derivado dos livros reais (`deriveTranslationScope`), classificando subconjuntos incompletos como `'partial'` em vez de `'full'`, e falhas ou ausência de `getBooks` propagam `AppError` em vez de assumir cânon completo.
+  4. Traduções exibidas na UI informam licença, link (`licenseUrl`) e atribuição (`attribution`) quando `requiresAttribution === true`.
+- **Why:** Garante conformidade verificável com `INV-1`, mantém abertura inicial dentro de `OKR-4` (≤ 3s) e impede que o leitor ofereça livros ou versículos ausentes na tradução escolhida.
 
 ### AD-9 — Tabela canônica USFM de 73 livros e `Passage` imutável com recorte puro
 - **Binds:** `E01`, `E03`, `E04`

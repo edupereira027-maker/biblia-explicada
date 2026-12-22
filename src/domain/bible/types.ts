@@ -26,7 +26,17 @@ export interface BibleBook {
 }
 
 export type TranslationId = `${BibleSource}:${string}`;
-export type TranslationScope = 'full' | 'nt-only' | 'with-deutero';
+export type TranslationScope = 'full' | 'nt-only' | 'with-deutero' | 'partial';
+
+export type OpenLicenseKind = 'public-domain' | 'cc0' | 'cc-by' | 'cc-by-sa';
+
+export interface LicenseEvaluation {
+  readonly eligible: boolean;
+  readonly kind?: OpenLicenseKind;
+  readonly label?: string;
+  readonly requiresAttribution: boolean;
+  readonly reason?: 'missing' | 'restrictive' | 'unrecognized';
+}
 
 export interface Translation {
   readonly id: TranslationId;
@@ -39,6 +49,8 @@ export interface Translation {
   readonly bookCount: number;
   readonly license: string;
   readonly licenseUrl?: string;
+  readonly requiresAttribution: boolean;
+  readonly attribution?: string;
 }
 
 export interface Verse {

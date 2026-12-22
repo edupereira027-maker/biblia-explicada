@@ -1,4 +1,8 @@
 import { getBookById, isUsfmBookId } from '../../domain/bible/books';
+import {
+  evaluateTranslationLicense,
+  sanitizeLicenseUrl,
+} from '../../domain/bible/helpers';
 import type {
   BibleBook,
   BibleLanguage,
@@ -21,6 +25,14 @@ const LANGUAGE_MAP: Readonly<Record<string, BibleLanguage>> = {
   eng: 'en',
 };
 
+interface HelloAoLicenseObject {
+  attribution?: string;
+  commercialUse?: string;
+  derivatives?: string;
+  copyleft?: boolean;
+  publicDomain?: boolean;
+}
+
 interface HelloAoTranslationEntry {
   id?: string;
   name?: string;
@@ -28,6 +40,7 @@ interface HelloAoTranslationEntry {
   shortName?: string;
   language?: string;
   numberOfBooks?: number;
+  license?: string | HelloAoLicenseObject;
   licenseUrl?: string;
 }
 
@@ -105,10 +118,46 @@ function resolveScope(bookCount: number): TranslationScope {
   if (bookCount > 66) {
     return 'with-deutero';
   }
+  if (bookCount === 66) {
+    return 'full';
+  }
   if (bookCount === 27) {
     return 'nt-only';
   }
-  return 'full';
+  return 'partial';
+}
+
+function normalizeHelloAoLicense(license?: string | HelloAoLicenseObject): string | undefined {
+  if (typeof license === 'string') {
+    const trimmed = license.trim();
+    return trimmed || undefined;
+  }
+  if (!license || typeof license !== 'object') {
+    return undefined;
+  }
+  if (license.commercialUse === 'not-allowed' || license.derivatives === 'not-allowed') {
+    return 'Restrictive (NC/ND)';
+  }
+  if (
+    license.commercialUse !== 'allowed' ||
+    license.derivatives !== 'allowed' ||
+    typeof license.copyleft !== 'boolean'
+  ) {
+    return undefined;
+  }
+  if (license.publicDomain === true) {
+    return 'Public Domain';
+  }
+  if (license.attribution === 'not-required' && !license.copyleft) {
+    return 'CC0';
+  }
+  if (license.attribution === 'required' && license.copyleft) {
+    return 'CC BY-SA';
+  }
+  if (license.attribution === 'required' && !license.copyleft) {
+    return 'CC BY';
+  }
+  return undefined;
 }
 
 function extractVerseText(items: readonly HelloAoContentItem[]): string {
@@ -205,7 +254,11 @@ export function createHelloAoProvider(options: HelloAoProviderOptions = {}): Bib
         const language = LANGUAGE_MAP[(entry.language ?? '').toLowerCase()];
         const bookCount = typeof entry.numberOfBooks === 'number' ? entry.numberOfBooks : 0;
 
-        if (!rawId || !language || bookCount < MIN_BOOKS_THRESHOLD) {
+        const safeLicenseUrl = sanitizeLicenseUrl(entry.licenseUrl);
+        const rawLicense = normalizeHelloAoLicense(entry.license);
+        const evaluation = evaluateTranslationLicense(rawLicense, safeLicenseUrl);
+
+        if (!rawId || !language || !evaluation.eligible || !evaluation.label || bookCount < MIN_BOOKS_THRESHOLD) {
           continue;
         }
 
@@ -230,11 +283,12 @@ export function createHelloAoProvider(options: HelloAoProviderOptions = {}): Bib
           shortName,
           scope: resolveScope(bookCount),
           bookCount,
-          license: 'Licença aberta / domínio público',
-          licenseUrl:
-            typeof entry.licenseUrl === 'string' && entry.licenseUrl.trim()
-              ? entry.licenseUrl.trim()
-              : undefined,
+          license: evaluation.label,
+          licenseUrl: safeLicenseUrl,
+          requiresAttribution: evaluation.requiresAttribution,
+          attribution: evaluation.requiresAttribution
+            ? `${name} (${evaluation.label})`
+            : undefined,
         });
       }
 
@@ -271,6 +325,14 @@ export function createHelloAoProvider(options: HelloAoProviderOptions = {}): Bib
         books.push({
           ...canonical,
           chapters,
+        });
+      }
+
+      if (books.length === 0) {
+        throw new AppError({
+          code: 'UNAVAILABLE',
+          message: 'Não foi possível carregar os livros desta tradução agora.',
+          retryable: true,
         });
       }
 

@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { AppError } from '../../shared/app-error';
 import {
   CANONICAL_BIBLE_BOOKS,
+  deriveTranslationScope,
+  evaluateTranslationLicense,
   getBookById,
   getBooksForScope,
   isUsfmBookId,
   parseTranslationId,
   resolveValidReference,
+  sanitizeLicenseUrl,
   slicePassage,
 } from '../index';
 import type { Passage, TranslationId, UsfmBookId } from '../index';
@@ -41,6 +44,7 @@ describe('domain/bible', () => {
     expect(getBooksForScope('full')).toHaveLength(66);
     expect(getBooksForScope('nt-only')).toHaveLength(27);
     expect(getBooksForScope('with-deutero')).toHaveLength(73);
+    expect(getBooksForScope('partial')).toEqual([]);
     expect(isUsfmBookId('JHN')).toBe(true);
     expect(isUsfmBookId('TOB')).toBe(true);
     expect(isUsfmBookId('XXX')).toBe(false);
@@ -65,6 +69,21 @@ describe('domain/bible', () => {
     } catch (error) {
       expect((error as AppError).code).toBe('NOT_FOUND');
     }
+  });
+
+  it('deriveTranslationScope deriva escopo exclusivamente dos IDs USFM presentes', () => {
+    const proto = CANONICAL_BIBLE_BOOKS.filter((b) => b.canon === 'proto');
+    const deutero = CANONICAL_BIBLE_BOOKS.filter((b) => b.canon === 'deutero');
+    const nt = CANONICAL_BIBLE_BOOKS.filter((b) => b.testament === 'NT');
+
+    expect(deriveTranslationScope(proto)).toBe('full');
+    expect(deriveTranslationScope([...proto, deutero[0]])).toBe('with-deutero');
+    expect(deriveTranslationScope(CANONICAL_BIBLE_BOOKS)).toBe('with-deutero');
+    expect(deriveTranslationScope(nt)).toBe('nt-only');
+    expect(deriveTranslationScope(proto.slice(0, 65))).toBe('partial');
+    expect(deriveTranslationScope(proto.slice(0, 30))).toBe('partial');
+    expect(deriveTranslationScope([...nt, proto[0]])).toBe('partial');
+    expect(deriveTranslationScope([])).toBe('partial');
   });
 
   it('resolveValidReference mantém referência válida, ajusta capítulo excedente e faz fallback de livro', () => {
@@ -99,6 +118,11 @@ describe('domain/bible', () => {
     expect(fallback.notice).toMatch(/Mateus 1/);
 
     expect(() => resolveValidReference([], 'JHN' as UsfmBookId, 1)).toThrow(AppError);
+    try {
+      resolveValidReference([], 'JHN' as UsfmBookId, 1);
+    } catch (error) {
+      expect((error as AppError).code).toBe('UNAVAILABLE');
+    }
   });
 
   it('parseTranslationId valida formato <source>:<rawId> e lança PARSE_ERROR se inválido', () => {
@@ -117,5 +141,113 @@ describe('domain/bible', () => {
     } catch (error) {
       expect((error as AppError).code).toBe('PARSE_ERROR');
     }
+  });
+
+  it('evaluateTranslationLicense aceita apenas allow-list aberta em modo fail-closed', () => {
+    expect(evaluateTranslationLicense('Public Domain')).toEqual({
+      eligible: true,
+      kind: 'public-domain',
+      label: 'Domínio público',
+      requiresAttribution: false,
+    });
+    expect(evaluateTranslationLicense('PD')).toMatchObject({
+      eligible: true,
+      kind: 'public-domain',
+      requiresAttribution: false,
+    });
+    expect(evaluateTranslationLicense('CC0')).toEqual({
+      eligible: true,
+      kind: 'cc0',
+      label: 'CC0',
+      requiresAttribution: false,
+    });
+    expect(
+      evaluateTranslationLicense('CC BY 3.0 BR (https://creativecommons.org/licenses/by/3.0/br/)'),
+    ).toEqual({
+      eligible: true,
+      kind: 'cc-by',
+      label: 'CC BY 3.0 BR',
+      requiresAttribution: true,
+    });
+    expect(
+      evaluateTranslationLicense(
+        'CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); © 2018 AudioBiblia.org',
+      ),
+    ).toEqual({
+      eligible: true,
+      kind: 'cc-by',
+      label: 'CC BY 4.0',
+      requiresAttribution: true,
+    });
+    expect(
+      evaluateTranslationLicense(
+        'CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); Copyright 2020 Example Org',
+      ),
+    ).toEqual({
+      eligible: true,
+      kind: 'cc-by',
+      label: 'CC BY 4.0',
+      requiresAttribution: true,
+    });
+    expect(evaluateTranslationLicense('CC BY-SA 4.0')).toEqual({
+      eligible: true,
+      kind: 'cc-by-sa',
+      label: 'CC BY-SA 4.0',
+      requiresAttribution: true,
+    });
+
+    // Ausentes
+    for (const missing of [undefined, null, '', '   ']) {
+      expect(evaluateTranslationLicense(missing)).toEqual({
+        eligible: false,
+        requiresAttribution: false,
+        reason: 'missing',
+      });
+    }
+
+    // Restritivas
+    for (const restrictive of [
+      'All Rights Reserved',
+      'Todos os direitos reservados',
+      'CC BY-NC-ND 4.0',
+      'CC BY-NC 4.0',
+      'Restrictive (NC/ND)',
+      'Copyrighted',
+    ]) {
+      expect(evaluateTranslationLicense(restrictive)).toEqual({
+        eligible: false,
+        requiresAttribution: false,
+        reason: 'restrictive',
+      });
+    }
+    expect(
+      evaluateTranslationLicense('Public Domain', 'https://creativecommons.org/licenses/by-nc-nd/4.0/'),
+    ).toEqual({
+      eligible: false,
+      requiresAttribution: false,
+      reason: 'restrictive',
+    });
+
+    // Desconhecidas / genéricas
+    for (const unknown of ['Custom License', 'Licença aberta', 'Licença aberta / domínio público']) {
+      expect(evaluateTranslationLicense(unknown)).toEqual({
+        eligible: false,
+        requiresAttribution: false,
+        reason: 'unrecognized',
+      });
+    }
+  });
+
+  it('sanitizeLicenseUrl aceita apenas esquemas http: e https:', () => {
+    expect(sanitizeLicenseUrl('https://creativecommons.org/licenses/by/4.0/')).toBe(
+      'https://creativecommons.org/licenses/by/4.0/',
+    );
+    expect(sanitizeLicenseUrl('http://example.org/license')).toBe('http://example.org/license');
+    expect(sanitizeLicenseUrl('javascript:alert(1)')).toBeUndefined();
+    expect(sanitizeLicenseUrl('data:text/html,<script>alert(1)</script>')).toBeUndefined();
+    expect(sanitizeLicenseUrl('ftp://example.org/license')).toBeUndefined();
+    expect(sanitizeLicenseUrl('/relative/path')).toBeUndefined();
+    expect(sanitizeLicenseUrl('')).toBeUndefined();
+    expect(sanitizeLicenseUrl(undefined)).toBeUndefined();
   });
 });
