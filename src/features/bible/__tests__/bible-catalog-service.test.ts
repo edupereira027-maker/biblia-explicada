@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { CANONICAL_BIBLE_BOOKS } from '../../../domain/bible/books';
 import { evaluateTranslationLicense } from '../../../domain/bible/helpers';
-import type { BibleProvider, Translation } from '../../../domain/bible/types';
+import type { BibleProvider, Translation, TranslationId } from '../../../domain/bible/types';
+import { AppError } from '../../../domain/shared/app-error';
 import {
   createBibleCatalogService,
   groupTranslationsByLanguage,
@@ -42,6 +44,10 @@ describe('bible-catalog-service', () => {
       license: 'CC BY 4.0',
       requiresAttribution: true,
       attribution: '© 2018 AudioBiblia.org / Irma Flores',
+    });
+    expect(seed.find((item) => item.id === 'helloao:por_bsl')).toMatchObject({
+      bookCount: 66,
+      scope: 'full',
     });
 
     const groups = groupTranslationsByLanguage(seed);
@@ -211,17 +217,113 @@ describe('bible-catalog-service', () => {
     expect(fallback).toEqual(STATIC_TRANSLATIONS_SEED);
   });
 
-  it('retorna livros filtrados por escopo como fallback quando getBooks falha', async () => {
-    const service = createBibleCatalogService({
+  it('propaga AppError sem fallback para cânon completo quando getBooks falha, retorna vazio ou tradução é desconhecida', async () => {
+    const failingService = createBibleCatalogService({
       providers: {
         'bible-api': makeProvider('bible-api', {
           getBooks: vi.fn().mockRejectedValue(new Error('boom')),
         }),
       },
     });
+    await expect(failingService.getBooksForTranslation('bible-api:blt')).rejects.toMatchObject({
+      code: 'UNAVAILABLE',
+      retryable: true,
+    });
 
-    const ntBooks = await service.getBooksForTranslation('bible-api:blt');
-    expect(ntBooks).toHaveLength(27);
-    expect(ntBooks[0].id).toBe('MAT');
+    const emptyService = createBibleCatalogService({
+      providers: {
+        helloao: makeProvider('helloao', {
+          getBooks: vi.fn().mockResolvedValue([]),
+        }),
+      },
+    });
+    await expect(emptyService.getBooksForTranslation('helloao:por_bsl')).rejects.toMatchObject({
+      code: 'UNAVAILABLE',
+      retryable: true,
+    });
+
+    const missingProviderService = createBibleCatalogService({ providers: {} });
+    await expect(
+      missingProviderService.getBooksForTranslation('bible-api:blivre'),
+    ).rejects.toMatchObject({
+      code: 'UNAVAILABLE',
+    });
+
+    await expect(
+      missingProviderService.getBooksForTranslation('invalid-id' as TranslationId),
+    ).rejects.toBeInstanceOf(AppError);
+    await expect(
+      missingProviderService.getBooksForTranslation('invalid-id' as TranslationId),
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+
+    const notFoundService = createBibleCatalogService({
+      providers: {
+        'bible-api': makeProvider('bible-api', {
+          getBooks: vi.fn().mockRejectedValue(
+            new AppError({
+              code: 'NOT_FOUND',
+              message: 'Não foi possível encontrar os livros desta tradução.',
+              retryable: false,
+            }),
+          ),
+        }),
+      },
+    });
+    await expect(
+      notFoundService.getBooksForTranslation('bible-api:unknown'),
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('preserva AbortError quando getBooksForTranslation é cancelado', async () => {
+    const preAbortedController = new AbortController();
+    preAbortedController.abort();
+    const service = createBibleCatalogService({
+      providers: {
+        helloao: makeProvider('helloao', {
+          getBooks: vi.fn(),
+        }),
+      },
+    });
+    await expect(
+      service.getBooksForTranslation('helloao:por_bsl', preAbortedController.signal),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+
+    const inFlightController = new AbortController();
+    const abortError = new DOMException('Aborted', 'AbortError');
+    const inFlightService = createBibleCatalogService({
+      providers: {
+        helloao: makeProvider('helloao', {
+          getBooks: vi.fn().mockImplementation(async () => {
+            inFlightController.abort();
+            throw abortError;
+          }),
+        }),
+      },
+    });
+    await expect(
+      inFlightService.getBooksForTranslation('helloao:por_bsl', inFlightController.signal),
+    ).rejects.toBe(abortError);
+  });
+
+  it('atualiza scope e bookCount no catálogo em cache a partir dos IDs USFM reais retornados por getBooksForTranslation', async () => {
+    const partialBooks = CANONICAL_BIBLE_BOOKS.filter((b) => b.canon === 'proto').slice(0, 30);
+    const service = createBibleCatalogService({
+      providers: {
+        helloao: makeProvider('helloao', {
+          getBooks: vi.fn().mockResolvedValue(partialBooks),
+        }),
+      },
+    });
+
+    await service.getBooksForTranslation('helloao:por_bsl');
+    const updatedCatalog = await service.loadCatalog();
+    expect(updatedCatalog.find((item) => item.id === 'helloao:por_bsl')).toMatchObject({
+      scope: 'partial',
+      bookCount: 30,
+    });
   });
 });

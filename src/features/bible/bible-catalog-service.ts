@@ -1,5 +1,5 @@
-import { getBooksForScope } from '../../domain/bible/books';
 import {
+  deriveTranslationScope,
   evaluateTranslationLicense,
   parseTranslationId,
 } from '../../domain/bible/helpers';
@@ -10,7 +10,9 @@ import type {
   BibleSource,
   Translation,
   TranslationId,
+  TranslationScope,
 } from '../../domain/bible/types';
+import { AppError, isAppError } from '../../domain/shared/app-error';
 
 export const MIN_TRANSLATION_BOOKS = 27;
 
@@ -91,8 +93,8 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     language: 'pt',
     name: 'Bíblia Sagrada Livre',
     shortName: 'BSL',
-    scope: 'with-deutero',
-    bookCount: 81,
+    scope: 'full',
+    bookCount: 66,
     license: 'Domínio público',
     licenseUrl: 'https://ebible.org/Scriptures/details.php?id=porbrbsl',
     requiresAttribution: false,
@@ -336,10 +338,10 @@ export function createBibleCatalogService(
     .map(normalizeEligibleTranslation)
     .filter((item): item is Translation => item !== null);
   let cachedCatalog: readonly Translation[] = eligibleSeed;
-
-  const findTranslation = (translationId: TranslationId): Translation | undefined =>
-    cachedCatalog.find((item) => item.id === translationId) ??
-    eligibleSeed.find((item) => item.id === translationId);
+  const derivedByTranslationId = new Map<
+    TranslationId,
+    { readonly scope: TranslationScope; readonly bookCount: number }
+  >();
 
   return {
     getSeedTranslations(): readonly Translation[] {
@@ -374,7 +376,10 @@ export function createBibleCatalogService(
         return cachedCatalog;
       }
 
-      cachedCatalog = mergeTranslations(eligibleSeed, remoteLists);
+      cachedCatalog = mergeTranslations(eligibleSeed, remoteLists).map((item) => {
+        const derived = derivedByTranslationId.get(item.id);
+        return derived ? { ...item, ...derived } : item;
+      });
       return cachedCatalog;
     },
 
@@ -386,20 +391,28 @@ export function createBibleCatalogService(
         throw new DOMException('The operation was aborted.', 'AbortError');
       }
 
-      const known = findTranslation(translationId);
       let source: BibleSource;
       let rawId: string;
       try {
         const parsed = parseTranslationId(translationId);
         source = parsed.source;
         rawId = parsed.rawId;
-      } catch {
-        return getBooksForScope(known?.scope ?? 'full');
+      } catch (error) {
+        throw new AppError({
+          code: 'NOT_FOUND',
+          message: 'Não foi possível identificar os livros desta tradução.',
+          retryable: false,
+          cause: error,
+        });
       }
 
       const provider = providers[source];
       if (!provider) {
-        return getBooksForScope(known?.scope ?? 'full');
+        throw new AppError({
+          code: 'UNAVAILABLE',
+          message: 'Esta fonte bíblica não está disponível agora.',
+          retryable: false,
+        });
       }
 
       try {
@@ -407,15 +420,42 @@ export function createBibleCatalogService(
         if (signal?.aborted) {
           throw new DOMException('The operation was aborted.', 'AbortError');
         }
-        if (books.length > 0) {
-          return books;
+        if (books.length === 0) {
+          throw new AppError({
+            code: 'UNAVAILABLE',
+            message: 'Não foi possível carregar os livros desta tradução agora.',
+            retryable: true,
+          });
         }
-        return getBooksForScope(known?.scope ?? 'full');
+        const derivedScope = deriveTranslationScope(books);
+        derivedByTranslationId.set(translationId, {
+          scope: derivedScope,
+          bookCount: books.length,
+        });
+        const matchIndex = cachedCatalog.findIndex((item) => item.id === translationId);
+        if (matchIndex !== -1) {
+          const current = cachedCatalog[matchIndex];
+          if (current.scope !== derivedScope || current.bookCount !== books.length) {
+            const updated = [...cachedCatalog];
+            updated[matchIndex] = {
+              ...current,
+              scope: derivedScope,
+              bookCount: books.length,
+            };
+            cachedCatalog = updated;
+          }
+        }
+        return books;
       } catch (error) {
-        if (isAbortError(error, signal)) {
+        if (isAbortError(error, signal) || isAppError(error)) {
           throw error;
         }
-        return getBooksForScope(known?.scope ?? 'full');
+        throw new AppError({
+          code: 'UNAVAILABLE',
+          message: 'Não foi possível carregar os livros desta tradução. Tente novamente.',
+          retryable: true,
+          cause: error,
+        });
       }
     },
   };

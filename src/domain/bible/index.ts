@@ -6,6 +6,7 @@ export {
   isUsfmBookId,
 } from './books';
 export {
+  deriveTranslationScope,
   evaluateTranslationLicense,
   isValidTranslationId,
   parseTranslationId,

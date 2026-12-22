@@ -107,6 +107,11 @@ export function TranslationSheet({
                                 Com deuterocanônicos
                               </span>
                             ) : null}
+                            {translation.scope === 'partial' ? (
+                              <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                                Catálogo parcial
+                              </span>
+                            ) : null}
                           </div>
                           <p className="mt-0.5 text-[11.5px] text-[var(--ink-secondary)]">
                             {SOURCE_LABELS[translation.source]} · {translation.shortName}

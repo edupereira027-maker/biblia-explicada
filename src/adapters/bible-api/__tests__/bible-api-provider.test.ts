@@ -117,6 +117,9 @@ describe('createBibleApiProvider', () => {
     const ntBooks = await provider.getBooks('blt');
     expect(fullBooks).toHaveLength(66);
     expect(ntBooks).toHaveLength(27);
+    await expect(provider.getBooks('unknown_translation')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

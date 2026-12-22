@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AppError } from '../../shared/app-error';
 import {
   CANONICAL_BIBLE_BOOKS,
+  deriveTranslationScope,
   evaluateTranslationLicense,
   getBookById,
   getBooksForScope,
@@ -43,6 +44,7 @@ describe('domain/bible', () => {
     expect(getBooksForScope('full')).toHaveLength(66);
     expect(getBooksForScope('nt-only')).toHaveLength(27);
     expect(getBooksForScope('with-deutero')).toHaveLength(73);
+    expect(getBooksForScope('partial')).toEqual([]);
     expect(isUsfmBookId('JHN')).toBe(true);
     expect(isUsfmBookId('TOB')).toBe(true);
     expect(isUsfmBookId('XXX')).toBe(false);
@@ -67,6 +69,21 @@ describe('domain/bible', () => {
     } catch (error) {
       expect((error as AppError).code).toBe('NOT_FOUND');
     }
+  });
+
+  it('deriveTranslationScope deriva escopo exclusivamente dos IDs USFM presentes', () => {
+    const proto = CANONICAL_BIBLE_BOOKS.filter((b) => b.canon === 'proto');
+    const deutero = CANONICAL_BIBLE_BOOKS.filter((b) => b.canon === 'deutero');
+    const nt = CANONICAL_BIBLE_BOOKS.filter((b) => b.testament === 'NT');
+
+    expect(deriveTranslationScope(proto)).toBe('full');
+    expect(deriveTranslationScope([...proto, deutero[0]])).toBe('with-deutero');
+    expect(deriveTranslationScope(CANONICAL_BIBLE_BOOKS)).toBe('with-deutero');
+    expect(deriveTranslationScope(nt)).toBe('nt-only');
+    expect(deriveTranslationScope(proto.slice(0, 65))).toBe('partial');
+    expect(deriveTranslationScope(proto.slice(0, 30))).toBe('partial');
+    expect(deriveTranslationScope([...nt, proto[0]])).toBe('partial');
+    expect(deriveTranslationScope([])).toBe('partial');
   });
 
   it('resolveValidReference mantém referência válida, ajusta capítulo excedente e faz fallback de livro', () => {
@@ -101,6 +118,11 @@ describe('domain/bible', () => {
     expect(fallback.notice).toMatch(/Mateus 1/);
 
     expect(() => resolveValidReference([], 'JHN' as UsfmBookId, 1)).toThrow(AppError);
+    try {
+      resolveValidReference([], 'JHN' as UsfmBookId, 1);
+    } catch (error) {
+      expect((error as AppError).code).toBe('UNAVAILABLE');
+    }
   });
 
   it('parseTranslationId valida formato <source>:<rawId> e lança PARSE_ERROR se inválido', () => {

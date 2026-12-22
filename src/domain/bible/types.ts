@@ -26,7 +26,7 @@ export interface BibleBook {
 }
 
 export type TranslationId = `${BibleSource}:${string}`;
-export type TranslationScope = 'full' | 'nt-only' | 'with-deutero';
+export type TranslationScope = 'full' | 'nt-only' | 'with-deutero' | 'partial';
 
 export type OpenLicenseKind = 'public-domain' | 'cc0' | 'cc-by' | 'cc-by-sa';
 

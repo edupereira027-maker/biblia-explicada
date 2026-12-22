@@ -3,7 +3,7 @@ import type { Passage, Translation } from '../../domain/bible/types';
 
 export interface ChapterNotice {
   readonly message: string;
-  readonly onOpenTranslations: () => void;
+  readonly onOpenTranslations?: () => void;
 }
 
 export interface ChapterViewProps {
@@ -36,13 +36,15 @@ export function ChapterView({
           className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 py-2.5 text-[13.5px] text-[var(--reading-fg)]"
         >
           <p className="m-0 leading-[1.5] text-[var(--ink-secondary)]">{notice.message}</p>
-          <button
-            type="button"
-            onClick={notice.onOpenTranslations}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 text-[13px] font-bold text-[var(--accent)]"
-          >
-            Trocar tradução
-          </button>
+          {notice.onOpenTranslations ? (
+            <button
+              type="button"
+              onClick={notice.onOpenTranslations}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 text-[13px] font-bold text-[var(--accent)]"
+            >
+              Trocar tradução
+            </button>
+          ) : null}
         </div>
       ) : null}
 

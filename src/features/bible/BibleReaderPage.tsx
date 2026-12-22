@@ -96,10 +96,17 @@ export function BibleReaderPage({
     const initialTranslations = catalogService
       ? catalogService.getSeedTranslations()
       : STATIC_TRANSLATIONS_SEED;
-    const initialScope =
-      initialTranslations.find((item) => item.id === target.translationId)?.scope ?? 'full';
-    return getBooksForScope(initialScope);
+    const found = initialTranslations.find((item) => item.id === target.translationId);
+    if (found) {
+      return getBooksForScope(found.scope);
+    }
+    return catalogService ? [] : getBooksForScope('full');
   });
+  const [booksError, setBooksError] = useState<{
+    readonly message: string;
+    readonly translation: Translation | null;
+  } | null>(null);
+  const [booksReloadCount, setBooksReloadCount] = useState(0);
   const [jumpedVerse, setJumpedVerse] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const selectionAbortRef = useRef<AbortController | null>(null);
@@ -148,20 +155,41 @@ export function BibleReaderPage({
     catalogService
       .getBooksForTranslation(target.translationId, controller.signal)
       .then((resolvedBooks) => {
-        if (!controller.signal.aborted && resolvedBooks.length > 0) {
-          resolvedBooksTranslationIdRef.current = target.translationId;
-          setBooks(resolvedBooks);
+        if (controller.signal.aborted) {
+          return;
         }
+        if (resolvedBooks.length === 0) {
+          setBooksError({
+            message: 'Não foi possível carregar os livros desta tradução agora.',
+            translation: null,
+          });
+          return;
+        }
+        resolvedBooksTranslationIdRef.current = target.translationId;
+        setBooks(resolvedBooks);
+        setBooksError(null);
       })
-      .catch(() => {
-        // Mantém lista de livros atual se a consulta falhar.
+      .catch((error: unknown) => {
+        if (
+          controller.signal.aborted ||
+          (error instanceof Error && error.name === 'AbortError')
+        ) {
+          return;
+        }
+        const message = isAppError(error)
+          ? error.message
+          : 'Não foi possível carregar os livros desta tradução. Tente novamente.';
+        setBooksError({ message, translation: null });
       });
     return () => {
       controller.abort();
     };
-  }, [catalogService, target.translationId]);
+  }, [catalogService, target.translationId, booksReloadCount]);
 
   useEffect(() => {
+    if (booksError) {
+      return;
+    }
     const controller = new AbortController();
     setState({ status: 'loading' });
 
@@ -193,15 +221,25 @@ export function BibleReaderPage({
     return () => {
       controller.abort();
     };
-  }, [onHeaderUpdate, reloadCount, service, target]);
+  }, [booksError, onHeaderUpdate, reloadCount, service, target]);
 
   useEffect(() => {
     if (
       state.status !== 'ready' ||
       jumpedVerse === null ||
+      state.passage.translationId !== target.translationId ||
       state.passage.bookId !== target.bookId ||
       state.passage.chapter !== target.chapter
     ) {
+      return;
+    }
+
+    const verseExists = state.passage.verses.some((verse) => verse.number === jumpedVerse);
+    if (!verseExists) {
+      setNotice(
+        `O versículo ${jumpedVerse} não está disponível neste capítulo desta tradução.`,
+      );
+      setJumpedVerse(null);
       return;
     }
 
@@ -223,7 +261,7 @@ export function BibleReaderPage({
     return () => {
       window.clearTimeout(timer);
     };
-  }, [jumpedVerse, state, target.bookId, target.chapter]);
+  }, [jumpedVerse, state, target.bookId, target.chapter, target.translationId]);
 
   useEffect(() => {
     return () => {
@@ -269,15 +307,30 @@ export function BibleReaderPage({
         if (controller.signal.aborted) {
           return;
         }
-        resolvedBooksTranslationIdRef.current = translation.id;
-        setBooks(nextBooks);
-        const resolved = resolveValidReference(nextBooks, target.bookId, target.chapter);
-        setNotice(resolved.adjusted ? (resolved.notice ?? null) : null);
-        setTarget({
-          translationId: translation.id,
-          bookId: resolved.bookId,
-          chapter: resolved.chapter,
-        });
+        if (nextBooks.length === 0) {
+          setBooksError({
+            message: 'Não foi possível carregar os livros desta tradução agora.',
+            translation,
+          });
+          return;
+        }
+        try {
+          const resolved = resolveValidReference(nextBooks, target.bookId, target.chapter);
+          resolvedBooksTranslationIdRef.current = translation.id;
+          setBooks(nextBooks);
+          setBooksError(null);
+          setNotice(resolved.adjusted ? (resolved.notice ?? null) : null);
+          setTarget({
+            translationId: translation.id,
+            bookId: resolved.bookId,
+            chapter: resolved.chapter,
+          });
+        } catch (error: unknown) {
+          const message = isAppError(error)
+            ? error.message
+            : 'Não foi possível carregar os livros desta tradução. Tente novamente.';
+          setBooksError({ message, translation });
+        }
       };
 
       if (!catalogService) {
@@ -295,45 +348,63 @@ export function BibleReaderPage({
           ) {
             return;
           }
-          applyWithBooks(getBooksForScope(translation.scope));
+          const message = isAppError(error)
+            ? error.message
+            : 'Não foi possível carregar os livros desta tradução. Tente novamente.';
+          setBooksError({ message, translation });
         });
     },
     [catalogService, onCloseOverlay, target.bookId, target.chapter],
   );
 
+  const handleRetryBooks = useCallback(() => {
+    const failedTranslation = booksError?.translation ?? null;
+    if (failedTranslation) {
+      handleSelectTranslation(failedTranslation);
+      return;
+    }
+    resolvedBooksTranslationIdRef.current = null;
+    setBooksError(null);
+    setBooksReloadCount((current) => current + 1);
+  }, [booksError, handleSelectTranslation]);
+
   const handleCloseOverlay = useCallback(() => {
     onCloseOverlay?.();
   }, [onCloseOverlay]);
 
-  const currentVerseCount =
+  const availableVerseNumbers =
     state.status === 'ready' &&
+    state.passage.translationId === target.translationId &&
     state.passage.bookId === target.bookId &&
     state.passage.chapter === target.chapter
-      ? state.passage.verses.length
+      ? state.passage.verses.map((verse) => verse.number)
       : undefined;
 
   return (
     <>
-      {state.status === 'loading' ? <ChapterSkeleton /> : null}
-      {state.status === 'error' ? (
+      {booksError ? (
+        <ChapterErrorState
+          message={booksError.message}
+          onRetry={handleRetryBooks}
+          onOpenTranslations={onOpenTranslations}
+        />
+      ) : null}
+      {!booksError && state.status === 'loading' ? <ChapterSkeleton /> : null}
+      {!booksError && state.status === 'error' ? (
         <ChapterErrorState
           message={state.message}
           onRetry={handleRetry}
           onOpenTranslations={onOpenTranslations}
         />
       ) : null}
-      {state.status === 'ready' ? (
+      {!booksError && state.status === 'ready' ? (
         <ChapterView
           passage={state.passage}
           translation={
             translations.find((item) => item.id === state.passage.translationId) ?? null
           }
           jumpedVerse={jumpedVerse}
-          notice={
-            notice && onOpenTranslations
-              ? { message: notice, onOpenTranslations }
-              : null
-          }
+          notice={notice ? { message: notice, onOpenTranslations } : null}
         />
       ) : null}
 
@@ -342,7 +413,7 @@ export function BibleReaderPage({
           books={books}
           currentBookId={target.bookId}
           currentChapter={target.chapter}
-          currentVerseCount={currentVerseCount}
+          availableVerseNumbers={availableVerseNumbers}
           onSelect={handleSelectReference}
           onClose={handleCloseOverlay}
         />

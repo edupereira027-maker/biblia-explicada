@@ -271,7 +271,15 @@ export function createBibleApiProvider(options: BibleApiProviderOptions = {}): B
       if (signal?.aborted) {
         throw new DOMException('The operation was aborted.', 'AbortError');
       }
-      return getBooksForScope(resolveScope(rawTranslationId));
+      const normalizedId = rawTranslationId.trim().toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(KNOWN_LANGUAGE_BY_ID, normalizedId)) {
+        throw new AppError({
+          code: 'NOT_FOUND',
+          message: 'Não foi possível encontrar os livros desta tradução.',
+          retryable: false,
+        });
+      }
+      return getBooksForScope(resolveScope(normalizedId));
     },
 
     async getChapter(

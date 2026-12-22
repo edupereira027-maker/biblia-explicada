@@ -125,6 +125,13 @@ describe('createHelloAoProvider', () => {
               license: 'Public Domain',
             },
             {
+              id: 'eng_forty',
+              name: 'Forty Books Bible',
+              language: 'eng',
+              numberOfBooks: 40,
+              license: 'Public Domain',
+            },
+            {
               id: 'spa_r09',
               name: 'Reina Valera 1909',
               language: 'spa',
@@ -152,9 +159,11 @@ describe('createHelloAoProvider', () => {
       'helloao:por_bsl',
       'helloao:por_blt',
       'helloao:eng_cc0',
+      'helloao:eng_forty',
       'helloao:spa_r09',
     ]);
     expect(translations[0]).toMatchObject({
+      scope: 'full',
       license: 'CC BY',
       requiresAttribution: true,
       licenseUrl: 'https://ebible.org/Scriptures/details.php?id=porbr2018',
@@ -172,7 +181,13 @@ describe('createHelloAoProvider', () => {
       licenseUrl: undefined,
     });
     expect(translations[3]).toMatchObject({
+      scope: 'full',
       license: 'CC0',
+      requiresAttribution: false,
+    });
+    expect(translations[4]).toMatchObject({
+      scope: 'partial',
+      license: 'Domínio público',
       requiresAttribution: false,
     });
   });
@@ -242,6 +257,23 @@ describe('createHelloAoProvider', () => {
     expect(books[0].id).toBe('TOB');
     expect(books[0].canon).toBe('deutero');
     expect(books[1].name).toBe('João');
+  });
+
+  it('lança AppError(UNAVAILABLE) quando books.json retorna vazio ou apenas IDs desconhecidos', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          books: [{ id: 'UNKNOWN', name: 'Ignored', numberOfChapters: 2 }],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const provider = createHelloAoProvider({ fetchImpl: fetchMock });
+    await expect(provider.getBooks('por_bsl')).rejects.toMatchObject({
+      code: 'UNAVAILABLE',
+      retryable: true,
+    });
   });
 
   it('repassa AbortError nativo quando requisição é abortada', async () => {

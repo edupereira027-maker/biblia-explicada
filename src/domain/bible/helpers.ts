@@ -1,12 +1,44 @@
 import { AppError } from '../shared/app-error';
+import { CANONICAL_BIBLE_BOOKS } from './books';
 import type {
   BibleBook,
   BibleSource,
   LicenseEvaluation,
   Passage,
   TranslationId,
+  TranslationScope,
   UsfmBookId,
 } from './types';
+
+const PROTO_BOOK_IDS: readonly UsfmBookId[] = CANONICAL_BIBLE_BOOKS.filter(
+  (book) => book.canon === 'proto',
+).map((book) => book.id);
+const DEUTERO_BOOK_IDS: readonly UsfmBookId[] = CANONICAL_BIBLE_BOOKS.filter(
+  (book) => book.canon === 'deutero',
+).map((book) => book.id);
+const NT_BOOK_IDS: readonly UsfmBookId[] = CANONICAL_BIBLE_BOOKS.filter(
+  (book) => book.testament === 'NT',
+).map((book) => book.id);
+const NT_BOOK_ID_SET: ReadonlySet<UsfmBookId> = new Set(NT_BOOK_IDS);
+
+export function deriveTranslationScope(books: readonly BibleBook[]): TranslationScope {
+  if (books.length === 0) {
+    return 'partial';
+  }
+  const present = new Set<UsfmBookId>(books.map((book) => book.id));
+  const hasAllProto = PROTO_BOOK_IDS.every((id) => present.has(id));
+  if (hasAllProto) {
+    const hasAnyDeutero = DEUTERO_BOOK_IDS.some((id) => present.has(id));
+    return hasAnyDeutero ? 'with-deutero' : 'full';
+  }
+
+  const hasAllNt = NT_BOOK_IDS.every((id) => present.has(id));
+  if (present.size === NT_BOOK_ID_SET.size && hasAllNt) {
+    return 'nt-only';
+  }
+
+  return 'partial';
+}
 
 const TRANSLATION_ID_PATTERN = /^(bible-api|helloao|local-pd):([a-zA-Z0-9_-]+)$/;
 
@@ -240,9 +272,9 @@ export function resolveValidReference(
 ): ResolvedReference {
   if (books.length === 0) {
     throw new AppError({
-      code: 'NOT_FOUND',
+      code: 'UNAVAILABLE',
       message: 'Nenhum livro disponível para a tradução selecionada.',
-      retryable: false,
+      retryable: true,
     });
   }
 

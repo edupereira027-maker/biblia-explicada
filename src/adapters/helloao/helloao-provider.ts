@@ -118,10 +118,13 @@ function resolveScope(bookCount: number): TranslationScope {
   if (bookCount > 66) {
     return 'with-deutero';
   }
+  if (bookCount === 66) {
+    return 'full';
+  }
   if (bookCount === 27) {
     return 'nt-only';
   }
-  return 'full';
+  return 'partial';
 }
 
 function normalizeHelloAoLicense(license?: string | HelloAoLicenseObject): string | undefined {
@@ -322,6 +325,14 @@ export function createHelloAoProvider(options: HelloAoProviderOptions = {}): Bib
         books.push({
           ...canonical,
           chapters,
+        });
+      }
+
+      if (books.length === 0) {
+        throw new AppError({
+          code: 'UNAVAILABLE',
+          message: 'Não foi possível carregar os livros desta tradução agora.',
+          retryable: true,
         });
       }
 
