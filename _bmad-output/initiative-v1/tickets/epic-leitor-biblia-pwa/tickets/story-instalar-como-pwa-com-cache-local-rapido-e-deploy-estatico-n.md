@@ -24,7 +24,7 @@ hitl: false
 risk: medium
 tracker_id: "7"
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/7"
-tracker_status: in-progress
+tracker_status: done
 ---
 
 # Instalar como PWA com cache local rápido e deploy estático na Vercel
