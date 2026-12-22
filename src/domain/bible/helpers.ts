@@ -1,7 +1,160 @@
 import { AppError } from '../shared/app-error';
-import type { BibleBook, BibleSource, Passage, TranslationId, UsfmBookId } from './types';
+import type {
+  BibleBook,
+  BibleSource,
+  LicenseEvaluation,
+  Passage,
+  TranslationId,
+  UsfmBookId,
+} from './types';
 
 const TRANSLATION_ID_PATTERN = /^(bible-api|helloao|local-pd):([a-zA-Z0-9_-]+)$/;
+
+const RESTRICTIVE_LICENSE_PATTERNS: readonly RegExp[] = [
+  /all\s+rights\s+reserved/i,
+  /todos\s+os\s+direitos\s+reservados/i,
+  /direitos\s+reservados/i,
+  /\brestrict(?:ed|ive)\b/i,
+  /\bproprietary\b/i,
+  /permission\s+required/i,
+  /not[-\s]?allowed/i,
+  /\bnc\b/i,
+  /non[-\s]?commercial/i,
+  /n[ãa]o\s+comercial/i,
+  /\bnd\b/i,
+  /no[-\s]?deriv(?:atives|s)?/i,
+  /sem\s+deriva[çc][õo]es/i,
+];
+
+const COPYRIGHT_HEADER_PATTERN = /\bcopyright(?:ed)?\b/i;
+
+const RESTRICTIVE_URL_PATTERNS: readonly RegExp[] = [
+  /creativecommons\.org\/licenses\/by-nc/i,
+  /creativecommons\.org\/licenses\/by-nd/i,
+  /\/licenses\/[^/]*(?:nc|nd)/i,
+];
+
+const CC_BY_SA_PATTERN =
+  /^cc[\s-]+by[\s-]+sa(?:\s+(\d+(?:\.\d+)?)(?:\s+([a-z]{2}))?)?(?:\s+(?:international|unported))?$/i;
+const CC_BY_PATTERN =
+  /^cc[\s-]+by(?:\s+(\d+(?:\.\d+)?)(?:\s+([a-z]{2}))?)?(?:\s+(?:international|unported))?$/i;
+const CC0_PATTERN = /^cc[\s-]?0(?:\s+(\d+(?:\.\d+)?))?(?:\s+universal)?$/i;
+const PUBLIC_DOMAIN_PATTERN = /^(?:public\s+domain|dom[íi]nio\s+p[úu]blico|pd)$/i;
+
+export function sanitizeLicenseUrl(url?: string | null): string | undefined {
+  if (typeof url !== 'string') {
+    return undefined;
+  }
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return undefined;
+    }
+    return trimmed;
+  } catch {
+    return undefined;
+  }
+}
+
+export function evaluateTranslationLicense(
+  license?: string | null,
+  licenseUrl?: string | null,
+): LicenseEvaluation {
+  const raw = typeof license === 'string' ? license.trim() : '';
+  if (!raw) {
+    return {
+      eligible: false,
+      requiresAttribution: false,
+      reason: 'missing',
+    };
+  }
+
+  const head = raw.split(';')[0] ?? '';
+  if (
+    RESTRICTIVE_LICENSE_PATTERNS.some((pattern) => pattern.test(raw)) ||
+    COPYRIGHT_HEADER_PATTERN.test(head)
+  ) {
+    return {
+      eligible: false,
+      requiresAttribution: false,
+      reason: 'restrictive',
+    };
+  }
+
+  const safeUrl = sanitizeLicenseUrl(licenseUrl);
+  if (safeUrl && RESTRICTIVE_URL_PATTERNS.some((pattern) => pattern.test(safeUrl))) {
+    return {
+      eligible: false,
+      requiresAttribution: false,
+      reason: 'restrictive',
+    };
+  }
+
+  const candidate = head
+    .replace(/\s*\((?:[^()]|\([^()]*\))*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (PUBLIC_DOMAIN_PATTERN.test(candidate)) {
+    return {
+      eligible: true,
+      kind: 'public-domain',
+      label: 'Domínio público',
+      requiresAttribution: false,
+    };
+  }
+
+  const cc0Match = CC0_PATTERN.exec(candidate);
+  if (cc0Match) {
+    const version = cc0Match[1];
+    return {
+      eligible: true,
+      kind: 'cc0',
+      label: version ? `CC0 ${version}` : 'CC0',
+      requiresAttribution: false,
+    };
+  }
+
+  const ccBySaMatch = CC_BY_SA_PATTERN.exec(candidate);
+  if (ccBySaMatch) {
+    const version = ccBySaMatch[1];
+    const jurisdiction = ccBySaMatch[2];
+    const parts = ['CC BY-SA'];
+    if (version) parts.push(version);
+    if (jurisdiction) parts.push(jurisdiction.toUpperCase());
+    return {
+      eligible: true,
+      kind: 'cc-by-sa',
+      label: parts.join(' '),
+      requiresAttribution: true,
+    };
+  }
+
+  const ccByMatch = CC_BY_PATTERN.exec(candidate);
+  if (ccByMatch) {
+    const version = ccByMatch[1];
+    const jurisdiction = ccByMatch[2];
+    const parts = ['CC BY'];
+    if (version) parts.push(version);
+    if (jurisdiction) parts.push(jurisdiction.toUpperCase());
+    return {
+      eligible: true,
+      kind: 'cc-by',
+      label: parts.join(' '),
+      requiresAttribution: true,
+    };
+  }
+
+  return {
+    eligible: false,
+    requiresAttribution: false,
+    reason: 'unrecognized',
+  };
+}
 
 export function isValidTranslationId(value: unknown): value is TranslationId {
   return typeof value === 'string' && TRANSLATION_ID_PATTERN.test(value);

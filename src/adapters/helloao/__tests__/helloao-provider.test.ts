@@ -2,17 +2,142 @@ import { describe, expect, it, vi } from 'vitest';
 import { createHelloAoProvider } from '../helloao-provider';
 
 describe('createHelloAoProvider', () => {
-  it('filtra traduções por/spa/eng com ao menos 27 livros', async () => {
+  it('filtra traduções por/spa/eng com licença aberta verificada e ao menos 27 livros', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(
         JSON.stringify({
           translations: [
-            { id: 'por_blj', name: 'Bíblia Livre', language: 'por', numberOfBooks: 66 },
-            { id: 'por_bsl', name: 'Bíblia com Deuterocanônicos', language: 'por', numberOfBooks: 73 },
-            { id: 'por_blt', name: 'NT Livre', language: 'por', numberOfBooks: 27 },
-            { id: 'eng_partial', name: 'Apenas Salmos', language: 'eng', numberOfBooks: 1 },
-            { id: 'spa_r09', name: 'Reina Valera 1909', language: 'spa', numberOfBooks: 66 },
-            { id: 'deu_lut', name: 'Luther', language: 'deu', numberOfBooks: 66 },
+            {
+              id: 'por_blj',
+              name: 'Bíblia Livre',
+              language: 'por',
+              numberOfBooks: 66,
+              license: {
+                attribution: 'required',
+                commercialUse: 'allowed',
+                derivatives: 'allowed',
+                copyleft: false,
+                publicDomain: false,
+              },
+              licenseUrl: 'https://ebible.org/Scriptures/details.php?id=porbr2018',
+            },
+            {
+              id: 'por_bsl',
+              name: 'Bíblia com Deuterocanônicos',
+              language: 'por',
+              numberOfBooks: 73,
+              license: {
+                attribution: 'not-required',
+                commercialUse: 'allowed',
+                derivatives: 'allowed',
+                copyleft: false,
+                publicDomain: true,
+              },
+              licenseUrl: 'https://ebible.org/Scriptures/details.php?id=porbrbsl',
+            },
+            {
+              id: 'por_blt',
+              name: 'NT Livre',
+              language: 'por',
+              numberOfBooks: 27,
+              license: {
+                attribution: 'required',
+                commercialUse: 'allowed',
+                derivatives: 'allowed',
+                copyleft: true,
+                publicDomain: false,
+              },
+              licenseUrl: 'javascript:alert(1)',
+            },
+            {
+              id: 'eng_cc0',
+              name: 'English CC0',
+              language: 'eng',
+              numberOfBooks: 66,
+              license: {
+                attribution: 'not-required',
+                commercialUse: 'allowed',
+                derivatives: 'allowed',
+                copyleft: false,
+                publicDomain: false,
+              },
+            },
+            {
+              id: 'eng_emtv',
+              name: 'Restrita Comercial',
+              language: 'eng',
+              numberOfBooks: 66,
+              license: {
+                attribution: 'required',
+                commercialUse: 'not-allowed',
+                derivatives: 'allowed',
+                copyleft: false,
+                publicDomain: false,
+              },
+            },
+            {
+              id: 'eng_nd',
+              name: 'Sem Derivadas',
+              language: 'eng',
+              numberOfBooks: 66,
+              license: {
+                attribution: 'required',
+                commercialUse: 'allowed',
+                derivatives: 'not-allowed',
+                copyleft: false,
+                publicDomain: false,
+              },
+            },
+            {
+              id: 'eng_missing',
+              name: 'Sem Licença',
+              language: 'eng',
+              numberOfBooks: 66,
+            },
+            {
+              id: 'eng_incomplete_obj',
+              name: 'Objeto Incompleto',
+              language: 'eng',
+              numberOfBooks: 66,
+              license: {
+                attribution: 'required',
+                commercialUse: 'allowed',
+                derivatives: 'allowed',
+                publicDomain: false,
+              },
+            },
+            {
+              id: 'eng_missing_flags',
+              name: 'Sem Flags Comerciais',
+              language: 'eng',
+              numberOfBooks: 66,
+              license: {
+                attribution: 'required',
+                copyleft: false,
+                publicDomain: false,
+              },
+            },
+            {
+              id: 'eng_partial',
+              name: 'Apenas Salmos',
+              language: 'eng',
+              numberOfBooks: 12,
+              license: 'Public Domain',
+            },
+            {
+              id: 'spa_r09',
+              name: 'Reina Valera 1909',
+              language: 'spa',
+              numberOfBooks: 66,
+              license: 'Public Domain',
+            },
+            {
+              id: 'deu_lut',
+              name: 'Luther',
+              language: 'deu',
+              numberOfBooks: 66,
+              license: 'Public Domain',
+            },
           ],
         }),
         { status: 200 },
@@ -26,10 +151,30 @@ describe('createHelloAoProvider', () => {
       'helloao:por_blj',
       'helloao:por_bsl',
       'helloao:por_blt',
+      'helloao:eng_cc0',
       'helloao:spa_r09',
     ]);
-    expect(translations[1].scope).toBe('with-deutero');
-    expect(translations[2].scope).toBe('nt-only');
+    expect(translations[0]).toMatchObject({
+      license: 'CC BY',
+      requiresAttribution: true,
+      licenseUrl: 'https://ebible.org/Scriptures/details.php?id=porbr2018',
+      attribution: 'Bíblia Livre (CC BY)',
+    });
+    expect(translations[1]).toMatchObject({
+      scope: 'with-deutero',
+      license: 'Domínio público',
+      requiresAttribution: false,
+    });
+    expect(translations[2]).toMatchObject({
+      scope: 'nt-only',
+      license: 'CC BY-SA',
+      requiresAttribution: true,
+      licenseUrl: undefined,
+    });
+    expect(translations[3]).toMatchObject({
+      license: 'CC0',
+      requiresAttribution: false,
+    });
   });
 
   it('normaliza capítulo removendo notas de rodapé e preservando texto limpo', async () => {

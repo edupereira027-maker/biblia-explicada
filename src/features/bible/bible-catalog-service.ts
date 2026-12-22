@@ -1,5 +1,8 @@
 import { getBooksForScope } from '../../domain/bible/books';
-import { parseTranslationId } from '../../domain/bible/helpers';
+import {
+  evaluateTranslationLicense,
+  parseTranslationId,
+} from '../../domain/bible/helpers';
 import type {
   BibleBook,
   BibleLanguage,
@@ -36,7 +39,10 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'BLivre',
     scope: 'full',
     bookCount: 66,
-    license: 'CC BY 4.0',
+    license: 'CC BY 3.0 BR',
+    licenseUrl: 'https://creativecommons.org/licenses/by/3.0/br/',
+    requiresAttribution: true,
+    attribution: 'Bíblia Livre (CC BY 3.0 BR)',
   },
   {
     id: 'bible-api:arc1911',
@@ -48,6 +54,7 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    requiresAttribution: false,
   },
   {
     id: 'bible-api:blt',
@@ -58,7 +65,10 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'BLT',
     scope: 'nt-only',
     bookCount: 27,
-    license: 'CC BY 4.0',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    requiresAttribution: true,
+    attribution: 'Bíblia Livre para Todos (NT) (CC BY-SA 4.0)',
   },
   {
     id: 'helloao:por_blj',
@@ -69,7 +79,10 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'BLJ',
     scope: 'full',
     bookCount: 66,
-    license: 'CC BY 4.0',
+    license: 'CC BY',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=porbr2018',
+    requiresAttribution: true,
+    attribution: 'Bíblia Livre JFA (CC BY)',
   },
   {
     id: 'helloao:por_bsl',
@@ -80,7 +93,9 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'BSL',
     scope: 'with-deutero',
     bookCount: 81,
-    license: 'Domínio público / licença aberta',
+    license: 'Domínio público',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=porbrbsl',
+    requiresAttribution: false,
   },
 
   // Español
@@ -94,6 +109,7 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    requiresAttribution: false,
   },
   {
     id: 'bible-api:bes',
@@ -104,7 +120,10 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'BES',
     scope: 'full',
     bookCount: 66,
-    license: 'CC BY-SA 4.0',
+    license: 'CC BY 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    requiresAttribution: true,
+    attribution: '© 2018 AudioBiblia.org / Irma Flores',
   },
   {
     id: 'helloao:spa_r09',
@@ -116,6 +135,8 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=spaRV1909',
+    requiresAttribution: false,
   },
   {
     id: 'helloao:spa_pdt',
@@ -126,7 +147,10 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     shortName: 'PDT',
     scope: 'full',
     bookCount: 66,
-    license: 'Licença aberta',
+    license: 'CC BY',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=spapddpt',
+    requiresAttribution: true,
+    attribution: 'Palabra de Dios para Todos (CC BY)',
   },
 
   // English
@@ -140,6 +164,7 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    requiresAttribution: false,
   },
   {
     id: 'bible-api:kjv',
@@ -151,6 +176,7 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    requiresAttribution: false,
   },
   {
     id: 'helloao:BSB',
@@ -162,6 +188,8 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    licenseUrl: 'https://berean.bible/',
+    requiresAttribution: false,
   },
   {
     id: 'helloao:ENGWEBP',
@@ -173,8 +201,29 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
     scope: 'full',
     bookCount: 66,
     license: 'Domínio público',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=engwebp',
+    requiresAttribution: false,
   },
 ];
+
+function normalizeEligibleTranslation(item: Translation): Translation | null {
+  if (item.bookCount < MIN_TRANSLATION_BOOKS) {
+    return null;
+  }
+  const evaluation = evaluateTranslationLicense(item.license, item.licenseUrl);
+  if (!evaluation.eligible || !evaluation.label) {
+    return null;
+  }
+  const requiresAttribution = evaluation.requiresAttribution;
+  return {
+    ...item,
+    license: evaluation.label,
+    requiresAttribution,
+    attribution: requiresAttribution
+      ? item.attribution?.trim() || `${item.name} (${evaluation.label})`
+      : undefined,
+  };
+}
 
 export interface TranslationLanguageGroup {
   readonly language: BibleLanguage;
@@ -191,12 +240,13 @@ export function groupTranslationsByLanguage(
   }
 
   for (const item of translations) {
-    if (item.bookCount < MIN_TRANSLATION_BOOKS) {
+    const normalized = normalizeEligibleTranslation(item);
+    if (!normalized) {
       continue;
     }
-    const bucket = byLanguage.get(item.language);
+    const bucket = byLanguage.get(normalized.language);
     if (bucket) {
-      bucket.push(item);
+      bucket.push(normalized);
     }
   }
 
@@ -222,20 +272,22 @@ export function mergeTranslations(
   const byId = new Map<TranslationId, Translation>();
 
   for (const item of seed) {
-    if (item.bookCount >= MIN_TRANSLATION_BOOKS) {
-      byId.set(item.id, item);
+    const normalized = normalizeEligibleTranslation(item);
+    if (normalized) {
+      byId.set(normalized.id, normalized);
     }
   }
 
   for (const list of remoteLists) {
     for (const item of list) {
-      if (item.bookCount < MIN_TRANSLATION_BOOKS) {
-        continue;
-      }
       if (item.source !== 'bible-api' && item.source !== 'helloao') {
         continue;
       }
-      byId.set(item.id, item);
+      const normalized = normalizeEligibleTranslation(item);
+      if (!normalized) {
+        continue;
+      }
+      byId.set(normalized.id, normalized);
     }
   }
 
@@ -280,15 +332,18 @@ export function createBibleCatalogService(
   options: BibleCatalogServiceOptions,
 ): BibleCatalogService {
   const { providers, seed = STATIC_TRANSLATIONS_SEED } = options;
-  let cachedCatalog: readonly Translation[] = seed;
+  const eligibleSeed = seed
+    .map(normalizeEligibleTranslation)
+    .filter((item): item is Translation => item !== null);
+  let cachedCatalog: readonly Translation[] = eligibleSeed;
 
   const findTranslation = (translationId: TranslationId): Translation | undefined =>
     cachedCatalog.find((item) => item.id === translationId) ??
-    seed.find((item) => item.id === translationId);
+    eligibleSeed.find((item) => item.id === translationId);
 
   return {
     getSeedTranslations(): readonly Translation[] {
-      return seed;
+      return eligibleSeed;
     },
 
     async loadCatalog(signal?: AbortSignal): Promise<readonly Translation[]> {
@@ -319,7 +374,7 @@ export function createBibleCatalogService(
         return cachedCatalog;
       }
 
-      cachedCatalog = mergeTranslations(seed, remoteLists);
+      cachedCatalog = mergeTranslations(eligibleSeed, remoteLists);
       return cachedCatalog;
     },
 

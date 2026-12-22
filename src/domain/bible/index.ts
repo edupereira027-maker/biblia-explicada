@@ -6,9 +6,11 @@ export {
   isUsfmBookId,
 } from './books';
 export {
+  evaluateTranslationLicense,
   isValidTranslationId,
   parseTranslationId,
   resolveValidReference,
+  sanitizeLicenseUrl,
   slicePassage,
 } from './helpers';
 export type { ResolvedReference } from './helpers';
@@ -18,6 +20,8 @@ export type {
   BibleProvider,
   BibleSource,
   BookCanon,
+  LicenseEvaluation,
+  OpenLicenseKind,
   Passage,
   PassageScope,
   Testament,

@@ -325,6 +325,9 @@ export function BibleReaderPage({
       {state.status === 'ready' ? (
         <ChapterView
           passage={state.passage}
+          translation={
+            translations.find((item) => item.id === state.passage.translationId) ?? null
+          }
           jumpedVerse={jumpedVerse}
           notice={
             notice && onOpenTranslations

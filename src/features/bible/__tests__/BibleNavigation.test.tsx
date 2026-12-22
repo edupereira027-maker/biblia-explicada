@@ -100,6 +100,7 @@ describe('Bible navigation, translations & edge cases', () => {
         scope: 'nt-only',
         bookCount: 4,
         license: 'PD',
+        requiresAttribution: false,
       },
     ]);
 
@@ -390,5 +391,70 @@ describe('Bible navigation, translations & edge cases', () => {
     });
     expect(loadChapter).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('heading', { name: 'João 1' })).toBeInTheDocument();
+  });
+
+  it('exibe licença verificada, link seguro (sem aninhar <a> em <button>) e crédito apenas quando exigido', async () => {
+    const customSeed: readonly Translation[] = [
+      ...STATIC_TRANSLATIONS_SEED,
+      {
+        id: 'bible-api:unsafe',
+        source: 'bible-api',
+        rawId: 'unsafe',
+        language: 'en',
+        name: 'Unsafe Link Bible',
+        shortName: 'UNSAFE',
+        scope: 'full',
+        bookCount: 66,
+        license: 'CC BY 4.0',
+        licenseUrl: 'javascript:alert(1)',
+        requiresAttribution: true,
+        attribution: '',
+      },
+    ];
+
+    const readerService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:bes',
+        bookId: 'JHN',
+        chapter: 15,
+      }),
+      loadChapter: vi.fn().mockImplementation(async (target: ReadingTarget) =>
+        makePassage(target.translationId, target.bookId, target.chapter),
+      ),
+    };
+
+    render(
+      <App
+        readerService={readerService}
+        catalogService={makeCatalogService(customSeed)}
+      />,
+    );
+
+    // ChapterView exibe crédito obrigatório para tradução CC BY (bible-api:bes)
+    expect(await screen.findByRole('heading', { name: 'João 15' })).toBeInTheDocument();
+    const attributionBlock = screen.getByTestId('chapter-attribution');
+    expect(attributionBlock).toHaveTextContent('© 2018 AudioBiblia.org / Irma Flores');
+    const chapterLicenseLink = within(attributionBlock).getByRole('link', { name: 'CC BY 4.0' });
+    expect(chapterLicenseLink).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
+    expect(chapterLicenseLink).toHaveAttribute('target', '_blank');
+    expect(chapterLicenseLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    // Abre TranslationSheet e verifica link seguro vs inseguro e ausência de <a> dentro de <button>
+    fireEvent.click(screen.getByRole('button', { name: /Tradução atual/i }));
+    const dialog = screen.getByRole('dialog', { name: /Escolher Bíblia/i });
+
+    expect(dialog.querySelector('button a')).toBeNull();
+    expect(within(dialog).getByText('Unsafe Link Bible (CC BY 4.0)')).toBeInTheDocument();
+    expect(dialog.querySelector('a[href^="javascript:"]')).toBeNull();
+
+    // Troca para tradução Domínio público (bible-api:web): não deve exibir bloco de crédito
+    const englishSection = within(dialog).getByRole('region', { name: 'English' });
+    fireEvent.click(
+      within(englishSection).getByRole('button', { name: /World English Bible.*Bible-API\.com/i }),
+    );
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Tradução atual: WEB · EN/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('chapter-attribution')).not.toBeInTheDocument();
   });
 });

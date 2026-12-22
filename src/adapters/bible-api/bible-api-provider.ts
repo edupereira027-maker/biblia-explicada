@@ -1,4 +1,8 @@
 import { getBookById, getBooksForScope } from '../../domain/bible/books';
+import {
+  evaluateTranslationLicense,
+  sanitizeLicenseUrl,
+} from '../../domain/bible/helpers';
 import type {
   BibleBook,
   BibleLanguage,
@@ -137,6 +141,26 @@ function formatShortName(rawId: string): string {
   return KNOWN_SHORT_NAMES[rawId.toLowerCase()] ?? rawId.toUpperCase();
 }
 
+function parseBibleApiLicense(rawLicense?: string): {
+  licenseUrl?: string;
+  attribution?: string;
+} {
+  if (typeof rawLicense !== 'string') {
+    return {};
+  }
+  const trimmed = rawLicense.trim();
+  if (!trimmed) {
+    return {};
+  }
+  const semicolonIndex = trimmed.indexOf(';');
+  const head = semicolonIndex >= 0 ? trimmed.slice(0, semicolonIndex).trim() : trimmed;
+  const attribution =
+    semicolonIndex >= 0 ? trimmed.slice(semicolonIndex + 1).trim() || undefined : undefined;
+  const urlMatch = /\(([^()]+)\)/.exec(head);
+  const licenseUrl = urlMatch ? sanitizeLicenseUrl(urlMatch[1]) : undefined;
+  return { licenseUrl, attribution };
+}
+
 export interface BibleApiProviderOptions {
   readonly baseUrl?: string;
   readonly fetchImpl?: typeof fetch;
@@ -214,21 +238,29 @@ export function createBibleApiProvider(options: BibleApiProviderOptions = {}): B
         if (!language) {
           continue;
         }
+        const { licenseUrl, attribution } = parseBibleApiLicense(entry.license);
+        const evaluation = evaluateTranslationLicense(entry.license, licenseUrl);
+        if (!evaluation.eligible || !evaluation.label) {
+          continue;
+        }
         const scope = resolveScope(rawId);
+        const name =
+          typeof entry.name === 'string' && entry.name.trim() ? entry.name.trim() : rawId;
         translations.push({
           id: `bible-api:${rawId}` as TranslationId,
           source: 'bible-api',
           rawId,
           language,
-          name: typeof entry.name === 'string' && entry.name.trim() ? entry.name.trim() : rawId,
+          name,
           shortName: formatShortName(rawId),
           scope,
           bookCount: scope === 'nt-only' ? 27 : 66,
-          license:
-            typeof entry.license === 'string' && entry.license.trim()
-              ? entry.license.trim()
-              : 'Domínio público / licença aberta',
-          licenseUrl: typeof entry.url === 'string' && entry.url.trim() ? entry.url.trim() : undefined,
+          license: evaluation.label,
+          licenseUrl,
+          requiresAttribution: evaluation.requiresAttribution,
+          attribution: evaluation.requiresAttribution
+            ? (attribution ?? `${name} (${evaluation.label})`)
+            : undefined,
         });
       }
 

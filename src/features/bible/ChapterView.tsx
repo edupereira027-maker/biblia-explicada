@@ -1,4 +1,5 @@
-import type { Passage } from '../../domain/bible/types';
+import { sanitizeLicenseUrl } from '../../domain/bible/helpers';
+import type { Passage, Translation } from '../../domain/bible/types';
 
 export interface ChapterNotice {
   readonly message: string;
@@ -7,11 +8,23 @@ export interface ChapterNotice {
 
 export interface ChapterViewProps {
   readonly passage: Passage;
+  readonly translation?: Translation | null;
   readonly jumpedVerse?: number | null;
   readonly notice?: ChapterNotice | null;
 }
 
-export function ChapterView({ passage, jumpedVerse = null, notice = null }: ChapterViewProps) {
+export function ChapterView({
+  passage,
+  translation = null,
+  jumpedVerse = null,
+  notice = null,
+}: ChapterViewProps) {
+  const showAttribution = Boolean(translation?.requiresAttribution);
+  const safeLicenseUrl = showAttribution ? sanitizeLicenseUrl(translation?.licenseUrl) : undefined;
+  const attributionCredit = showAttribution
+    ? translation?.attribution?.trim() || `${translation?.name ?? passage.translationName} (${translation?.license})`
+    : undefined;
+
   return (
     <article
       className="bg-[var(--reading-bg)] text-[var(--reading-fg)]"
@@ -38,9 +51,31 @@ export function ChapterView({ passage, jumpedVerse = null, notice = null }: Chap
           {passage.referenceLabel}
         </h1>
       </div>
-      <p className="mb-4 text-[12px] font-semibold text-[var(--ink-secondary)]">
+      <p className={`${showAttribution ? 'mb-1.5' : 'mb-4'} text-[12px] font-semibold text-[var(--ink-secondary)]`}>
         {passage.translationName} · {passage.language.toUpperCase()}
       </p>
+      {showAttribution && translation ? (
+        <div
+          data-testid="chapter-attribution"
+          className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-[1.4] text-[var(--ink-secondary)]"
+          style={{ fontFamily: 'var(--font-ui)' }}
+        >
+          {safeLicenseUrl ? (
+            <a
+              href={safeLicenseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center font-semibold text-[var(--accent)] underline decoration-current/60 underline-offset-2"
+            >
+              {translation.license}
+            </a>
+          ) : (
+            <span className="font-semibold">{translation.license}</span>
+          )}
+          <span aria-hidden="true">·</span>
+          <span>{attributionCredit}</span>
+        </div>
+      ) : null}
 
       <div
         className="flex flex-col gap-[10px]"
