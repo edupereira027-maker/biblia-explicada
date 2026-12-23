@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Epic Technical Design — E03: Liturgia diária católica</title>
+  <style>
+    :root {
+      --bg: #141619;
+      --surface: #1b1f24;
+      --surface-2: #22272e;
+      --border: #2f3640;
+      --fg: #eef2f6;
+      --muted: #9aa4b2;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 9px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+    .brand small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13.5px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      transition: background 0.15s, color 0.15s;
+    }
+    nav a:hover, nav a.active {
+      background: var(--surface-2);
+      color: var(--fg);
+    }
+    nav a.active {
+      border-left: 3px solid var(--accent);
+      padding-left: 8px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .meta-box {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: grid;
+      gap: 6px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .meta-row strong { color: var(--fg); font-weight: 600; }
+
+    /* Main */
+    main {
+      padding: 36px clamp(20px, 4vw, 56px) 80px;
+      max-width: 1020px;
+      width: 100%;
+    }
+
+    header.hero {
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .badge.ok { color: var(--ok); background: var(--ok-soft); border-color: rgba(52,211,153,0.3); }
+    .badge.accent { color: var(--accent); background: var(--accent-soft); border-color: rgba(96,165,250,0.3); }
+
+    header.hero h2 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 3vw, 32px);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    header.hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15.5px;
+      max-width: 72ch;
+    }
+
+    section {
+      margin-bottom: 44px;
+      scroll-margin-top: 24px;
+    }
+    section h3 {
+      margin: 0 0 14px;
+      font-size: 20px;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    section h3 .sec-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card h4 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--fg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card p {
+      margin: 0;
+      font-size: 13.8px;
+      color: var(--muted);
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .pill.ok { color: var(--ok); background: var(--ok-soft); border-color: rgba(52,211,153,0.3); }
+    .pill.danger { color: var(--danger); background: var(--danger-soft); border-color: rgba(248,113,113,0.3); }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      color: var(--fg);
+      font-weight: 600;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr:last-child td { border-bottom: none; }
+    td { color: var(--muted); }
+    td strong { color: var(--fg); }
+
+    /* Code tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .code-box {
+      position: relative;
+      background: #0f1114;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .copy-btn {
+      background: var(--surface);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    pre {
+      margin: 0;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #dbe4f0;
+    }
+
+    /* Interactive Demo: Liturgy Swipe */
+    .phone-demo {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      max-width: 420px;
+    }
+    .demo-datebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .demo-datebar button {
+      background: var(--surface-2);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .demo-datebar button:hover { border-color: var(--accent); }
+    .demo-date-label {
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .demo-date-label span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .demo-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .demo-pill {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .demo-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+    .demo-carousel {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 12px;
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+    }
+    .demo-slide {
+      scroll-snap-align: start;
+      min-width: 100%;
+      background: #101317;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .demo-slide h5 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--fg);
+    }
+    .demo-slide p {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .demo-attr {
+      font-size: 11px;
+      color: var(--ok);
+      background: var(--ok-soft);
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    /* AD Cards */
+    .ad-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .ad-card h4 {
+      margin: 0 0 10px;
+      font-size: 15.5px;
+      color: var(--fg);
+    }
+    .ad-meta {
+      display: grid;
+      gap: 6px;
+      font-size: 13.8px;
+      color: var(--muted);
+    }
+    .ad-meta strong { color: var(--fg); }
+
+    /* SVG Diagram */
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      overflow-x: auto;
+    }
+    .diagram-box svg {
+      width: 100%;
+      min-width: 640px;
+      height: auto;
+      display: block;
+    }
+    .diagram-caption {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      aside {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      nav { flex-direction: row; flex-wrap: wrap; }
+      .meta-box { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand">
+        <span class="brand-tag">🏗️ Arch-Epic · Final</span>
+        <h1>E03: Liturgia diária católica</h1>
+        <small>Bíblia Explicada v1 · initiative-v1</small>
+      </div>
+      <nav aria-label="Navegação do documento">
+        <a href="#contexto" class="active">1. Contexto & Spine</a>
+        <a href="#validacao">2. Código & Validação</a>
+        <a href="#contratos">3. Contratos & Schemas</a>
+        <a href="#fluxo">4. Fluxo & Swipe</a>
+        <a href="#decisoes">5. Decisões (AD-12–15)</a>
+        <a href="#impacto">6. Impacto & Próximos</a>
+      </nav>
+      <div class="meta-box">
+        <div class="meta-row"><span>Status</span><strong>final</strong></div>
+        <div class="meta-row"><span>Atualizado</span><strong>2026-12-23</strong></div>
+        <div class="meta-row"><span>OKRs</span><strong>OKR-1, 3, 4</strong></div>
+        <div class="meta-row"><span>Invariantes</span><strong>INV-1, 3, 4</strong></div>
+        <div class="meta-row"><span>Novas deps</span><strong>0 runtime</strong></div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="hero">
+        <div class="badges">
+          <span class="badge ok">Status: Final</span>
+          <span class="badge accent">CAP-3 · Liturgia Diária</span>
+          <span class="badge">AD-12 a AD-15</span>
+          <span class="badge">OQ-1 &amp; OQ-2 Fechadas</span>
+        </div>
+        <h2>Epic Technical Design — E03: Liturgia diária católica</h2>
+        <p>
+          Desenho técnico ancorado no código vivo de <code>E01</code> e <code>E02</code>: motor local determinístico do Ordo brasileiro com porta extensível, acervo deuterocanônico PT em domínio público/aberto (<code>CC-BY-4.0</code>), carrossel nativo <code>scroll-snap</code> e gancho pronto para explicações com IA em <code>E04</code>.
+        </p>
+      </header>
+
+      <!-- 1. Contexto -->
+      <section id="contexto">
+        <h3><span class="sec-num">01</span> Contexto e espinha dorsal herdada</h3>
+        <div class="grid-3">
+          <div class="card">
+            <h4>Conforto de leitura <span class="pill">OKR-1</span></h4>
+            <p>100% dos fluxos mobile (<code>390×844</code>) sem zoom manual nem quebra; fonte e cor de fundo de <code>E02</code> aplicam na hora; arrastar lateral fluido.</p>
+          </div>
+          <div class="card">
+            <h4>Cobertura para IA <span class="pill">OKR-3</span></h4>
+            <p>1ª Leitura, Salmo, 2ª Leitura (quando houver) e Evangelho estruturados com referência e texto literal exato prontos para <code>E04</code> (inclusive deuterocanônicos).</p>
+          </div>
+          <div class="card">
+            <h4>Tempo de resposta <span class="pill">OKR-4</span></h4>
+            <p>Aceitável ≤ 3s; Bom ≤ 1,5s; Excelente ≤ 500ms em cache. Medido localmente via <code>performance.measure('liturgy:load-day')</code>.</p>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 14px;">
+          <h4>Invariantes e decisões herdadas do Spine (somente leitura)</h4>
+          <p>
+            <strong>Invariantes:</strong> Licenciamento aberto (<code>INV-1</code>), Zero segredos no repositório (<code>INV-3</code>), Dados apenas no aparelho (<code>INV-4</code>).<br />
+            <strong>Decisões herdadas:</strong> App 100% client-side estático (<code>AD-1</code>), USFM 73 livros (<code>AD-2</code>), Deuterocanônicos PT em JSON estático lazy-load (<code>AD-3</code>), Tokens <code>:root</code> (<code>AD-4</code>), Workbox runtime cache (<code>AD-5</code>), Storage namespaced (<code>AD-6</code>), Vercel em <code>/</code> (<code>AD-7</code>).
+          </p>
+        </div>
+      </section>
+
+      <!-- 2. Codebase & Live Validation -->
+      <section id="validacao">
+        <h3><span class="sec-num">02</span> Base de código viva &amp; validação externa (2026-12-23)</h3>
+        <div class="grid-2" style="margin-bottom: 16px;">
+          <div class="card">
+            <h4>O que E01 + E02 já entregam</h4>
+            <p>
+              • <code>src/domain/bible/types.ts</code> já inclui os 7 deuterocanônicos em <code>UsfmBookId</code>, <code>BibleSource = 'local-pd'</code> e <code>PassageScope = 'verses'</code>.<br />
+              • <code>src/domain/shared/local-date.ts</code> já calcula <code>YYYY-MM-DD</code> no fuso local.<br />
+              • <code>src/app/pwa-config.ts</code> já tem a regra Workbox <code>pd-bible-pt</code> (<code>CacheFirst</code>).<br />
+              • <code>src/app/App.tsx</code> já roteia <code>/liturgia</code> e envolve tudo em <code>PreferencesProvider</code>.
+            </p>
+          </div>
+          <div class="card">
+            <h4>Achados da validação ao vivo</h4>
+            <p>
+              • <strong>LiturgicalCalendarAPI:</strong> <code>/nation/BR/2026</code> retornou <strong>HTTP 400</strong> (BR não suportado; apenas VA, CA, IT, NL, US) e o calendário geral retornou <strong>HTTP 503</strong>.<br />
+              • <strong>revinsoftware/biblia-figueiredo:</strong> API do GitHub confirmou licença <strong><code>CC-BY-4.0</code></strong>, 73 livros em <code>pt-BR</code> atualizado e JSON por livro.
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Candidata</th>
+                <th>Resultado ao vivo</th>
+                <th>Decisão para E03</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>LiturgicalCalendarAPI</strong><br /><code>litcal.johnromanodorazio.com</code></td>
+                <td><span class="pill danger">HTTP 400 / 503</span> Brasil (<code>BR</code>) não suportado; indisponibilidade no calendário geral.</td>
+                <td>Rejeitada como primária. Motor local do Ordo vira primário atrás da porta extensível <code>LiturgyProvider</code> (<code>AD-12</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Bíblia Figueiredo (Toma e Lê)</strong><br /><code>revinsoftware/biblia-figueiredo</code></td>
+                <td><span class="pill ok">CC-BY-4.0</span> 73 livros, ortografia <code>pt-BR</code> atualizada, JSON separado por livro.</td>
+                <td>Adotada em <code>public/pd-bible/pt/{BOOK_ID}.json</code> com atribuição obrigatória (<code>AD-13</code>, <code>INV-1</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. Contratos & Schemas -->
+      <section id="contratos">
+        <h3><span class="sec-num">03</span> Contratos de costura e schemas estáticos</h3>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn" role="tab" aria-selected="true" data-tab="ts">TypeScript (src/domain/liturgy/)</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="pd">JSON Deuterocanônico (/pd-bible/pt/)</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="yaml">contract.yaml (E03 → E04)</button>
+        </div>
+
+        <div id="tab-ts" class="tab-panel active">
+          <div class="code-box">
+            <div class="code-header">
+              <span>src/domain/liturgy/types.ts</span>
+              <button class="copy-btn" data-copy="code-ts">Copiar</button>
+            </div>
+            <pre id="code-ts">export type LiturgicalSeason =
+  | 'advent' | 'christmas' | 'lent' | 'triduum' | 'easter' | 'ordinary';
+
+export type LiturgicalColor = 'green' | 'white' | 'purple' | 'red' | 'rose';
+
+export type LiturgicalReadingSlot =
+  | 'first-reading' | 'psalm' | 'second-reading' | 'gospel';
+
+export interface VerseRange {
+  readonly chapter: number;
+  readonly startVerse: number;
+  readonly endVerse: number;
+}
+
+export interface LiturgicalReadingRef {
+  readonly slot: LiturgicalReadingSlot;
+  readonly label: string;           // "1ª Leitura", "Salmo", "2ª Leitura", "Evangelho"
+  readonly bookId: UsfmBookId;
+  readonly ranges: readonly VerseRange[];
+  readonly referenceLabel: string;  // Ex.: "Is 7,10-14"
+  readonly psalmResponse?: string;
+}
+
+export interface LiturgicalReading {
+  readonly slot: LiturgicalReadingSlot;
+  readonly label: string;
+  readonly referenceLabel: string;
+  readonly psalmResponse?: string;
+  readonly passage: Passage;        // Texto literal recortado pronto para E04 (INV-6)
+  readonly usedFallbackPd: boolean;
+  readonly attribution?: string;
+}
+
+export interface LiturgyProvider {
+  getDaySchedule(dateIso: string, signal?: AbortSignal): Promise&lt;LiturgicalDaySchedule&gt;;
+}</pre>
+          </div>
+        </div>
+
+        <div id="tab-pd" class="tab-panel">
+          <div class="code-box">
+            <div class="code-header">
+              <span>public/pd-bible/pt/WIS.json (lazy-load + Workbox CacheFirst)</span>
+              <button class="copy-btn" data-copy="code-pd">Copiar</button>
+            </div>
+            <pre id="code-pd">{
+  "version": 1,
+  "translationId": "local-pd:figueiredo",
+  "translationName": "Bíblia Figueiredo (Toma e Lê)",
+  "language": "pt",
+  "license": "CC-BY-4.0",
+  "attribution": "Bíblia Figueiredo, edição Toma e Lê (tomaele.com.br)",
+  "bookId": "WIS",
+  "bookName": "Sabedoria",
+  "chapters": {
+    "1": [
+      { "number": 1, "text": "Amai a justiça, vós que julgais a terra..." }
+    ]
+  }
+}</pre>
+          </div>
+        </div>
+
+        <div id="tab-yaml" class="tab-panel">
+          <div class="code-box">
+            <div class="code-header">
+              <span>contract.yaml</span>
+              <button class="copy-btn" data-copy="code-yaml">Copiar</button>
+            </div>
+            <pre id="code-yaml">version: 1
+epic: epic-liturgia-diaria
+owner: E03
+consumers: [E04]
+canonical_modules:
+  - src/domain/liturgy/types.ts
+  - src/adapters/pd-local/local-pd-bible-provider.ts
+  - src/adapters/liturgy/local-ordo-liturgy-provider.ts
+  - public/pd-bible/pt/{BOOK_ID}.json
+static_assets:
+  pd_bible_pt:
+    path_pattern: /pd-bible/pt/{BOOK_ID}.json
+    source_repo: https://github.com/revinsoftware/biblia-figueiredo
+    license: CC-BY-4.0
+    attribution: "Bíblia Figueiredo, edição Toma e Lê (tomaele.com.br)"
+    books: [TOB, JDT, WIS, SIR, BAR, 1MA, 2MA]
+    workbox_cache: pd-bible-pt-v1
+telemetry:
+  measures: [liturgy:load-day]</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Fluxo & Swipe -->
+      <section id="fluxo">
+        <h3><span class="sec-num">04</span> Fluxo de resolução e prévia do swipe nativo</h3>
+        <div class="diagram-box" style="margin-bottom: 18px;">
+          <svg viewBox="0 0 820 230" role="img" aria-label="Fluxo de resolução da Liturgia Diária">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa" />
+              </marker>
+            </defs>
+            <!-- Nodes -->
+            <rect x="12" y="78" width="136" height="68" rx="12" fill="#22272e" stroke="#60a5fa" stroke-width="1.5" />
+            <text x="80" y="106" text-anchor="middle" fill="#eef2f6" font-size="13" font-weight="700">LiturgyPage</text>
+            <text x="80" y="125" text-anchor="middle" fill="#9aa4b2" font-size="11">/liturgia · data local</text>
+
+            <rect x="196" y="78" width="150" height="68" rx="12" fill="#22272e" stroke="#2f3640" stroke-width="1.5" />
+            <text x="271" y="106" text-anchor="middle" fill="#eef2f6" font-size="13" font-weight="700">LiturgyService</text>
+            <text x="271" y="125" text-anchor="middle" fill="#9aa4b2" font-size="11">recorte + perf.measure</text>
+
+            <rect x="404" y="16" width="190" height="58" rx="12" fill="#1b1f24" stroke="#34d399" stroke-width="1.5" />
+            <text x="499" y="41" text-anchor="middle" fill="#eef2f6" font-size="12.5" font-weight="700">LocalOrdoLiturgyProvider</text>
+            <text x="499" y="59" text-anchor="middle" fill="#34d399" font-size="11">Ordo BR + citações USFM (&lt;50ms)</text>
+
+            <rect x="404" y="88" width="190" height="54" rx="12" fill="#1b1f24" stroke="#2f3640" stroke-width="1.5" />
+            <text x="499" y="111" text-anchor="middle" fill="#eef2f6" font-size="12.5" font-weight="700">BibleProvider (E01)</text>
+            <text x="499" y="129" text-anchor="middle" fill="#9aa4b2" font-size="11">Tradução PT ativa (protocanônicos)</text>
+
+            <rect x="404" y="156" width="190" height="58" rx="12" fill="#1b1f24" stroke="#fbbf24" stroke-width="1.5" />
+            <text x="499" y="181" text-anchor="middle" fill="#eef2f6" font-size="12.5" font-weight="700">LocalPdBibleProvider</text>
+            <text x="499" y="199" text-anchor="middle" fill="#fbbf24" font-size="11">/pd-bible/pt/ (deuterocanônicos)</text>
+
+            <rect x="646" y="78" width="160" height="68" rx="12" fill="#22272e" stroke="#60a5fa" stroke-width="1.5" />
+            <text x="726" y="106" text-anchor="middle" fill="#eef2f6" font-size="13" font-weight="700">LiturgicalDay</text>
+            <text x="726" y="125" text-anchor="middle" fill="#9aa4b2" font-size="11">3–4 Passages → UI &amp; E04</text>
+
+            <!-- Arrows -->
+            <line x1="148" y1="112" x2="192" y2="112" stroke="#60a5fa" stroke-width="1.6" marker-end="url(#arrow)" />
+            <path d="M 346 96 L 400 48" fill="none" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arrow)" />
+            <line x1="346" y1="115" x2="400" y2="115" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 346 132 L 400 182" fill="none" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 594 48 L 642 96" fill="none" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arrow)" />
+            <line x1="594" y1="115" x2="642" y2="115" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 594 182 L 642 132" fill="none" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arrow)" />
+          </svg>
+          <div class="diagram-caption">
+            <strong>Resolução paralela:</strong> o Ordo local entrega as referências USFM sem rede; as leituras carregam em paralelo usando a tradução PT ativa e caem automaticamente em <code>local-pd:figueiredo</code> para deuterocanônicos.
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="phone-demo" aria-label="Demonstração interativa do carrossel scroll-snap">
+            <div class="demo-datebar">
+              <button type="button" id="prevDay" aria-label="Dia anterior">◀</button>
+              <div class="demo-date-label">
+                <strong id="demoDateText">Domingo, 20 de dezembro</strong>
+                <span id="demoSeasonText">4º Domingo do Advento · Ano A</span>
+              </div>
+              <button type="button" id="nextDay" aria-label="Próximo dia">▶</button>
+            </div>
+            <div class="demo-pills" id="demoPills">
+              <button type="button" class="demo-pill active" data-slide="0">1ª Leitura</button>
+              <button type="button" class="demo-pill" data-slide="1">Salmo</button>
+              <button type="button" class="demo-pill" data-slide="2">2ª Leitura</button>
+              <button type="button" class="demo-pill" data-slide="3">Evangelho</button>
+            </div>
+            <div class="demo-carousel" id="demoCarousel">
+              <article class="demo-slide">
+                <h5>1ª Leitura · Sb 1,1-5 (exemplo deuterocanônico)</h5>
+                <p>"Amai a justiça, vós que julgais a terra, pensai retamente acerca do Senhor e procurai-o na simplicidade de coração."</p>
+                <span class="demo-attr">Fallback PD: Bíblia Figueiredo, edição Toma e Lê (tomaele.com.br)</span>
+              </article>
+              <article class="demo-slide">
+                <h5>Salmo · Sl 23(24),1-6</h5>
+                <p><em>Refrão:</em> O Rei da glória é o Senhor onipotente; abri as portas para que ele possa entrar!</p>
+              </article>
+              <article class="demo-slide">
+                <h5>2ª Leitura · Rm 1,1-7</h5>
+                <p>Paulo, servo de Jesus Cristo, chamado para ser apóstolo, separado para o Evangelho de Deus...</p>
+              </article>
+              <article class="demo-slide">
+                <h5>Evangelho · Mt 1,18-24</h5>
+                <p>A origem de Jesus Cristo foi assim: Maria, sua mãe, estava prometida em casamento a José...</p>
+              </article>
+            </div>
+          </div>
+
+          <div class="card">
+            <h4>Regras de interação (AD-14 &amp; AD-15)</h4>
+            <p>
+              • <strong>Swipe nativo:</strong> <code>scroll-snap-type: x mandatory</code> sincronizado bidirecionalmente com as abas (teste clicando nas abas ou arrastando o cartão ao lado).<br /><br />
+              • <strong>Navegação de datas:</strong> setas <code>◀</code> / <code>▶</code>, seletor de data e atalho rápido <strong>"Hoje"</strong> quando <code>selectedDate !== getLocalDateIso()</code>.<br /><br />
+              • <strong>Cancelamento limpo:</strong> trocar de data ou sair de <code>/liturgia</code> aciona <code>AbortController</code>.<br /><br />
+              • <strong>Gancho E04:</strong> prop <code>onExplainReading(reading, day)</code> entrega o <code>Passage</code> recortado nos versículos exatos (<code>INV-6</code>).
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Decisões -->
+      <section id="decisoes">
+        <h3><span class="sec-num">05</span> Decisões arquiteturais locais (AD-12 a AD-15)</h3>
+
+        <div class="ad-card">
+          <h4>AD-12 — Motor híbrido de calendário/lecionário com Ordo local primário e porta extensível</h4>
+          <div class="ad-meta">
+            <div><strong>Binds:</strong> <code>E03</code></div>
+            <div><strong>Prevents:</strong> Quebra por API externa indisponível (<code>400</code> para BR e <code>503</code> observados), CORS e latência acima de <code>OKR-4</code>.</div>
+            <div><strong>Rule:</strong> <code>LocalOrdoLiturgyProvider</code> calcula o calendário litúrgico brasileiro (Páscoa via Meeus/Jones/Butcher, tempos, ciclos A/B/C e I/II e solenidades do Brasil) e resolve referências USFM locais; <code>LiturgyService</code> aceita um <code>LiturgyProvider</code> remoto opcional com fallback automático.</div>
+          </div>
+        </div>
+
+        <div class="ad-card">
+          <h4>AD-13 — Edição Figueiredo (Toma e Lê, CC BY 4.0) como acervo local deuterocanônico PT</h4>
+          <div class="ad-meta">
+            <div><strong>Binds:</strong> <code>E03</code> (e futura história de backlog da 3ª fonte no leitor)</div>
+            <div><strong>Prevents:</strong> Violação de <code>INV-1</code> (textos protegidos CNBB/Ave Maria) e lacunas em domingos/solenidades (<code>OKR-3</code>).</div>
+            <div><strong>Rule:</strong> <code>LocalPdBibleProvider</code> carrega <code>public/pd-bible/pt/{BOOK_ID}.json</code> sob lazy-load a partir de <code>revinsoftware/biblia-figueiredo</code> (<code>CC-BY-4.0</code>) e exibe a atribuição obrigatória sempre que o fallback for acionado.</div>
+          </div>
+        </div>
+
+        <div class="ad-card">
+          <h4>AD-14 — Carrossel lateral nativo com CSS scroll-snap sincronizado às abas</h4>
+          <div class="ad-meta">
+            <div><strong>Binds:</strong> <code>E03</code></div>
+            <div><strong>Prevents:</strong> Peso extra no bundle JS, conflito entre swipe horizontal e scroll vertical e travamentos em celulares de entrada (<code>OKR-1</code>).</div>
+            <div><strong>Rule:</strong> Navegação lateral via <code>scroll-snap-type: x mandatory</code> sincronizada bidirecionalmente com as abas em linha única, respeitando <code>prefers-reduced-motion: reduce</code>.</div>
+          </div>
+        </div>
+
+        <div class="ad-card">
+          <h4>AD-15 — Recorte determinístico de versículos e telemetria local liturgy:load-day</h4>
+          <div class="ad-meta">
+            <div><strong>Binds:</strong> <code>E03</code>, <code>E04</code></div>
+            <div><strong>Prevents:</strong> Envio de capítulos inteiros quando a liturgia pede apenas um trecho (<code>INV-6</code>) e falta de visibilidade do tempo de carga (<code>OKR-4</code>).</div>
+            <div><strong>Rule:</strong> <code>LiturgyService</code> recorta exclusivamente <code>LiturgicalReadingRef.ranges</code> em <code>Passage</code> com <code>scope: { kind: 'verses', numbers }</code> e registra <code>performance.measure('liturgy:load-day', ...)</code>.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Impacto & Próximos -->
+      <section id="impacto">
+        <h3><span class="sec-num">06</span> Impacto no Spine, adiados e perguntas abertas</h3>
+        <div class="grid-2">
+          <div class="card">
+            <h4>Impacto no Architecture Spine</h4>
+            <p>
+              • <strong>Contract Index:</strong> linha <em>Daily Liturgy &amp; PD Fallback</em> atualizada de <code>Planned</code> para <code>Defined</code> apontando para <code>contract.yaml</code> → <code>src/domain/liturgy/</code>.<br />
+              • <strong>Conflitos com AD-1–AD-7:</strong> nenhum.<br />
+              • <strong>Stack:</strong> 0 novas dependências de runtime.
+            </p>
+          </div>
+          <div class="card">
+            <h4>Perguntas abertas (fechadas) &amp; adiados</h4>
+            <p>
+              • <span class="pill ok">OQ-1 fechada</span> Figueiredo Toma e Lê (<code>CC-BY-4.0</code>) em <code>AD-13</code>.<br />
+              • <span class="pill ok">OQ-2 fechada</span> Ordo local + porta extensível em <code>AD-12</code>.<br />
+              • <strong>Adiados para <code>bmad-build</code>:</strong> fatiamento de histórias, script de normalização dos JSONs em <code>public/pd-bible/pt/</code> e testes unitários/E2E mobile.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Code tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + target));
+      });
+    });
+
+    // Copy buttons
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const el = document.getElementById(btn.dataset.copy);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent || '');
+          const orig = btn.textContent;
+          btn.textContent = 'Copiado!';
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        } catch {
+          btn.textContent = 'Erro';
+        }
+      });
+    });
+
+    // Interactive swipe demo
+    const carousel = document.getElementById('demoCarousel');
+    const pills = Array.from(document.querySelectorAll('.demo-pill'));
+    const slides = Array.from(document.querySelectorAll('.demo-slide'));
+
+    pills.forEach((pill, idx) => {
+      pill.addEventListener('click', () => {
+        slides[idx]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+        pills.forEach((p, i) => p.classList.toggle('active', i === idx));
+      });
+    });
+
+    if (carousel) {
+      let timer;
+      carousel.addEventListener('scroll', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const width = carousel.clientWidth || 1;
+          const idx = Math.round(carousel.scrollLeft / width);
+          pills.forEach((p, i) => p.classList.toggle('active', i === idx));
+        }, 60);
+      });
+    }
+
+    // Demo date switcher
+    const demoDays = [
+      { date: 'Sábado, 19 de dezembro', season: 'Féria do Advento · Ano I' },
+      { date: 'Domingo, 20 de dezembro', season: '4º Domingo do Advento · Ano A' },
+      { date: 'Segunda-feira, 21 de dezembro', season: 'Féria do Advento · Ano I' }
+    ];
+    let dayIdx = 1;
+    const renderDay = () => {
+      document.getElementById('demoDateText').textContent = demoDays[dayIdx].date;
+      document.getElementById('demoSeasonText').textContent = demoDays[dayIdx].season;
+    };
+    document.getElementById('prevDay')?.addEventListener('click', () => {
+      dayIdx = (dayIdx + demoDays.length - 1) % demoDays.length;
+      renderDay();
+    });
+    document.getElementById('nextDay')?.addEventListener('click', () => {
+      dayIdx = (dayIdx + 1) % demoDays.length;
+      renderDay();
+    });
+
+    // Active sidebar link on scroll
+    const navLinks = Array.from(document.querySelectorAll('aside nav a'));
+    const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    sections.forEach((s) => observer.observe(s));
+  </script>
+</body>
+</html>

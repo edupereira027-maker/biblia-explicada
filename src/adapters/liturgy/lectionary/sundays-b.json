@@ -1,0 +1,24 @@
+{
+  "entries": {
+    "advent-1": [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ISA", "ranges": [{ "chapter": 63, "startVerse": 16, "endVerse": 17 }, { "chapter": 63, "startVerse": 19, "endVerse": 19 }, { "chapter": 64, "startVerse": 2, "endVerse": 7 }], "referenceLabel": "Is 63,16b-17.19b; 64,2-7" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 80, "startVerse": 2, "endVerse": 3 }, { "chapter": 80, "startVerse": 15, "endVerse": 16 }], "referenceLabel": "Sl 79(80),2-3.15-16" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1CO", "ranges": [{ "chapter": 1, "startVerse": 3, "endVerse": 9 }], "referenceLabel": "1Cor 1,3-9" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "MRK", "ranges": [{ "chapter": 13, "startVerse": 33, "endVerse": 37 }], "referenceLabel": "Mc 13,33-37" }
+    ]
+  },
+  "fallback": [
+    [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "WIS", "ranges": [{ "chapter": 2, "startVerse": 12, "endVerse": 12 }, { "chapter": 2, "startVerse": 17, "endVerse": 20 }], "referenceLabel": "Sb 2,12.17-20" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 54, "startVerse": 3, "endVerse": 6 }, { "chapter": 54, "startVerse": 8, "endVerse": 8 }], "referenceLabel": "Sl 53(54),3-6.8" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "JAS", "ranges": [{ "chapter": 3, "startVerse": 16, "endVerse": 18 }], "referenceLabel": "Tg 3,16-18" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "MRK", "ranges": [{ "chapter": 9, "startVerse": 30, "endVerse": 37 }], "referenceLabel": "Mc 9,30-37" }
+    ],
+    [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "WIS", "ranges": [{ "chapter": 7, "startVerse": 7, "endVerse": 11 }], "referenceLabel": "Sb 7,7-11" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 90, "startVerse": 12, "endVerse": 17 }], "referenceLabel": "Sl 89(90),12-17" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "HEB", "ranges": [{ "chapter": 4, "startVerse": 12, "endVerse": 13 }], "referenceLabel": "Hb 4,12-13" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "MRK", "ranges": [{ "chapter": 10, "startVerse": 17, "endVerse": 27 }], "referenceLabel": "Mc 10,17-27" }
+    ]
+  ]
+}

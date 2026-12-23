@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../../app/App';
 import type { Passage } from '../../../domain/bible/types';
 import { AppError } from '../../../domain/shared/app-error';
+import type { LiturgyService } from '../../liturgy/liturgy-service';
 import { DEFAULT_READING_TARGET } from '../bible-reader-service';
 import type { BibleReaderService } from '../bible-reader-service';
 
@@ -37,7 +38,11 @@ describe('App & BibleReaderPage', () => {
       loadChapter: vi.fn().mockReturnValue(pending),
     };
 
-    render(<App readerService={service} />);
+    const liturgyService: LiturgyService = {
+      loadDay: vi.fn().mockReturnValue(new Promise(() => {})),
+    };
+
+    render(<App readerService={service} liturgyService={liturgyService} />);
 
     expect(screen.getByRole('status', { name: /carregando capítulo/i })).toBeInTheDocument();
     const bibleTab = screen.getByRole('button', { name: 'Bíblia' });
@@ -53,7 +58,8 @@ describe('App & BibleReaderPage', () => {
     expect(document.querySelector('[data-verse-number="2"]')).not.toBeNull();
 
     fireEvent.click(liturgyTab);
-    expect(screen.getByRole('heading', { name: 'Liturgia Diária' })).toBeInTheDocument();
+    expect(screen.getByText('Liturgia Diária')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: /carregando liturgia/i })).toBeInTheDocument();
     expect(liturgyTab).toHaveAttribute('aria-current', 'page');
   });
 
@@ -75,7 +81,11 @@ describe('App & BibleReaderPage', () => {
       loadChapter,
     };
 
-    render(<App readerService={service} />);
+    const liturgyService: LiturgyService = {
+      loadDay: vi.fn().mockReturnValue(new Promise(() => {})),
+    };
+
+    render(<App readerService={service} liturgyService={liturgyService} />);
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(

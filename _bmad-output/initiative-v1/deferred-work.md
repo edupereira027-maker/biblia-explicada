@@ -9,3 +9,7 @@
 - source_plan: `C:/Edu/Projetos/biblia-explicada/_bmad-output/initiative-v1/tickets/epic-preferencias-leitura/tickets/story-ajustar-tamanho-da-fonte-e-tema-de-leitura-com-persistencia-local-plan.md`
   summary: Mover `applyPreferencesToRoot` de `src/domain/preferences/preferences-store.ts` para camada de UI (`src/features/preferences/` ou `src/shared/ui/`) para manter `src/domain/` 100% livre de referências a `document`.
   evidence: Atualmente `applyPreferencesToRoot` segue o Code Map do plano aprovado e aceita `doc` opcional injetado, mas o padrão de `arch-spine-biblia-explicada-v1.md` reserva `domain/` apenas para lógica pura sem APIs de navegador.
+
+- source_plan: none
+  summary: Implementar a história 3.2 (Ler a liturgia do dia com carrossel lateral, troca de datas e preferências visuais) após a conclusão da história 3.1.
+  evidence: Separada da história 3.1 no Step 1 (multi-goal check) por ser um entregável de UI independente que consome o contrato e o serviço de liturgia da 3.1.

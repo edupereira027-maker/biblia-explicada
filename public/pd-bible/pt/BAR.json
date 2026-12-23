@@ -1,0 +1,876 @@
+{
+  "version": 1,
+  "translationId": "local-pd:figueiredo",
+  "translationName": "Bíblia Figueiredo (Toma e Lê)",
+  "language": "pt",
+  "license": "CC-BY-4.0",
+  "attribution": "Bíblia Figueiredo, edição Toma e Lê (tomaele.com.br)",
+  "bookId": "BAR",
+  "bookName": "Baruc",
+  "chapters": {
+    "1": [
+      {
+        "number": 1,
+        "text": "E estas são as palavras do livro que escreveu Baruc, filho de Nerias, filho de Maasias, filho de Sedecias, filho de Sedei, filho de Helcias, em Babilônia."
+      },
+      {
+        "number": 2,
+        "text": "No ano quinto, aos sete dias do mês, no tempo em que os caldeus tomaram Jerusalém e lhe lançaram o fogo."
+      },
+      {
+        "number": 3,
+        "text": "E leu Baruc as palavras deste livro aos ouvidos de Jeconias, filho de Joaquim, rei de Judá, e aos ouvidos de todo o povo, que vinha a ouvir ler este livro."
+      },
+      {
+        "number": 4,
+        "text": "E aos ouvidos dos poderosos filhos dos reis, e aos ouvidos dos anciãos, e aos ouvidos do povo, desde o mais pequeno até ao maior de todos aqueles que moravam em Babilônia, junto ao rio Sodi."
+      },
+      {
+        "number": 5,
+        "text": "Os quais, ouvindo-o, choravam, e jejuavam, e oravam na presença do Senhor."
+      },
+      {
+        "number": 6,
+        "text": "E ajuntaram dinheiro, conforme pôde a mão de cada um."
+      },
+      {
+        "number": 7,
+        "text": "E o enviaram a Jerusalém a Joaquim, filho de Helcias, filho de Salom o sacerdote, e aos sacerdotes, e a todos os do povo, que se acharam com ele em Jerusalém."
+      },
+      {
+        "number": 8,
+        "text": "Depois que ele recebeu os vasos do templo do Senhor, que haviam sido levados do templo, para os restituir à terra de Judá aos dez dias do mês de Sivan, vasos de prata, que fez Sedecias, filho de Josias, rei de Judá."
+      },
+      {
+        "number": 9,
+        "text": "Depois que Nabucodonosor, rei de Babilônia, aprisionou a Jeconias, e aos príncipes, e a todos os magnates, e ao povo da terra, e os levou presos desde Jerusalém a Babilônia."
+      },
+      {
+        "number": 10,
+        "text": "E disseram: Aí vos mandamos dinheiro, comprai com ele holocaustos, e incenso, e fazei oferendas, e hóstias pelo pecado no altar do Senhor nosso Deus:"
+      },
+      {
+        "number": 11,
+        "text": "E rogai-lhe pela vida de Nabucodonosor, rei de Babilônia, e pela vida de Baltazar seu filho, para que os seus dias sejam como os dias do céu sobre a terra."
+      },
+      {
+        "number": 12,
+        "text": "E para que o Senhor nos dê fortaleza, e alumie os nossos olhos, para que vivamos debaixo da sombra de Nabucodonosor, rei de Babilônia, e debaixo da sombra de Baltazar seu filho, e os sirvamos a eles muitos dias, e achemos graça na presença deles."
+      },
+      {
+        "number": 13,
+        "text": "Orai também ao Senhor nosso Deus por nós mesmos: Porque nós pecamos contra o Senhor nosso Deus, e o seu furor se não apartou de nós até este dia."
+      },
+      {
+        "number": 14,
+        "text": "E lede este livro, que nós vos mandamos, para ser lido em alta voz no Templo do Senhor, em dia solene, e em dia oportuno:"
+      },
+      {
+        "number": 15,
+        "text": "E direis: Ao Senhor nosso Deus seja atribuída a justiça, mas a nós a confusão do nosso rosto: Como se vê neste dia a todo Judá, e aos que moram em Jerusalém."
+      },
+      {
+        "number": 16,
+        "text": "Aos nossos reis, e aos nossos príncipes, e aos sacerdotes, e aos profetas, e aos nossos pais."
+      },
+      {
+        "number": 17,
+        "text": "Nós pecamos diante do Senhor nosso Deus, e não cremos, desconfiando dele:"
+      },
+      {
+        "number": 18,
+        "text": "E não lhe quisemos estar sujeitos, e não ouvimos a voz do Senhor nosso Deus, para andarmos segundo os seus preceitos, que ele nos deu."
+      },
+      {
+        "number": 19,
+        "text": "Desde o dia em que ele tirou nossos pais da terra do Egito até este dia, temos sido rebeldes ao Senhor nosso Deus: E dissipados nos apartamos dele, por não ouvirmos a sua voz."
+      },
+      {
+        "number": 20,
+        "text": "E se nos têm pegado muitos males, e maldições, que o Senhor intimou a Moisés seu servo: O qual tirou a nossos pais da terra do Egito, para nos dar a terra que manava leite e mel, como se vê no dia de hoje."
+      },
+      {
+        "number": 21,
+        "text": "E não ouvimos a voz do Senhor nosso Deus, segundo todas as palavras dos profetas, que ele nos enviou:"
+      },
+      {
+        "number": 22,
+        "text": "E andamos cada um segundo o sentido do nosso coração maligno para servir a deuses estranhos, fazendo más obras ante os olhos do Senhor nosso Deus."
+      }
+    ],
+    "2": [
+      {
+        "number": 1,
+        "text": "Por isso verificou o Senhor nosso Deus a sua palavra, que falou contra nós, e contra os nossos juízes, que julgaram a Israel e contra os nossos reis, e contra os nossos príncipes, e contra todo Israel e Judá."
+      },
+      {
+        "number": 2,
+        "text": "Que traria o Senhor sobre nós grandes males, quais nunca se tivessem visto debaixo do céu, como os que vieram sobre Jerusalém, conforme ao que está escrito na lei de Moisés,"
+      },
+      {
+        "number": 3,
+        "text": "que comeria o homem as carnes de seu filho, e as carnes de sua filha."
+      },
+      {
+        "number": 4,
+        "text": "E os entregou o Senhor debaixo da mão de todos os reis, que estão no nosso contorno para serem o ludíbrio e a desolação entre todos os povos em que o Senhor nos pôs dispersos."
+      },
+      {
+        "number": 5,
+        "text": "E temos ficado por baixo, e não por cima: Porque pecamos contra o Senhor nosso Deus, não obedecendo à sua voz."
+      },
+      {
+        "number": 6,
+        "text": "Ao Senhor nosso Deus seja atribuída a justiça: Mas a nós, e a nossos pais a confusão de rosto, como se está vendo neste dia."
+      },
+      {
+        "number": 7,
+        "text": "Porque o Senhor predisse contra nós todos estes males, que vieram sobre nós:"
+      },
+      {
+        "number": 8,
+        "text": "E não temos feito súplicas diante da face do Senhor nosso Deus, para nos retirarmos cada um de nós dos nossos péssimos caminhos."
+      },
+      {
+        "number": 9,
+        "text": "E velou o Senhor os males, e os fez vir sobre nós: Porque o Senhor é justo em todas as suas obras, que nos mandou:"
+      },
+      {
+        "number": 10,
+        "text": "E não ouvimos a sua voz para caminharmos nos mandamentos do Senhor, que ele nos pôs diante da nossa face."
+      },
+      {
+        "number": 11,
+        "text": "E agora, Senhor Deus de Israel, que tiraste o teu povo da terra do Egito com mão forte, e com sinais, e com prodígios, e com o teu grande poder e com braço levantado, e adquiriste para ti nome, assim como se está vendo neste dia:"
+      },
+      {
+        "number": 12,
+        "text": "Nós pecamos, temos obrado com impiedade, temos vivido mal, ó Senhor nosso Deus, contra todos os teus mandamentos."
+      },
+      {
+        "number": 13,
+        "text": "Aparte-se de nós a tua ira: Porque temos ficado poucos entre as gentes, onde nos puseste dispersos."
+      },
+      {
+        "number": 14,
+        "text": "Escuta, Senhor, as nossas preces, e as nossas orações, e livra-nos por amor de ti mesmo: E concede-nos achar graça diante da face daqueles que nos trouxeram fora do nosso país:"
+      },
+      {
+        "number": 15,
+        "text": "Para que toda a terra saiba que tu és o Senhor nosso Deus, e que o teu nome tem sido invocado sobre Israel, e sobre a sua geração."
+      },
+      {
+        "number": 16,
+        "text": "Olha, Senhor, para nós da tua santa casa, e inclina o teu ouvido, e escuta-nos."
+      },
+      {
+        "number": 17,
+        "text": "Abre os teus olhos, e vê: Porque os mortos que estão no inferno, cujo espírito foi separado das suas entranhas, não darão honra, nem justificação ao Senhor:"
+      },
+      {
+        "number": 18,
+        "text": "Mas a alma, que está triste por causa da grandeza do mal, e anda encurvada, e abatida, e tem os olhos enfraquecidos, e a alma faminta, te dá a ti, ó Senhor, glória, e o louvor da tua justiça."
+      },
+      {
+        "number": 19,
+        "text": "Porque não é segundo as justiças de nossos pais, que nós derramamos os nossos rogos, e imploramos misericórdia diante da tua presença, ó Senhor nosso Deus:"
+      },
+      {
+        "number": 20,
+        "text": "Mas porque enviaste a tua ira, e o teu furor sobre nós, como o proferiste pela boca dos teus servos os profetas, dizendo:"
+      },
+      {
+        "number": 21,
+        "text": "Assim diz o Senhor: Abaixai o vosso ombro, e vosso pescoço, e servi ao rei de Babilônia: Estareis de assento na terra, que eu dei a vossos pais:"
+      },
+      {
+        "number": 22,
+        "text": "Se porém não ouvirdes a voz do Senhor vosso Deus, para vos sujeitardes ao rei de Babilônia: Eu vos farei sair das cidades de Judá, e para fora de Jerusalém."
+      },
+      {
+        "number": 23,
+        "text": "E tirarei de vós toda a voz de regozijo, e voz de alegria, e voz de esposo, e voz de esposa, e ficará toda a terra sem rasto de quem a habitasse."
+      },
+      {
+        "number": 24,
+        "text": "E não ouviram a tua voz para servirem ao rei de Babilônia: E cumpriste as tuas palavras, que pronunciaste pela boca de teus servos os profetas, para que fossem trasladados do seu lugar os ossos dos nossos reis: E os ossos de nossos pais:"
+      },
+      {
+        "number": 25,
+        "text": "E eis aí têm sido lançados ao calor do sol, e à geada da noite: E morreram entre cruelíssimas dores, pela fome e pela espada, e em dispersão."
+      },
+      {
+        "number": 26,
+        "text": "E puseste este mesmo templo, em que tem sido invocado o teu nome, assim como se vê neste dia, pela maldade da casa de Israel, e da casa de Judá."
+      },
+      {
+        "number": 27,
+        "text": "E obraste conosco, Senhor nosso Deus, segundo toda a tua bondade, e conforme toda aquela tua grande misericórdia:"
+      },
+      {
+        "number": 28,
+        "text": "Assim como o proferiste pela boca do teu servo Moisés no dia em que lhe mandaste escrever a tua lei diante dos filhos de Israel,"
+      },
+      {
+        "number": 29,
+        "text": "dizendo: Se não escutardes a minha voz, esta grande multidão será reduzida a mui pouca entre as gentes para onde eu os lançarei dispersos:"
+      },
+      {
+        "number": 30,
+        "text": "Porque eu sei que este povo me não há de ouvir: Pois é um povo de dura cerviz: Mas ele se converterá de coração na terra do seu cativeiro:"
+      },
+      {
+        "number": 31,
+        "text": "E saberão que eu sou o Senhor Deus deles, e dar-lhes-ei coração, e entenderão: Ouvidos, e ouvirão."
+      },
+      {
+        "number": 32,
+        "text": "E eles me louvarão na terra do seu cativeiro, e lembrarão do meu Nome."
+      },
+      {
+        "number": 33,
+        "text": "E apartar-se-ão do seu espinhaço duro, e das suas malignidades: Porque se lembrarão do caminho de seus pais que pecaram contra mim."
+      },
+      {
+        "number": 34,
+        "text": "E os trarei outra vez para a terra, que jurei aos pais deles Abraão, Isaac, e Jacó, e serão senhores dela: E multiplicá-los-ei, e eles se não diminuirão."
+      },
+      {
+        "number": 35,
+        "text": "E farei com eles outra aliança, que será eterna, para que eu lhes seja a eles Deus, e eles a mim me sejam povo: E não removerei jamais ao meu povo, aos filhos de Israel, da terra que lhes dei."
+      }
+    ],
+    "3": [
+      {
+        "number": 1,
+        "text": "E agora, Senhor Todo-poderoso, Deus de Israel, a alma entre angústias, e o espírito aflito clama a ti:"
+      },
+      {
+        "number": 2,
+        "text": "Ouve, Senhor, tem compaixão, porque és um Deus misericordioso, e compadece-te de nós: Porque pecamos na tua presença."
+      },
+      {
+        "number": 3,
+        "text": "Porque tu permaneces eternamente, nós então havemos de perecer para sempre?"
+      },
+      {
+        "number": 4,
+        "text": "Senhor Todo-poderoso, Deus de Israel, ouve presentemente a oração dos mortos de Israel e a dos filhos daqueles que pecaram diante de ti, e não ouviram a voz do Senhor seu Deus, e se nos têm pegado estes males."
+      },
+      {
+        "number": 5,
+        "text": "Não queiras lembrar-te das iniquidades de nossos pais, mas lembra-te do teu poder, e do teu nome neste tempo:"
+      },
+      {
+        "number": 6,
+        "text": "Porque tu és o Senhor nosso Deus, e nós, Senhor, te louvaremos:"
+      },
+      {
+        "number": 7,
+        "text": "Porque por isto puseste o teu temor em nossos corações, e a fim de que invoquemos o teu Nome, e te louvemos no nosso cativeiro, porquanto nos apartamos da maldade de nossos pais, que pecaram diante de ti."
+      },
+      {
+        "number": 8,
+        "text": "E eis aqui estamos nós hoje no nosso cativeiro, em que nos puseste dispersos para sermos um objeto de afronta, e de maldição, e para sentirmos a pena do pecado, segundo todas as maldades de nossos pais, que se apartaram de ti, Senhor nosso Deus."
+      },
+      {
+        "number": 9,
+        "text": "Ouve, ó Israel, os mandamentos da vida: Aplica os teus ouvidos, para aprenderes a prudência."
+      },
+      {
+        "number": 10,
+        "text": "De onde vem, ó Israel, estares tu ao presente na terra de teus inimigos?"
+      },
+      {
+        "number": 11,
+        "text": "Tens envelhecido em terra estranha, contaminaste-te com os mortos: Estás confundido com os que descem ao inferno."
+      },
+      {
+        "number": 12,
+        "text": "Deixaste a fonte da sabedoria:"
+      },
+      {
+        "number": 13,
+        "text": "Porque se tu tivesses andado pelo caminho de Deus, tu seguramente perseverarias numa paz eterna."
+      },
+      {
+        "number": 14,
+        "text": "Aprende onde está a prudência, onde está a virtude, onde está a inteligência: Para saberes ao mesmo tempo onde está a estabilidade da vida e do sustento, onde está o lume dos olhos, e a paz."
+      },
+      {
+        "number": 15,
+        "text": "Quem achou o lugar dela? e quem entrou nos tesouros dela?"
+      },
+      {
+        "number": 16,
+        "text": "Onde estão os príncipes das gentes, e os que dominam sobre os animais, que estão sobre a terra?"
+      },
+      {
+        "number": 17,
+        "text": "Os que brincam com as aves do céu?"
+      },
+      {
+        "number": 18,
+        "text": "Os que entesouram prata, e ouro, em que confiam os homens, e não têm fim os seus esforços de adquirir? os que lavram a prata e andam afadigados, e não têm termo as invenções das obras deles?"
+      },
+      {
+        "number": 19,
+        "text": "Exterminados foram, e desceram aos infernos, e outros se levantaram em lugar deles."
+      },
+      {
+        "number": 20,
+        "text": "Estes mancebos viram a luz, e habitaram sobre a terra: Mas ignoraram o caminho da sabedoria,"
+      },
+      {
+        "number": 21,
+        "text": "nem entenderam as suas veredas, nem seus filhos a receberam: Ela se retirou para longe da face deles:"
+      },
+      {
+        "number": 22,
+        "text": "Não foi ouvida na terra de Canaã, nem foi vista em Teman."
+      },
+      {
+        "number": 23,
+        "text": "Também os filhos de Agar, que buscam uma prudência, que vem da terra, esses negociantes de Merra, e de Teman, e os fabulistas, e os esquadrinhadores da prudência e da inteligência: Mas eles não conheceram o caminho da sabedoria, nem fizeram menção das suas veredas."
+      },
+      {
+        "number": 24,
+        "text": "Ó Israel, quão grande é a casa de Deus, e espaçoso o lugar da sua possessão!"
+      },
+      {
+        "number": 25,
+        "text": "Ele é vasto, e não tem limites: É elevado e imenso."
+      },
+      {
+        "number": 26,
+        "text": "Ali estiveram aqueles gigantes famosos, que houve desde o princípio, de grande estatura, destros na guerra."
+      },
+      {
+        "number": 27,
+        "text": "Não escolheu o Senhor a estes, nem eles acharam o caminho da disciplina: Por isso pereceram."
+      },
+      {
+        "number": 28,
+        "text": "E porque não tiveram a sabedoria, pereceram pela sua imprudência."
+      },
+      {
+        "number": 29,
+        "text": "Quem subiu ao céu, e a recebeu a ela, e a tirou das nuvens?"
+      },
+      {
+        "number": 30,
+        "text": "Quem atravessou o mar, e a achou? e a trouxe antes que o ouro escolhido?"
+      },
+      {
+        "number": 31,
+        "text": "Não há ninguém que possa conhecer os seus caminhos, nem que busque com cuidado as suas veredas:"
+      },
+      {
+        "number": 32,
+        "text": "Mas aquele que sabe todas as coisas, a conhece, e a descobriu pela sua prudência: O que aparelhou a terra por uma eternidade, e a encheu de gados, e de quadrúpedes:"
+      },
+      {
+        "number": 33,
+        "text": "O que envia a luz, e ela vai: E a chamou, e lhe obedece tremendo."
+      },
+      {
+        "number": 34,
+        "text": "E as estrelas deram luz nas suas estâncias, e se alegraram:"
+      },
+      {
+        "number": 35,
+        "text": "Foram chamadas, e disseram: Aqui estamos: E deram luz com alegria àquele que as fez."
+      },
+      {
+        "number": 36,
+        "text": "Este é o nosso Deus, e não será reputado outro diante dele."
+      },
+      {
+        "number": 37,
+        "text": "Este achou todo o caminho de ciência, e a deu a Jacó seu servo, e a Israel seu amado."
+      },
+      {
+        "number": 38,
+        "text": "Depois disto foi ele visto na terra, e conversou com os homens."
+      }
+    ],
+    "4": [
+      {
+        "number": 1,
+        "text": "Este é o livro dos mandamentos de Deus e a lei que subsiste eternamente: Todos os que a guardam, chegarão à vida: E os que a deixaram, cairão na morte."
+      },
+      {
+        "number": 2,
+        "text": "Converte-te, ó Jacó, e abraça esta lei, anda pelo caminho ao seu clarão em direitura do lume dela."
+      },
+      {
+        "number": 3,
+        "text": "Não entregues a outro a tua glória, nem a uma gente estranha a tua dignidade."
+      },
+      {
+        "number": 4,
+        "text": "Ditosos somos, ó Israel: Porque as coisas, que agradam a Deus, nos são manifestas."
+      },
+      {
+        "number": 5,
+        "text": "Tem melhor ânimo, ó povo de Deus, memória de Israel:"
+      },
+      {
+        "number": 6,
+        "text": "Vendidos haveis sido às gentes não para perdição: Senão pelo motivo de que em ira provocastes a Deus a iracúndia, fostes entregues aos adversários."
+      },
+      {
+        "number": 7,
+        "text": "Porque tendes irritado aquele que vos fez, ao Deus eterno, sacrificado aos demônios e não a Deus."
+      },
+      {
+        "number": 8,
+        "text": "Porque vos esquecestes de Deus, que vos sustentou, e contristastes a Jerusalém vossa nutrice."
+      },
+      {
+        "number": 9,
+        "text": "Porque ela viu que vinha a ira de Deus sobre vós, e disse: Ouvi, confinantes de Sião, porque Deus me enviou uma grande aflição:"
+      },
+      {
+        "number": 10,
+        "text": "Porque vi o cativeiro de meu povo, de meus filhos, e filhas, que lhes lançou em cima o Eterno."
+      },
+      {
+        "number": 11,
+        "text": "Pois eu os sustentei com alegria: E os despedi com dor e mágoa."
+      },
+      {
+        "number": 12,
+        "text": "Ninguém se alegre sobre mim, estando viúva, e solitária: Por muitos tenho sido desamparada por causa dos pecados de meus filhos, porque se desviaram da lei de Deus."
+      },
+      {
+        "number": 13,
+        "text": "E não souberam os seus preceitos, nem andaram pelos caminhos dos mandamentos de Deus, nem entraram com justiça pelas veredas da sua verdade."
+      },
+      {
+        "number": 14,
+        "text": "Venham os confinantes de Sião e façam menção do cativeiro de meus filhos, e filhas, que lhes lançou em cima o Eterno."
+      },
+      {
+        "number": 15,
+        "text": "Porque fez vir sobre eles uma gente de longe, uma gente perversa, e de outra língua:"
+      },
+      {
+        "number": 16,
+        "text": "Os quais não respeitaram ao ancião, nem tiveram piedade dos pequeninos, e arrancaram os amados à viúva, e tirando-lhe os filhos a deixaram só."
+      },
+      {
+        "number": 17,
+        "text": "Eu pois em que vos posso ajudar?"
+      },
+      {
+        "number": 18,
+        "text": "Porque aquele que fez vir sobre vós os males, esse mesmo vos livrará das mãos de vossos inimigos."
+      },
+      {
+        "number": 19,
+        "text": "Andai, filhos, andai: Porque eu fui deixada só."
+      },
+      {
+        "number": 20,
+        "text": "Despi-me do manto da paz, e vesti-me de saco de rogativa, e clamarei ao Altíssimo nos meus dias."
+      },
+      {
+        "number": 21,
+        "text": "Tende melhor ânimo, filhos, clamai ao Senhor, e livrar-vos-á da mão dos príncipes inimigos."
+      },
+      {
+        "number": 22,
+        "text": "Porque eu esperei no Eterno a vossa salvação: E veio-me um gozo do santo pela misericórdia, que vos virá do Eterno nosso Salvador."
+      },
+      {
+        "number": 23,
+        "text": "Porque com choro, e pranto vos vi partir: Mas o Senhor vos fará voltar a mim com gozo, e alegria para sempre."
+      },
+      {
+        "number": 24,
+        "text": "Porque assim como as vizinhas de Sião viram vir de Deus o vosso cativeiro, assim verão também prontamente baixar da parte de Deus a vossa salvação, que vos sobrevirá com grande honra, e eterno esplendor."
+      },
+      {
+        "number": 25,
+        "text": "Filhos, suportai com paciência a ira, que veio sobre vós: Porque o teu inimigo te perseguiu, mas em breve verás a sua perdição: E subirás sobre as suas cervizes."
+      },
+      {
+        "number": 26,
+        "text": "Os meus mimosos andaram por ásperos caminhos: Porque foram levados como um rebanho roubado por inimigos."
+      },
+      {
+        "number": 27,
+        "text": "Tende melhor ânimo, ó filhos, e clamai ao Senhor: Porque memória terá de vós aquele que vos conduziu."
+      },
+      {
+        "number": 28,
+        "text": "Porque assim como a vossa mente se dirigiu a que vos desviásseis de Deus: Com um ardor dez vezes maior o buscareis, quando de novo vos converterdes."
+      },
+      {
+        "number": 29,
+        "text": "Porque aquele que vos enviou os males, esse mesmo vos trará de novo uma alegria perdurável junta com a vossa salvação."
+      },
+      {
+        "number": 30,
+        "text": "Tem melhor ânimo, ó Jerusalém, porque a ti te exorta o que te deu o nome."
+      },
+      {
+        "number": 31,
+        "text": "Os malvados que te vexavam perecerão: E os que se congratularam na tua ruína, serão punidos."
+      },
+      {
+        "number": 32,
+        "text": "As cidades em que serviram teus filhos, serão castigadas: E a que deteve teus filhos."
+      },
+      {
+        "number": 33,
+        "text": "Porque assim como ela se regozijou na tua ruína, e se alegrou na tua queda, assim se contristará na sua desolação."
+      },
+      {
+        "number": 34,
+        "text": "E será cortada a algazarra da sua multidão, e a sua jactância se converterá em pranto."
+      },
+      {
+        "number": 35,
+        "text": "Porque o fogo lhes sobrevirá da parte do Eterno por largos dias, e pelos demônios será habitada por muito tempo."
+      },
+      {
+        "number": 36,
+        "text": "Olha, ó Jerusalém, para o Oriente, e vê o regozijo que te vem de Deus."
+      },
+      {
+        "number": 37,
+        "text": "Pois eis aí vêm os teus filhos, os que enviaste dispersos, vêm congregados do Oriente até ao Ocidente, regozijando-se na palavra do santo para honra de Deus."
+      }
+    ],
+    "5": [
+      {
+        "number": 1,
+        "text": "Larga, ó Jerusalém, os vestidos do teu luto, e da tua vexação: E enfeita-te de gala, e da majestade daquela glória sempiterna, que te vem de Deus."
+      },
+      {
+        "number": 2,
+        "text": "Revestir-te-á Deus do forrado manto da justiça, e porá sobre a tua cabeça uma mitra de eterna honra."
+      },
+      {
+        "number": 3,
+        "text": "Porque Deus te mostrará em ti o seu resplendor a todo aquele que está debaixo do céu."
+      },
+      {
+        "number": 4,
+        "text": "Porque o nome que por Deus te será posto para sempre, virá a ser: Paz da justiça, e honra da piedade."
+      },
+      {
+        "number": 5,
+        "text": "Levanta-te, ó Jerusalém, e põe-te no alto: E olha para o Oriente, e vê teus filhos congregados, desde o Sol Oriente até o Ocidente, regozijando-se na palavra do santo com a lembrança de Deus."
+      },
+      {
+        "number": 6,
+        "text": "Porque saíram de ti a pé levados pelos inimigos: Mas o Senhor os trará a ti conduzidos com honra como filhos do reino."
+      },
+      {
+        "number": 7,
+        "text": "Porque Deus tem determinado aplanar todos os montes altos, e os rochedos imóveis, e encher os vales para igualarem com a terra: A fim de que Israel ande com diligência para honra de Deus."
+      },
+      {
+        "number": 8,
+        "text": "Assim os bosques, como todas as árvores de suave fragrância fizeram uma sombra agradável a Israel por ordem de Deus."
+      },
+      {
+        "number": 9,
+        "text": "Porque trará Deus a Israel com júbilo na luz da sua majestade, com a misericórdia, e justiça que dele vem."
+      }
+    ],
+    "6": [
+      {
+        "number": 1,
+        "text": "Por causa dos pecados, que cometestes diante de Deus, vós sereis levados cativos a Babilônia por Nabucodonosor, rei dos babilônios."
+      },
+      {
+        "number": 2,
+        "text": "Nestes termos, depois de haverdes entrado em Babilônia, estareis ali muitos anos, e largos tempos, até sete gerações: E depois disto vos tirarei dali em paz."
+      },
+      {
+        "number": 3,
+        "text": "Mas agora vereis em Babilônia, que são levados aos ombros deuses de ouro, e de prata, e de pedra, e de madeira, metendo medo às gentes."
+      },
+      {
+        "number": 4,
+        "text": "Vede pois não suceda que também vos torneis semelhantes no procedimento aos estrangeiros, e que temais estes deuses e vos deixeis possuir do seu temor."
+      },
+      {
+        "number": 5,
+        "text": "Quando virdes pois por detrás, e diante deles a turba, que os adora, dizei em vossos corações: Tu, Senhor, é que deves ser adorado."
+      },
+      {
+        "number": 6,
+        "text": "Porque o meu anjo está convosco: E eu mesmo terei cuidado das vossas almas."
+      },
+      {
+        "number": 7,
+        "text": "Porque a língua deles polida pelo escultor, e eles dourados, e prateados são uns falsos representativos, que não podem falar."
+      },
+      {
+        "number": 8,
+        "text": "E assim como se fazem adornos a uma donzela apaixonada por enfeites: Assim depois de fabricados eles se revestem com o ouro, que recebem."
+      },
+      {
+        "number": 9,
+        "text": "Os deuses deles têm por certo coroas de ouro sobre as suas cabeças: Mas os sacerdotes os despojam do ouro, e da prata, e o gastam em seus próprios usos."
+      },
+      {
+        "number": 10,
+        "text": "E ainda dão deste ouro às prostitutas e enfeitam as meretrizes: E depois de haverem tomado outra vez das meretrizes, adornam com ele os seus deuses."
+      },
+      {
+        "number": 11,
+        "text": "Mas estes não se livram da ferrugem, nem da traça."
+      },
+      {
+        "number": 12,
+        "text": "E depois de os trajarem de um vestido de púrpura, lhes limpam os rostos, por causa do pó que se levanta no lugar onde estão, que entre eles é muito."
+      },
+      {
+        "number": 13,
+        "text": "Tem também um cetro na mão como homem, à maneira de um juiz de província, mas ele não mata a quem o ofende."
+      },
+      {
+        "number": 14,
+        "text": "Tem também na mão espada, e cutelo, mas não se pode livrar a si mesmo da guerra, nem dos ladrões. Por onde seja-vos este um manifesto argumento de que não são deuses."
+      },
+      {
+        "number": 15,
+        "text": "Portanto não os temais. Porque assim como uma vasilha, se se quebra, fica inútil ao homem, tais são também os deuses deles:"
+      },
+      {
+        "number": 16,
+        "text": "Postos eles numa casa, os seus olhos se enchem de pó feito levantar pelos pés dos que entram."
+      },
+      {
+        "number": 17,
+        "text": "E assim como a algum que ofendeu ao rei se lhe fecham as portas: Ou como a um morto que foi levado ao sepulcro: Do mesmo modo seguram os sacerdotes as portas com fechaduras, e ferrolhos, para que não sejam despojados pelos ladrões."
+      },
+      {
+        "number": 18,
+        "text": "Acendem-lhes lâmpadas, e na verdade muitas, das quais não podem ver nenhuma: Porque são como as vigas nas casas."
+      },
+      {
+        "number": 19,
+        "text": "E dizem que as serpentes que saem na terra lhes lambem os corações, quando os róem a eles, e aos seus vestidos, e não no sentem."
+      },
+      {
+        "number": 20,
+        "text": "Negras se tornam as suas caras com o fumo, que se faz na casa."
+      },
+      {
+        "number": 21,
+        "text": "Sobre o seu corpo, e sobre a sua cabeça voam os mochos, e as andorinhas, e outras aves ainda do mesmo modo, até as gatas."
+      },
+      {
+        "number": 22,
+        "text": "Daqui sabei que não são deuses: E assim não os temais."
+      },
+      {
+        "number": 23,
+        "text": "Também o ouro que eles têm, é para o adorno. Se alguém lhes não limpar a ferrugem, não reluzirão: Pois nem ainda quando os fundiam, o sentiam."
+      },
+      {
+        "number": 24,
+        "text": "A todo o preço são comprados, e não há espírito algum neles."
+      },
+      {
+        "number": 25,
+        "text": "Sem pés são levados sobre os ombros, mostrando aos homens a sua vileza. Sejam também confundidos os que os adoram."
+      },
+      {
+        "number": 26,
+        "text": "Por cuja causa se eles caírem em terra, não se levantam por si mesmos: E se algum os puser direitos, não se terão por si mesmos, mas pôr-lhes-ão diante, como mortos, os donativos que lhes oferecerem."
+      },
+      {
+        "number": 27,
+        "text": "Os seus sacerdotes vendem as oferendas deles, e fazem delas um mau uso: E assim mesmo as mulheres deles encetando-as, não dão disso coisa alguma nem ao enfermo, nem ao mendigo,"
+      },
+      {
+        "number": 28,
+        "text": "elas prenhes, e no seu estado de impureza tocam os sacrifícios deles. Assim que sabendo vós por estes princípios que não são deuses, não os temais."
+      },
+      {
+        "number": 29,
+        "text": "Pois por que lhes chamam deuses? Porque as mulheres fazem oferendas a deuses de prata, e de ouro, e de madeira:"
+      },
+      {
+        "number": 30,
+        "text": "E nas suas casas estão assentados os sacerdotes, tendo as túnicas rasgadas, e as cabeças, e a barba rapada e as suas mesmas cabeças descobertas."
+      },
+      {
+        "number": 31,
+        "text": "E rugem, fazendo alaridos diante dos seus deuses como na ceia de um morto."
+      },
+      {
+        "number": 32,
+        "text": "Os sacerdotes lhes tiram os seus vestidos, e com eles vestem as suas mulheres, e a seus filhos."
+      },
+      {
+        "number": 33,
+        "text": "Nem, se eles experimentam algum mau tratamento da parte de qualquer, ou algum obséquio, lhe poderão dar o pago: Nem podem pôr um rei, nem tirá-lo."
+      },
+      {
+        "number": 34,
+        "text": "Nem tão pouco podem dar riquezas, nem retribuir o mal. Se algum lhes fizer um voto, e o não cumprir: Nem isto eles requerem."
+      },
+      {
+        "number": 35,
+        "text": "Não livram a um homem da morte, nem defendem ao fraco do mais poderoso."
+      },
+      {
+        "number": 36,
+        "text": "Não restituem a vista a um homem cego, não livrarão ao homem da sua necessidade."
+      },
+      {
+        "number": 37,
+        "text": "Não se compadecerão da viúva, nem farão bem aos órfãos."
+      },
+      {
+        "number": 38,
+        "text": "Os deuses deles são semelhantes às pedras do monte, sendo feitos de madeira, e de pedra, e de ouro, e de prata: Mas os que os adoram serão confundidos."
+      },
+      {
+        "number": 39,
+        "text": "Como se pode pois ajuizar, ou dizer, que eles são deuses?"
+      },
+      {
+        "number": 40,
+        "text": "Porque ainda os mesmos caldeus os desonram: Os quais depois de terem ouvido que um mudo não pode falar, apresentam-no a Bel, pedindo-lhe que lhe dê fala:"
+      },
+      {
+        "number": 41,
+        "text": "Como se pudessem sentir os que não têm movimento, ainda eles mesmos, quando se desenganarem, os desampararão: Visto não terem os mesmos deuses deles sentimento algum."
+      },
+      {
+        "number": 42,
+        "text": "Também se veem umas mulheres cingidas de cordas, que estão assentadas nos caminhos, queimando caroços de azeitona."
+      },
+      {
+        "number": 43,
+        "text": "E quando alguma delas, atraída por algum passageiro, dormir com ele, lança em rosto à sua vizinha que ela não fora julgada digna de honra como ela, nem a sua corda se quebrara."
+      },
+      {
+        "number": 44,
+        "text": "E todas as coisas que se fazem para eles, são falsas. Como se pode logo ajuizar, ou dizer que eles são deuses?"
+      },
+      {
+        "number": 45,
+        "text": "Por estatuários pois, e ourives do ouro foram eles feitos. Nenhuma outra coisa serão, senão aquilo que querem que sejam os sacerdotes."
+      },
+      {
+        "number": 46,
+        "text": "Também os mesmos artífices que as fazem, não são de muita duração. Pois como podem ser deuses aquelas coisas, que por eles mesmos foram fabricadas?"
+      },
+      {
+        "number": 47,
+        "text": "E não deixaram outra coisa que engano, e opróbrio aos que hão de vir depois."
+      },
+      {
+        "number": 48,
+        "text": "Porque depois de lhes sobrevir alguma guerra, e quaisquer males: Consultam os sacerdotes entre si, onde se hão de esconder com eles."
+      },
+      {
+        "number": 49,
+        "text": "Como deve logo crer-se que são deuses os que nem se podem livrar da guerra, nem defender-se das calamidades?"
+      },
+      {
+        "number": 50,
+        "text": "Porque como eles sejam de madeiros dourados, e prateados, vir-se-á a saber algum dia por todas as nações e reis, que são falsos: O que faz ver claramente que não são deuses, senão obras de mãos de homens, e não há neles operação alguma de Deus."
+      },
+      {
+        "number": 51,
+        "text": "De onde se pode saber logo que não são deuses, senão obras de mãos de homens, e que não há virtude alguma de Deus neles?"
+      },
+      {
+        "number": 52,
+        "text": "Não põem rei a província alguma, nem darão chuva aos homens."
+      },
+      {
+        "number": 53,
+        "text": "Assim mesmo não decidirão pleito, nem livrarão as províncias da injúria: Porque nada podem, como as gralhas que voam entre o céu e a terra."
+      },
+      {
+        "number": 54,
+        "text": "Pois se se atear fogo na casa dos deuses de madeira, de prata, e de ouro, os seus sacerdotes por certo fugirão, e se livrarão: Mas eles, como as vigas no meio das chamas, se queimarão."
+      },
+      {
+        "number": 55,
+        "text": "Mas nem a um rei, nem numa guerra farão resistência. Como se pode logo ajuizar, ou admitir que são deuses?"
+      },
+      {
+        "number": 56,
+        "text": "Não se poderão defender dos ladrões, nem dos salteadores uns deuses de madeira, e de pedra, e dourados, e prateados, quando os tais que podem mais do que eles,"
+      },
+      {
+        "number": 57,
+        "text": "os despojarão do ouro, e da prata, e dos vestidos de que estão cobertos, e se irão com ele, e não se poderão valer a si mesmos."
+      },
+      {
+        "number": 58,
+        "text": "De tal sorte que melhor é ser um rei, que ostenta as suas forças: Ou uma vasilha útil em uma casa, com a qual se contente o que a possui: Ou uma porta em qualquer casa, que guarda o que há dentro dela, que ser um destes falsos deuses."
+      },
+      {
+        "number": 59,
+        "text": "O sol por certo, e a lua, e as estrelas, sendo resplandecentes, e destinadas para vários usos, obedecem."
+      },
+      {
+        "number": 60,
+        "text": "Da mesma sorte o relâmpago também quando fuzilar, se deixa ver: E da mesma maneira até o vento que assopra por toda a região."
+      },
+      {
+        "number": 61,
+        "text": "E as nuvens, quando por Deus lhes for mandado que corram todo o mundo, cumprem o que lhes é mandado."
+      },
+      {
+        "number": 62,
+        "text": "O fogo também que é enviado de cima, para que consuma os montes, e os bosques, faz o que se lhe tem ordenado. Mas estes não se assemelham a nenhuma coisa daquelas, nem em parecer, nem em poder."
+      },
+      {
+        "number": 63,
+        "text": "Por onde não se deve ajuizar, nem dizer, que eles são deuses, quando não podem nem fazer justiça, nem valer em coisa alguma aos homens."
+      },
+      {
+        "number": 64,
+        "text": "Assim que sabendo vós que não são deuses, em consequência disto não os temais."
+      },
+      {
+        "number": 65,
+        "text": "Porque eles não amaldiçoarão, nem abençoarão os reis."
+      },
+      {
+        "number": 66,
+        "text": "Nem tão pouco mostram no céu às gentes os sinais dos tempos, nem luzirão como o sol, nem alumiarão como a lua."
+      },
+      {
+        "number": 67,
+        "text": "Melhores do que eles são os animais, que podem refugiar-se debaixo de coberta, e servir a si de proveito."
+      },
+      {
+        "number": 68,
+        "text": "Assim que é para nós manifesto, que de nenhuma maneira são deuses: Por cujo motivo não os temais."
+      },
+      {
+        "number": 69,
+        "text": "Porque assim como o espantalho em um meloal o não guarda: Por este modo são os deuses deles de madeira, e de prata, e dourados."
+      },
+      {
+        "number": 70,
+        "text": "Do mesmo modo são também como o espinheiro branco em um jardim, sobre o qual vêm pousar todas as aves. Da mesma sorte se assemelham até a um morto lançado em trevas os deuses deles de madeira, e dourados, e prateados:"
+      },
+      {
+        "number": 71,
+        "text": "Também pela púrpura e escarlata, que a traça rói em cima deles, sabereis finalmente que não são deuses. Eles mesmos nesta conformidade vêm por último a ser comidos, e serão o opróbrio em toda uma região."
+      },
+      {
+        "number": 72,
+        "text": "Melhor é o homem justo, que não tem ídolos: Porque estará longe de opróbrios."
+      }
+    ]
+  }
+}

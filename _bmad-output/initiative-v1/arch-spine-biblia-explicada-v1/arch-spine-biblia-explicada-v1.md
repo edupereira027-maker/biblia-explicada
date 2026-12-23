@@ -254,7 +254,7 @@ erDiagram
 | **Bible Content (`Translation`, `Passage`, `BibleProvider`, USFM)** | `Defined` | `E01` (`epic-leitor-biblia-pwa`) | `E03`, `E04` | [contract.yaml](../tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml) → `src/domain/bible/` |
 | **Shared Platform (`AppError`, `StoragePort`, data local)** | `Defined` | `E01` (`epic-leitor-biblia-pwa`) | `E02`, `E03`, `E04` | [contract.yaml](../tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml) → `src/domain/shared/` |
 | **Reading Preferences & Tokens (`ReadingPreferences`, `:root` CSS vars)** | `Planned` | `E02` (`epic-preferencias-leitura`) | `E01`, `E03` | `tickets/epic-preferencias-leitura/` → `src/domain/preferences/` |
-| **Daily Liturgy & PD Fallback (`LiturgicalDay`, `LiturgyProvider`, `pd-bible/pt/`)** | `Planned` | `E03` (`epic-liturgia-diaria`) | `E04` | `tickets/epic-liturgia-diaria/` → `src/domain/liturgy/` |
+| **Daily Liturgy & PD Fallback (`LiturgicalDay`, `LiturgyProvider`, `pd-bible/pt/`)** | `Defined` | `E03` (`epic-liturgia-diaria`) | `E04` | [contract.yaml](../tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml) → `src/domain/liturgy/` |
 | **AI Explanation & Session (`Explanation`, `UserAiSession`, `AiProvider`)** | `Planned` | `E04` (`epic-explicar-com-ia`) | `E01`, `E03` | `tickets/epic-explicar-com-ia/` → `src/domain/ai/` |
 
 ## Capability map

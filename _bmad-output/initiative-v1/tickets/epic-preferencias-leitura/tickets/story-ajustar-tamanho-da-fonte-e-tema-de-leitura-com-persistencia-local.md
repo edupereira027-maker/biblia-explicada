@@ -31,7 +31,7 @@ refined: true
 hitl: false
 risk: low
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/13"
-tracker_status: backlog
+tracker_status: done
 ---
 
 # Ajustar tamanho da fonte e tema de leitura com persistência local
