@@ -312,3 +312,45 @@ export function resolveValidReference(
     adjusted: false,
   };
 }
+
+export interface AdjacentChapterTarget {
+  readonly bookId: UsfmBookId;
+  readonly chapter: number;
+}
+
+export function getAdjacentChapter(
+  books: readonly BibleBook[],
+  currentBookId: UsfmBookId,
+  currentChapter: number,
+  direction: 'prev' | 'next',
+): AdjacentChapterTarget | null {
+  if (books.length === 0) {
+    return null;
+  }
+
+  const bookIndex = books.findIndex((book) => book.id === currentBookId);
+  if (bookIndex === -1) {
+    return null;
+  }
+
+  const currentBook = books[bookIndex];
+
+  if (direction === 'next') {
+    if (currentChapter < currentBook.chapters) {
+      return { bookId: currentBook.id, chapter: currentChapter + 1 };
+    }
+    if (bookIndex < books.length - 1) {
+      return { bookId: books[bookIndex + 1].id, chapter: 1 };
+    }
+    return null;
+  }
+
+  if (currentChapter > 1) {
+    return { bookId: currentBook.id, chapter: currentChapter - 1 };
+  }
+  if (bookIndex > 0) {
+    const previousBook = books[bookIndex - 1];
+    return { bookId: previousBook.id, chapter: previousBook.chapters };
+  }
+  return null;
+}

@@ -791,4 +791,109 @@ describe('Bible navigation, translations & edge cases', () => {
     expect(alert).toHaveTextContent(/Não foi possível carregar os livros/i);
     expect(loadChapter).toHaveBeenCalledTimes(1);
   });
+
+  it('exibe setas de avançar e voltar no cabeçalho e rodapé, transita entre livros preservando a tradução e rola para o topo (REQ-01 a REQ-07)', async () => {
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const loadChapter = vi.fn().mockImplementation(async (target: ReadingTarget) => {
+      return makePassage(target.translationId, target.bookId, target.chapter);
+    });
+
+    const readerService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:blivre',
+        bookId: 'GEN',
+        chapter: 50,
+      }),
+      loadChapter,
+    };
+
+    try {
+      render(<App readerService={readerService} catalogService={makeCatalogService()} />);
+      expect(await screen.findByRole('heading', { name: 'Gênesis 50' })).toBeInTheDocument();
+
+      // REQ-01: setas presentes no cabeçalho e no rodapé
+      const headerNav = screen.getByRole('navigation', {
+        name: /Navegação entre capítulos no cabeçalho/i,
+      });
+      const footerNav = screen.getByRole('navigation', {
+        name: /Navegação entre capítulos no rodapé/i,
+      });
+      expect(within(headerNav).getByRole('button', { name: 'Capítulo anterior' })).toBeEnabled();
+      expect(within(headerNav).getByRole('button', { name: 'Próximo capítulo' })).toBeEnabled();
+      expect(within(footerNav).getByRole('button', { name: 'Capítulo anterior' })).toBeEnabled();
+      expect(within(footerNav).getByRole('button', { name: 'Próximo capítulo' })).toBeEnabled();
+
+      // REQ-03 & REQ-07: avançar pelo rodapé em Gênesis 50 abre Êxodo 1 na mesma tradução e rola para o topo
+      fireEvent.click(within(footerNav).getByRole('button', { name: 'Próximo capítulo' }));
+      expect(await screen.findByRole('heading', { name: 'Êxodo 1' })).toBeInTheDocument();
+      expect(loadChapter).toHaveBeenLastCalledWith(
+        { translationId: 'bible-api:blivre', bookId: 'EXO', chapter: 1 },
+        expect.any(AbortSignal),
+      );
+      expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+
+      // REQ-05: voltar pelo cabeçalho em Êxodo 1 retorna a Gênesis 50 na mesma tradução
+      scrollToSpy.mockClear();
+      const updatedHeaderNav = screen.getByRole('navigation', {
+        name: /Navegação entre capítulos no cabeçalho/i,
+      });
+      fireEvent.click(within(updatedHeaderNav).getByRole('button', { name: 'Capítulo anterior' }));
+      expect(await screen.findByRole('heading', { name: 'Gênesis 50' })).toBeInTheDocument();
+      expect(loadChapter).toHaveBeenLastCalledWith(
+        { translationId: 'bible-api:blivre', bookId: 'GEN', chapter: 50 },
+        expect.any(AbortSignal),
+      );
+      expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+    } finally {
+      scrollToSpy.mockRestore();
+    }
+  });
+
+  it('desabilita a seta correspondente nos extremos do cânon: Gênesis 1 e Apocalipse 22 (REQ-06)', async () => {
+    const loadChapter = vi.fn().mockImplementation(async (target: ReadingTarget) => {
+      return makePassage(target.translationId, target.bookId, target.chapter);
+    });
+
+    const firstChapterService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:blivre',
+        bookId: 'GEN',
+        chapter: 1,
+      }),
+      loadChapter,
+    };
+
+    const { unmount } = render(
+      <App readerService={firstChapterService} catalogService={makeCatalogService()} />,
+    );
+    expect(await screen.findByRole('heading', { name: 'Gênesis 1' })).toBeInTheDocument();
+
+    for (const prevBtn of screen.getAllByRole('button', { name: 'Capítulo anterior' })) {
+      expect(prevBtn).toBeDisabled();
+    }
+    for (const nextBtn of screen.getAllByRole('button', { name: 'Próximo capítulo' })) {
+      expect(nextBtn).toBeEnabled();
+    }
+
+    unmount();
+
+    const lastChapterService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:blivre',
+        bookId: 'REV',
+        chapter: 22,
+      }),
+      loadChapter,
+    };
+
+    render(<App readerService={lastChapterService} catalogService={makeCatalogService()} />);
+    expect(await screen.findByRole('heading', { name: 'Apocalipse 22' })).toBeInTheDocument();
+
+    for (const prevBtn of screen.getAllByRole('button', { name: 'Capítulo anterior' })) {
+      expect(prevBtn).toBeEnabled();
+    }
+    for (const nextBtn of screen.getAllByRole('button', { name: 'Próximo capítulo' })) {
+      expect(nextBtn).toBeDisabled();
+    }
+  });
 });

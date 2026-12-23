@@ -15,6 +15,10 @@ export interface ChapterViewProps {
   readonly selectedVerses?: readonly number[];
   readonly onToggleVerse?: (verseNumber: number) => void;
   readonly onExplainChapter?: (mode?: ExplanationMode) => void;
+  readonly canGoPrev?: boolean;
+  readonly canGoNext?: boolean;
+  readonly onPrevChapter?: () => void;
+  readonly onNextChapter?: () => void;
 }
 
 export function ChapterView({
@@ -25,9 +29,14 @@ export function ChapterView({
   selectedVerses = [],
   onToggleVerse,
   onExplainChapter,
+  canGoPrev = false,
+  canGoNext = false,
+  onPrevChapter,
+  onNextChapter,
 }: ChapterViewProps) {
   const selectedSet = new Set(selectedVerses);
   const selectable = Boolean(onToggleVerse);
+  const showChapterNav = Boolean(onPrevChapter || onNextChapter);
   const showAttribution = Boolean(translation?.requiresAttribution);
   const safeLicenseUrl = showAttribution ? sanitizeLicenseUrl(translation?.licenseUrl) : undefined;
   const attributionCredit = showAttribution
@@ -61,6 +70,38 @@ export function ChapterView({
         <h1 className="text-[24px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--reading-fg)]">
           {passage.referenceLabel}
         </h1>
+        {showChapterNav ? (
+          <nav
+            aria-label="Navegação entre capítulos no cabeçalho"
+            className="flex items-center gap-1.5"
+            style={{ fontFamily: 'var(--font-ui)' }}
+          >
+            <button
+              type="button"
+              disabled={!canGoPrev}
+              onClick={onPrevChapter}
+              aria-label="Capítulo anterior"
+              title="Capítulo anterior"
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] text-[16px] font-bold text-[var(--reading-fg)] ${
+                canGoPrev ? 'cursor-pointer' : 'cursor-not-allowed opacity-40'
+              }`}
+            >
+              <span aria-hidden="true">←</span>
+            </button>
+            <button
+              type="button"
+              disabled={!canGoNext}
+              onClick={onNextChapter}
+              aria-label="Próximo capítulo"
+              title="Próximo capítulo"
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] text-[16px] font-bold text-[var(--reading-fg)] ${
+                canGoNext ? 'cursor-pointer' : 'cursor-not-allowed opacity-40'
+              }`}
+            >
+              <span aria-hidden="true">→</span>
+            </button>
+          </nav>
+        ) : null}
       </div>
       <p className={`${showAttribution || onExplainChapter ? 'mb-1.5' : 'mb-4'} text-[12px] font-semibold text-[var(--ink-secondary)]`}>
         {passage.translationName} · {passage.language.toUpperCase()}
@@ -168,6 +209,39 @@ export function ChapterView({
           );
         })}
       </div>
+
+      {showChapterNav ? (
+        <nav
+          aria-label="Navegação entre capítulos no rodapé"
+          className="mt-6 flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4"
+          style={{ fontFamily: 'var(--font-ui)' }}
+        >
+          <button
+            type="button"
+            disabled={!canGoPrev}
+            onClick={onPrevChapter}
+            aria-label="Capítulo anterior"
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 text-[14px] font-semibold text-[var(--reading-fg)] ${
+              canGoPrev ? 'cursor-pointer' : 'cursor-not-allowed opacity-40'
+            }`}
+          >
+            <span aria-hidden="true">←</span>
+            <span>Anterior</span>
+          </button>
+          <button
+            type="button"
+            disabled={!canGoNext}
+            onClick={onNextChapter}
+            aria-label="Próximo capítulo"
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 text-[14px] font-semibold text-[var(--reading-fg)] ${
+              canGoNext ? 'cursor-pointer' : 'cursor-not-allowed opacity-40'
+            }`}
+          >
+            <span>Próximo</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </nav>
+      ) : null}
 
       {onExplainChapter ? (
         <div

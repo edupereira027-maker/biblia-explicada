@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ExplanationMode } from '../../domain/ai';
 import { getBookById, getBooksForScope } from '../../domain/bible/books';
-import { parseTranslationId, resolveValidReference, slicePassage } from '../../domain/bible/helpers';
+import {
+  getAdjacentChapter,
+  parseTranslationId,
+  resolveValidReference,
+  slicePassage,
+} from '../../domain/bible/helpers';
+import type { AdjacentChapterTarget } from '../../domain/bible/helpers';
 import type { BibleBook, Passage, Translation } from '../../domain/bible/types';
 import { isAppError } from '../../domain/shared/app-error';
 import type { ShellOverlay } from '../../shared/ui/AppShell';
@@ -119,6 +125,7 @@ export function BibleReaderPage({
   const translationsRef = useRef<readonly Translation[]>(translations);
   const resolvedBooksTranslationIdRef = useRef<string | null>(null);
   const contextKeyRef = useRef(`${target.translationId}|${target.bookId}|${target.chapter}`);
+  const shouldScrollTopRef = useRef(false);
 
   useEffect(() => {
     const nextKey = `${target.translationId}|${target.bookId}|${target.chapter}`;
@@ -231,6 +238,7 @@ export function BibleReaderPage({
         const message = isAppError(error)
           ? error.message
           : 'Não foi possível carregar este capítulo. Verifique sua conexão e tente novamente.';
+        shouldScrollTopRef.current = false;
         setState({ status: 'error', message });
       });
 
@@ -280,10 +288,57 @@ export function BibleReaderPage({
   }, [jumpedVerse, state, target.bookId, target.chapter, target.translationId]);
 
   useEffect(() => {
+    if (
+      state.status !== 'ready' ||
+      !shouldScrollTopRef.current ||
+      state.passage.translationId !== target.translationId ||
+      state.passage.bookId !== target.bookId ||
+      state.passage.chapter !== target.chapter
+    ) {
+      return;
+    }
+
+    shouldScrollTopRef.current = false;
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [state, target.bookId, target.chapter, target.translationId]);
+
+  useEffect(() => {
     return () => {
       selectionAbortRef.current?.abort();
     };
   }, []);
+
+  const prevChapterTarget = getAdjacentChapter(books, target.bookId, target.chapter, 'prev');
+  const nextChapterTarget = getAdjacentChapter(books, target.bookId, target.chapter, 'next');
+
+  const handleNavigateAdjacent = useCallback(
+    (next: AdjacentChapterTarget | null) => {
+      if (!next) {
+        return;
+      }
+      selectionAbortRef.current?.abort();
+      onCloseOverlay?.();
+      setNotice(null);
+      setJumpedVerse(null);
+      shouldScrollTopRef.current = true;
+      setTarget((current) => ({
+        ...current,
+        bookId: next.bookId,
+        chapter: next.chapter,
+      }));
+    },
+    [onCloseOverlay],
+  );
+
+  const handlePrevChapter = useCallback(() => {
+    handleNavigateAdjacent(prevChapterTarget);
+  }, [handleNavigateAdjacent, prevChapterTarget]);
+
+  const handleNextChapter = useCallback(() => {
+    handleNavigateAdjacent(nextChapterTarget);
+  }, [handleNavigateAdjacent, nextChapterTarget]);
 
   const handleRetry = useCallback(() => {
     setReloadCount((current) => current + 1);
@@ -293,6 +348,7 @@ export function BibleReaderPage({
     (selection: ReferenceSelection) => {
       selectionAbortRef.current?.abort();
       onCloseOverlay?.();
+      shouldScrollTopRef.current = false;
       setNotice(null);
       setJumpedVerse(selection.verse);
 
@@ -317,6 +373,7 @@ export function BibleReaderPage({
       selectionAbortRef.current = controller;
 
       onCloseOverlay?.();
+      shouldScrollTopRef.current = false;
       setJumpedVerse(null);
 
       const applyWithBooks = (nextBooks: readonly BibleBook[]) => {
@@ -468,6 +525,10 @@ export function BibleReaderPage({
           selectedVerses={onExplainPassage ? selectedVerses : []}
           onToggleVerse={onExplainPassage ? handleToggleVerse : undefined}
           onExplainChapter={onExplainPassage ? handleExplainChapter : undefined}
+          canGoPrev={prevChapterTarget !== null}
+          canGoNext={nextChapterTarget !== null}
+          onPrevChapter={handlePrevChapter}
+          onNextChapter={handleNextChapter}
         />
       ) : null}
 

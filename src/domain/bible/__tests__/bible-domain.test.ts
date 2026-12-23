@@ -4,6 +4,7 @@ import {
   CANONICAL_BIBLE_BOOKS,
   deriveTranslationScope,
   evaluateTranslationLicense,
+  getAdjacentChapter,
   getBookById,
   getBooksForScope,
   isUsfmBookId,
@@ -249,5 +250,42 @@ describe('domain/bible', () => {
     expect(sanitizeLicenseUrl('/relative/path')).toBeUndefined();
     expect(sanitizeLicenseUrl('')).toBeUndefined();
     expect(sanitizeLicenseUrl(undefined)).toBeUndefined();
+  });
+
+  it('navega entre capítulos e livros respeitando os limites do cânon da tradução', () => {
+    const fullBooks = getBooksForScope('full');
+
+    // Avanço dentro do livro (REQ-02)
+    expect(getAdjacentChapter(fullBooks, 'GEN', 1, 'next')).toEqual({
+      bookId: 'GEN',
+      chapter: 2,
+    });
+    // Transição para o próximo livro (REQ-03)
+    expect(getAdjacentChapter(fullBooks, 'GEN', 50, 'next')).toEqual({
+      bookId: 'EXO',
+      chapter: 1,
+    });
+    // Retorno dentro do livro (REQ-04)
+    expect(getAdjacentChapter(fullBooks, 'GEN', 2, 'prev')).toEqual({
+      bookId: 'GEN',
+      chapter: 1,
+    });
+    // Retorno para o livro anterior (REQ-05)
+    expect(getAdjacentChapter(fullBooks, 'EXO', 1, 'prev')).toEqual({
+      bookId: 'GEN',
+      chapter: 50,
+    });
+    // Limites do cânon (REQ-06)
+    expect(getAdjacentChapter(fullBooks, 'GEN', 1, 'prev')).toBeNull();
+    expect(getAdjacentChapter(fullBooks, 'REV', 22, 'next')).toBeNull();
+
+    // Tradução apenas NT respeita seus próprios extremos
+    const ntBooks = getBooksForScope('nt-only');
+    expect(getAdjacentChapter(ntBooks, 'MAT', 1, 'prev')).toBeNull();
+    expect(getAdjacentChapter(ntBooks, 'REV', 22, 'next')).toBeNull();
+    expect(getAdjacentChapter(ntBooks, 'MAT', 28, 'next')).toEqual({
+      bookId: 'MRK',
+      chapter: 1,
+    });
   });
 });

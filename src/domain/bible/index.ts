@@ -8,13 +8,14 @@ export {
 export {
   deriveTranslationScope,
   evaluateTranslationLicense,
+  getAdjacentChapter,
   isValidTranslationId,
   parseTranslationId,
   resolveValidReference,
   sanitizeLicenseUrl,
   slicePassage,
 } from './helpers';
-export type { ResolvedReference } from './helpers';
+export type { AdjacentChapterTarget, ResolvedReference } from './helpers';
 export type {
   BibleBook,
   BibleLanguage,
