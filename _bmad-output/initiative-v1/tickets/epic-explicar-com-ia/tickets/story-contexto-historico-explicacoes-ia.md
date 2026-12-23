@@ -1,9 +1,10 @@
 ---
 tracker_id: "9"
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/9"
-id: 2
+id: 3
 type: story
 title: "Consultar contexto histórico em aba dedicada na janela de IA (Bíblia e Liturgia)"
+parent: epic-explicar-com-ia
 okrs:
   - OKR-2
   - OKR-3
@@ -18,7 +19,9 @@ context:
   - _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/arch-epic-explicar-com-ia/arch-epic-explicar-com-ia.md
   - _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md
   - _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md
-after: []
+after:
+  - 1
+  - 2
 refined: true
 hitl: false
 risk: medium

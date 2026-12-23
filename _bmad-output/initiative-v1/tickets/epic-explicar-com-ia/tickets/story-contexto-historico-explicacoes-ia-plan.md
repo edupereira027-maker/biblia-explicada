@@ -1,7 +1,7 @@
 ---
 title: 'Consultar contexto histórico em aba dedicada na janela de IA (Bíblia e Liturgia)'
 type: feature
-ticket: '2'
+ticket: '3'
 created: '2026-12-23'
 status: built
 baseline_revision: 'e812cc8e513bd96081cb0ad9c9d820baa4ab77ff'

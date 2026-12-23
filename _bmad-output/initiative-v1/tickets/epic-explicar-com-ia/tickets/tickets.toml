@@ -73,3 +73,23 @@ after = [1, "epic-leitor-biblia-pwa"]
 hitl = false
 risk = "medium"
 refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Consultar contexto histórico em aba dedicada na janela de IA (Bíblia e Liturgia)"
+description = "Permitir que o leitor consulte o contexto histórico e cultural de qualquer passagem da Bíblia (versículos selecionados ou capítulo inteiro) ou leitura da Liturgia Diária em uma aba dedicada (\"Contexto histórico\") dentro da mesma janela/gaveta de IA — com chamada de IA independente, texto em fluxo contínuo e o mesmo fallback sem login \"Abrir no Gemini\" — preservando intacta a aba atual de explicações (\"Em linguagem simples\" e \"Como aplicar hoje\")."
+verify = "Abrir um trecho na Bíblia (barra flutuante Opção A e capítulo) e uma leitura na Liturgia, acionar o contexto histórico na aba dedicada da janela de IA (com OpenRouter e no fallback \"Abrir no Gemini\") e confirmar que a aba \"Explicação\" padrão permanece inalterada."
+covers = []
+okrs = ["OKR-2", "OKR-3", "OKR-4"]
+invariants = ["INV-2", "INV-4", "INV-5", "INV-6"]
+context = [
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/epic-explicar-com-ia.md",
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/arch-epic-explicar-com-ia/arch-epic-explicar-com-ia.md",
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+]
+after = [1, 2]
+hitl = false
+risk = "medium"
+refine = true
