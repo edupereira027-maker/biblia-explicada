@@ -67,6 +67,31 @@ describe('createOpenRouterAiProvider', () => {
     const [, init] = call;
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sk-or-v1-token');
     expect((init.headers as Record<string, string>)['HTTP-Referer']).toBe('https://biblia.example');
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(body.max_tokens).toBe(4096);
+    expect(body.reasoning).toEqual({ effort: 'low', exclude: true });
+    expect(body.models).toEqual([
+      'google/gemma-4-26b-a4b-it:free',
+      'nvidia/nemotron-3.5-lightning:free',
+      'openrouter/free',
+    ]);
+  });
+
+  it('maps embedded SSE error payloads to AppError codes', async () => {
+    const provider = createOpenRouterAiProvider({
+      fetchImpl: (async () =>
+        createSseResponse([
+          'data: {"error":{"code":429,"message":"Rate limited"}}\n\n',
+        ])) as typeof fetch,
+    });
+    const iter = provider
+      .streamExplanation({
+        prompt,
+        session,
+        model: 'openrouter/free',
+        signal: new AbortController().signal,
+      })[Symbol.asyncIterator]();
+    await expect(iter.next()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
   });
 
   it('maps HTTP 401 to AUTH_EXPIRED and HTTP 429 to RATE_LIMITED', async () => {
