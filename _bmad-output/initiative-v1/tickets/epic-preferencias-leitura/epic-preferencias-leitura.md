@@ -26,6 +26,7 @@ after:
   - epic-leitor-biblia-pwa
 refined: true
 risk: low
+status: done
 ---
 
 # E02: Preferências de leitura
