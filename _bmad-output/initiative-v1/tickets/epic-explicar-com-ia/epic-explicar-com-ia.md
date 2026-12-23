@@ -33,6 +33,7 @@ after:
   - epic-leitor-biblia-pwa
   - epic-liturgia-diaria
 refined: true
+status: done
 risk: medium
 ---
 
