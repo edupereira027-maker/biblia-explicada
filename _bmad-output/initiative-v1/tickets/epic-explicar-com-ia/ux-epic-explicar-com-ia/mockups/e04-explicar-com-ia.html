@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protótipo Interativo — E04: Explicar com IA (Bíblia Explicada)</title>
+  <style>
+    :root {
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-reading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --reading-font-size: 18px;
+      --status-warning: #B45309;
+      --status-error: #B91C1C;
+    }
+
+    [data-theme="dark"] {
+      --reading-bg: #141619;
+      --surface-raised: #1D2026;
+      --surface-subtle: #252931;
+      --reading-fg: #ECEAE4;
+      --ink-secondary: #A1A7B3;
+      --ink-disabled: #64748B;
+      --accent: #60A5FA;
+      --accent-ink: #0F172A;
+      --accent-soft: #1E3A5F;
+      --verse-num: #60A5FA;
+      --border-hairline: #2D323D;
+      --status-warning-bg: rgba(180, 83, 9, 0.16);
+      --status-warning-fg: #FBBF24;
+      --status-error-bg: rgba(185, 28, 28, 0.16);
+      --status-error-fg: #F87171;
+    }
+
+    [data-theme="light"] {
+      --reading-bg: #F8FAFC;
+      --surface-raised: #FFFFFF;
+      --surface-subtle: #EEF2F7;
+      --reading-fg: #0F172A;
+      --ink-secondary: #475569;
+      --ink-disabled: #94A3B8;
+      --accent: #1D4ED8;
+      --accent-ink: #FFFFFF;
+      --accent-soft: #DBEAFE;
+      --verse-num: #2563EB;
+      --border-hairline: #E2E8F0;
+      --status-warning-bg: #FEF3C7;
+      --status-warning-fg: #92400E;
+      --status-error-bg: #FEE2E2;
+      --status-error-fg: #991B1B;
+    }
+
+    [data-theme="sepia"] {
+      --reading-bg: #F4ECD8;
+      --surface-raised: #FAF4E6;
+      --surface-subtle: #EAE0C8;
+      --reading-fg: #3B2F23;
+      --ink-secondary: #6E5D4B;
+      --ink-disabled: #9A8B7A;
+      --accent: #1D4ED8;
+      --accent-ink: #FFFFFF;
+      --accent-soft: #DBEAFE;
+      --verse-num: #2563EB;
+      --border-hairline: #DFD2B6;
+      --status-warning-bg: #FDE68A;
+      --status-warning-fg: #78350F;
+      --status-error-bg: #FEE2E2;
+      --status-error-fg: #991B1B;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      background: #0B0D10;
+      color: #E2E8F0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Prototype Toolbar */
+    .proto-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #11141A;
+      border-bottom: 1px solid #262B36;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .proto-title {
+      font-weight: 700;
+      color: #F8FAFC;
+      margin-right: 6px;
+    }
+    .proto-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #1A1F29;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid #2A3140;
+    }
+    .proto-btn {
+      border: none;
+      background: transparent;
+      color: #94A3B8;
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .proto-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+    }
+    .proto-select {
+      background: #1A1F29;
+      color: #E2E8F0;
+      border: 1px solid #2A3140;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px 32px;
+    }
+
+    .device {
+      position: relative;
+      width: 390px;
+      height: 820px;
+      background: var(--reading-bg);
+      color: var(--reading-fg);
+      border-radius: 28px;
+      border: 1px solid #2D3342;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.2s ease, border-radius 0.2s ease;
+    }
+    .device.desktop {
+      width: 1080px;
+      max-width: 100%;
+      height: 760px;
+      border-radius: 16px;
+    }
+
+    /* App Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--reading-bg);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 10px 16px;
+    }
+    .app-header-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hdr-btn {
+      min-height: 44px;
+      min-width: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-raised);
+      color: var(--reading-fg);
+      padding: 0 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .hdr-btn.accent-text { color: var(--accent); font-size: 12.5px; }
+    .hdr-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .hdr-right { display: flex; gap: 6px; }
+
+    /* Main scroll area */
+    .app-body-wrap {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+    .app-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 20px 126px;
+    }
+    .reading-col {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .chapter-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .chapter-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .chapter-meta {
+      margin: 0 0 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    /* Explain chapter button (Option A: top + bottom) */
+    .explain-chapter-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-raised);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .explain-chapter-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .explain-chapter-top {
+      margin-bottom: 16px;
+    }
+    .explain-chapter-footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .explain-chapter-footer span {
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    /* Verses */
+    .verses {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: var(--font-reading);
+      font-size: var(--reading-font-size);
+      line-height: 1.72;
+    }
+    .verse {
+      margin: 0;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .verse:hover {
+      background: var(--surface-subtle);
+    }
+    .verse.selected {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+    }
+    .verse sup {
+      font-family: var(--font-ui);
+      font-size: 0.72em;
+      font-weight: 700;
+      color: var(--verse-num);
+      margin-right: 6px;
+      line-height: 1;
+    }
+    .hint-tip {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin: 0 0 12px;
+    }
+
+    /* Floating Contextual Explain Bar */
+    .floating-bar-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 72px;
+      z-index: 30;
+      padding: 0 16px;
+      pointer-events: none;
+      display: none;
+    }
+    .floating-bar-wrap.visible { display: block; }
+    .device.desktop.drawer-open .floating-bar-wrap {
+      right: 420px;
+    }
+    .floating-bar {
+      max-width: 640px;
+      margin: 0 auto;
+      min-height: 48px;
+      border-radius: 16px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      pointer-events: auto;
+    }
+    .floating-bar-main {
+      flex: 1;
+      min-height: 48px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 0 16px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .floating-bar-ref {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.88;
+    }
+    .floating-bar-clear {
+      min-width: 48px;
+      min-height: 48px;
+      border: none;
+      border-left: 1px solid rgba(15, 23, 42, 0.18);
+      background: transparent;
+      color: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      height: 60px;
+      border-top: 1px solid var(--border-hairline);
+      background: var(--surface-raised);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 20;
+    }
+    .nav-item {
+      min-height: 44px;
+      padding: 4px 20px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .nav-item.active { color: var(--accent); }
+
+    /* Overlay Backdrop (Mobile) */
+    .backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      z-index: 40;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .backdrop.open { display: flex; }
+
+    /* Preferences Sheet (Aa) */
+    .prefs-dialog {
+      width: 100%;
+      max-height: 85%;
+      overflow-y: auto;
+      background: var(--surface-raised);
+      color: var(--reading-fg);
+      border-top: 1px solid var(--border-hairline);
+      border-radius: 20px 20px 0 0;
+      padding: 12px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .device.desktop .backdrop.prefs-backdrop {
+      align-items: center;
+      padding: 24px;
+    }
+    .device.desktop .prefs-dialog {
+      max-width: 440px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 18px;
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-hairline);
+      margin: 0 auto;
+    }
+    .device.desktop .sheet-handle { display: none; }
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sheet-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .icon-close {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--reading-fg);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pref-section { display: flex; flex-direction: column; gap: 8px; }
+    .pref-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+    .font-row { display: flex; align-items: center; gap: 10px; }
+    .pref-btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--reading-bg);
+      color: var(--reading-fg);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .theme-btn {
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--reading-bg);
+      color: var(--reading-fg);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* AI Account Card inside Aa */
+    .ai-account-card {
+      border: 1px solid var(--border-hairline);
+      background: var(--reading-bg);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ai-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .status-dot.connected { background: #10B981; }
+    .status-dot.disconnected { background: var(--ink-disabled); }
+    .ai-account-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+    }
+
+    /* Explanation Drawer (Mobile Bottom Sheet / Desktop Side Panel) */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      z-index: 45;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .drawer-backdrop.open { display: flex; }
+
+    .drawer {
+      width: 100%;
+      max-height: 85%;
+      background: var(--surface-raised);
+      color: var(--reading-fg);
+      border-top: 1px solid var(--border-hairline);
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -8px 24px rgba(0,0,0,0.25);
+    }
+
+    /* Desktop side panel mode: sits beside reading column without blocking it! */
+    .device.desktop .drawer-backdrop {
+      position: static;
+      background: transparent;
+      width: 420px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border-hairline);
+      align-items: stretch;
+    }
+    .device.desktop .drawer {
+      max-height: 100%;
+      height: 100%;
+      border-top: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .drawer-top {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .drawer-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ref-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .drawer-content {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Explanation body inherits --reading-font-size (AD-20) */
+    .exp-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .exp-heading {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    .exp-body {
+      margin: 0;
+      font-family: var(--font-reading);
+      font-size: var(--reading-font-size);
+      line-height: 1.72;
+      color: var(--reading-fg);
+    }
+
+    /* Buttons inside Drawer / Sheet (fixed UI size, AD-20) */
+    .btn-primary {
+      min-height: 48px;
+      width: 100%;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 0 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-secondary {
+      min-height: 44px;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--reading-bg);
+      color: var(--reading-fg);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 0 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-danger-ghost {
+      min-height: 44px;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--status-error-fg);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .callout.info {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--reading-fg);
+    }
+    .callout.warning {
+      background: var(--status-warning-bg);
+      color: var(--status-warning-fg);
+    }
+    .callout.error {
+      background: var(--status-error-bg);
+      color: var(--status-error-fg);
+    }
+
+    /* Streaming skeleton / pulse */
+    .stream-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+    .cursor-blink {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: var(--accent);
+      vertical-align: text-bottom;
+      margin-left: 2px;
+      animation: pulse 0.9s infinite;
+    }
+
+    /* Manual clipboard fallback box */
+    .manual-copy-box {
+      border: 1px solid var(--border-hairline);
+      background: var(--reading-bg);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .manual-copy-box textarea {
+      width: 100%;
+      min-height: 86px;
+      resize: none;
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      color: var(--reading-fg);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      line-height: 1.45;
+      padding: 8px;
+    }
+    .toast {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0F172A;
+      color: #F8FAFC;
+      border: 1px solid #334155;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 90;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <span class="proto-title">E04 · Protótipo Interativo</span>
+
+    <div class="proto-group" aria-label="Viewport">
+      <button class="proto-btn active" id="vp-mobile" onclick="setViewport('mobile')">Celular (390px)</button>
+      <button class="proto-btn" id="vp-desktop" onclick="setViewport('desktop')">Desktop (Painel Lateral)</button>
+    </div>
+
+    <div class="proto-group" aria-label="Tema">
+      <button class="proto-btn active" id="th-dark" onclick="setTheme('dark')">Noturno</button>
+      <button class="proto-btn" id="th-light" onclick="setTheme('light')">Claro</button>
+      <button class="proto-btn" id="th-sepia" onclick="setTheme('sepia')">Sépia</button>
+    </div>
+
+    <select class="proto-select" id="drawer-state-select" onchange="openDrawerWithState(this.value)">
+      <option value="">Simular estado da Gaveta IA…</option>
+      <option value="disconnected">1. Desconectado (sem conta)</option>
+      <option value="streaming">2. Carregando / Streaming</option>
+      <option value="complete">3. Completo (2 seções)</option>
+      <option value="raw">4. Resposta fora do padrão (texto livre)</option>
+      <option value="rate-limit">5. Erro 429 (limite gratuito)</option>
+      <option value="auth-expired">6. Sessão expirada (401)</option>
+      <option value="timeout">7. Timeout 15s / Erro de rede</option>
+      <option value="manual-copy">8. Gemini com cópia manual (clipboard bloqueado)</option>
+      <option value="too-long">9. Passagem > 12.000 caracteres</option>
+    </select>
+
+    <button class="proto-btn" style="background:#1E3A5F;color:#93C5FD;" onclick="openPrefs()">Abrir sheet Aa</button>
+  </div>
+
+  <div class="stage">
+    <div class="device" id="device">
+      <div class="toast" id="toast"></div>
+
+      <header class="app-header">
+        <div class="app-header-inner">
+          <button class="hdr-btn" type="button">João 15 <span>▾</span></button>
+          <div class="hdr-right">
+            <button class="hdr-btn accent-text" type="button">BLivre · PT <span>▾</span></button>
+            <button class="hdr-btn" id="btn-aa" type="button" onclick="openPrefs()">Aa</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="app-body-wrap">
+        <main class="app-main">
+          <div class="reading-col">
+            <div class="chapter-head">
+              <h1 class="chapter-title">João 15</h1>
+            </div>
+            <p class="chapter-meta">Bíblia Livre · PT</p>
+
+            <!-- Opção A: Botão discreto no topo -->
+            <div class="explain-chapter-top">
+              <button class="explain-chapter-btn" type="button" onclick="explainChapter()">
+                ✨ Explicar capítulo
+              </button>
+            </div>
+
+            <p class="hint-tip">Toque em um ou mais versículos para selecionar e explicar:</p>
+
+            <div class="verses" id="verses-list">
+              <p class="verse" data-v="1" onclick="toggleVerse(1)"><sup>1</sup>Eu sou a videira verdadeira, e meu Pai é o lavrador.</p>
+              <p class="verse" data-v="2" onclick="toggleVerse(2)"><sup>2</sup>Todo ramo em mim que não dá fruto, ele o corta; e todo o que dá fruto, ele o limpa, para que dê mais fruto ainda.</p>
+              <p class="verse" data-v="3" onclick="toggleVerse(3)"><sup>3</sup>Vós já estais limpos pela palavra que vos tenho falado.</p>
+              <p class="verse selected" data-v="4" onclick="toggleVerse(4)"><sup>4</sup>Permanecei em mim, e eu permanecerei em vós. Como o ramo não pode dar fruto por si mesmo, se não permanecer na videira, assim tampouco vós, se não permanecerdes em mim.</p>
+              <p class="verse selected" data-v="5" onclick="toggleVerse(5)"><sup>5</sup>Eu sou a videira, vós sois os ramos. Quem permanece em mim e eu nele, esse dá muito fruto; pois sem mim nada podeis fazer.</p>
+              <p class="verse" data-v="6" onclick="toggleVerse(6)"><sup>6</sup>Se alguém não permanecer em mim, será lançado fora como o ramo, e secará; e os colhem, e lançam no fogo, e se queimam.</p>
+            </div>
+
+            <!-- Opção A: Repetido de forma sutil ao fim do capítulo -->
+            <div class="explain-chapter-footer">
+              <span>Terminou o capítulo?</span>
+              <button class="explain-chapter-btn" type="button" onclick="explainChapter()">
+                ✨ Explicar capítulo
+              </button>
+            </div>
+          </div>
+        </main>
+
+        <!-- Gaveta de Explicação IA (Bottom Sheet no mobile / Painel Lateral no desktop) -->
+        <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()">
+          <aside class="drawer" role="dialog" aria-modal="true" aria-label="Explicação com IA" onclick="event.stopPropagation()">
+            <div class="drawer-top">
+              <div class="sheet-handle"></div>
+              <div class="drawer-head-row">
+                <span class="ref-badge" id="drawer-ref">João 15:4–5</span>
+                <button class="icon-close" type="button" aria-label="Fechar explicação" onclick="closeDrawer()">×</button>
+              </div>
+            </div>
+            <div class="drawer-content" id="drawer-content"></div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Barra Contextual Flutuante -->
+      <div class="floating-bar-wrap visible" id="floating-bar">
+        <div class="floating-bar">
+          <button class="floating-bar-main" type="button" onclick="explainSelected()">
+            <span id="floating-label">✨ Explicar 2 versículos</span>
+            <span class="floating-bar-ref" id="floating-ref">João 15:4–5</span>
+          </button>
+          <button class="floating-bar-clear" type="button" aria-label="Limpar seleção" title="Limpar seleção" onclick="clearSelection()">×</button>
+        </div>
+      </div>
+
+      <nav class="bottom-nav" aria-label="Navegação principal">
+        <button class="nav-item active" type="button"><span>📖</span><span>Bíblia</span></button>
+        <button class="nav-item" type="button" onclick="showToast('Na Liturgia, o botão Explicar esta leitura abre esta mesma gaveta.')"><span>✝️</span><span>Liturgia</span></button>
+      </nav>
+
+      <!-- Sheet Preferências (Aa) com seção Conta gratuita de IA -->
+      <div class="backdrop prefs-backdrop" id="prefs-backdrop" onclick="closePrefs()">
+        <div class="prefs-dialog" role="dialog" aria-modal="true" aria-label="Preferências de leitura" onclick="event.stopPropagation()">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title">Preferências de leitura</h2>
+            <button class="icon-close" type="button" aria-label="Fechar preferências" onclick="closePrefs()">×</button>
+          </div>
+
+          <div class="pref-section">
+            <span class="pref-label">Tamanho da fonte</span>
+            <div class="font-row">
+              <button class="pref-btn" type="button" onclick="changeFont(-2)">A−</button>
+              <strong id="font-val" style="min-width:52px;text-align:center;">18px</strong>
+              <button class="pref-btn" type="button" onclick="changeFont(2)">A+</button>
+            </div>
+          </div>
+
+          <div class="pref-section">
+            <span class="pref-label">Tema</span>
+            <div class="theme-grid">
+              <button class="theme-btn active" id="p-dark" type="button" onclick="setTheme('dark')">Noturno</button>
+              <button class="theme-btn" id="p-light" type="button" onclick="setTheme('light')">Claro</button>
+              <button class="theme-btn" id="p-sepia" type="button" onclick="setTheme('sepia')">Sépia</button>
+            </div>
+          </div>
+
+          <div class="pref-section">
+            <span class="pref-label">Conta gratuita de IA</span>
+            <div class="ai-account-card" id="ai-account-card"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let selectedVerses = new Set([4, 5]);
+    let fontSize = 18;
+    let isConnected = true;
+    let currentRefLabel = 'João 15:4–5';
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function setViewport(vp) {
+      const dev = document.getElementById('device');
+      dev.classList.toggle('desktop', vp === 'desktop');
+      document.getElementById('vp-mobile').classList.toggle('active', vp === 'mobile');
+      document.getElementById('vp-desktop').classList.toggle('active', vp === 'desktop');
+    }
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      ['dark', 'light', 'sepia'].forEach(t => {
+        document.getElementById('th-' + t).classList.toggle('active', t === theme);
+        document.getElementById('p-' + t).classList.toggle('active', t === theme);
+      });
+    }
+
+    function changeFont(delta) {
+      fontSize = Math.min(26, Math.max(14, fontSize + delta));
+      document.documentElement.style.setProperty('--reading-font-size', fontSize + 'px');
+      document.getElementById('font-val').textContent = fontSize + 'px';
+    }
+
+    function formatVerseRange(nums) {
+      const sorted = [...nums].sort((a, b) => a - b);
+      if (sorted.length === 0) return '';
+      if (sorted.length === 1) return `João 15:${sorted[0]}`;
+      const contiguous = sorted.every((n, i) => i === 0 || n === sorted[i - 1] + 1);
+      return contiguous
+        ? `João 15:${sorted[0]}–${sorted[sorted.length - 1]}`
+        : `João 15:${sorted.join(', ')}`;
+    }
+
+    function updateFloatingBar() {
+      const bar = document.getElementById('floating-bar');
+      const count = selectedVerses.size;
+      const drawerOpen = document.getElementById('drawer-backdrop').classList.contains('open');
+      bar.classList.toggle('visible', count > 0 && !drawerOpen);
+      if (count > 0) {
+        currentRefLabel = formatVerseRange(selectedVerses);
+        document.getElementById('floating-label').textContent =
+          count === 1 ? '✨ Explicar 1 versículo' : `✨ Explicar ${count} versículos`;
+        document.getElementById('floating-ref').textContent = currentRefLabel;
+      }
+    }
+
+    function toggleVerse(num) {
+      const el = document.querySelector(`.verse[data-v="${num}"]`);
+      if (selectedVerses.has(num)) {
+        selectedVerses.delete(num);
+        el.classList.remove('selected');
+      } else {
+        selectedVerses.add(num);
+        el.classList.add('selected');
+      }
+      updateFloatingBar();
+    }
+
+    function clearSelection() {
+      selectedVerses.clear();
+      document.querySelectorAll('.verse.selected').forEach(el => el.classList.remove('selected'));
+      updateFloatingBar();
+    }
+
+    function explainSelected() {
+      currentRefLabel = formatVerseRange(selectedVerses) || 'João 15:4–5';
+      openDrawerWithState(isConnected ? 'complete' : 'disconnected');
+    }
+
+    function explainChapter() {
+      currentRefLabel = 'João 15 (capítulo inteiro)';
+      openDrawerWithState(isConnected ? 'complete' : 'disconnected');
+    }
+
+    function renderAiAccountCard() {
+      const card = document.getElementById('ai-account-card');
+      if (isConnected) {
+        card.innerHTML = `
+          <div class="ai-status-row"><span class="status-dot connected"></span><span>Conectado à sua conta gratuita</span></div>
+          <p class="ai-account-desc">Sua sessão fica salva apenas neste aparelho. Nenhuma explicação é armazenada em servidor.</p>
+          <button class="btn-danger-ghost" type="button" onclick="toggleConnection()">Desconectar conta</button>
+        `;
+      } else {
+        card.innerHTML = `
+          <div class="ai-status-row"><span class="status-dot disconnected"></span><span>Nenhuma conta conectada</span></div>
+          <p class="ai-account-desc">Conecte uma conta gratuita do OpenRouter para receber explicações aqui, ou use o botão "Abrir no Gemini" sem login.</p>
+          <button class="btn-primary" type="button" onclick="toggleConnection()">Conectar conta gratuita</button>
+        `;
+      }
+    }
+
+    function toggleConnection() {
+      isConnected = !isConnected;
+      renderAiAccountCard();
+      showToast(isConnected ? 'Conta gratuita conectada neste aparelho.' : 'Conta desconectada com segurança.');
+    }
+
+    function openPrefs() {
+      closeDrawer();
+      renderAiAccountCard();
+      document.getElementById('prefs-backdrop').classList.add('open');
+      document.getElementById('btn-aa').classList.add('active');
+    }
+
+    function closePrefs() {
+      document.getElementById('prefs-backdrop').classList.remove('open');
+      document.getElementById('btn-aa').classList.remove('active');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-backdrop').classList.remove('open');
+      document.getElementById('device').classList.remove('drawer-open');
+      document.getElementById('drawer-state-select').value = '';
+      updateFloatingBar();
+    }
+
+    function openDrawerWithState(state) {
+      if (!state) return;
+      closePrefs();
+      document.getElementById('drawer-ref').textContent = state === 'too-long' ? 'Salmos 119 (capítulo inteiro)' : currentRefLabel;
+      const body = document.getElementById('drawer-content');
+
+      if (state === 'disconnected') {
+        body.innerHTML = `
+          <div class="callout info">
+            <strong>Sem conta conectada</strong><br/>
+            Você pode copiar o pedido pronto com o texto exato deste trecho e abrir direto no Gemini sem criar conta, ou conectar sua conta gratuita do OpenRouter.
+          </div>
+          <button class="btn-primary" type="button" onclick="showToast('Prompt copiado! Abrindo Gemini em nova aba…')">Copiar prompt e abrir no Gemini ↗</button>
+          <button class="btn-secondary" type="button" onclick="isConnected=true; openDrawerWithState('streaming')">Conectar conta gratuita OpenRouter</button>
+        `;
+      } else if (state === 'streaming') {
+        body.innerHTML = `
+          <div class="stream-pill"><span class="pulse-dot"></span><span>Preparando explicação…</span></div>
+          <div class="exp-section">
+            <h3 class="exp-heading">Em linguagem simples</h3>
+            <p class="exp-body">Jesus usa a imagem da videira e dos ramos para mostrar que a vida espiritual depende de permanecer unido a Ele. Assim como um ramo solto seca e não produz frutos, sozinhos não conseguimos<span class="cursor-blink"></span></p>
+          </div>
+        `;
+      } else if (state === 'complete') {
+        body.innerHTML = `
+          <div class="exp-section">
+            <h3 class="exp-heading">Em linguagem simples</h3>
+            <p class="exp-body">Jesus usa a imagem da videira e dos ramos para explicar que nossa força espiritual vem da união contínua com Ele. O ramo não produz fruto por esforço isolado, mas porque recebe seiva da videira.</p>
+          </div>
+          <div class="exp-section">
+            <h3 class="exp-heading">Como aplicar hoje</h3>
+            <p class="exp-body">Antes de começar uma tarefa difícil hoje, faça uma pausa breve de oração entregando o dia a Deus. Em vez de tentar resolver tudo na ansiedade, lembre-se de buscar direção e paz na presença dEle.</p>
+          </div>
+          <button class="btn-secondary" type="button" onclick="showToast('Explicação atualizada.')">Gerar novamente</button>
+        `;
+      } else if (state === 'raw') {
+        body.innerHTML = `
+          <div class="exp-section">
+            <p class="exp-body">Neste trecho de João 15:4–5, Jesus compara sua relação com os discípulos à de uma videira com seus ramos. Permanecer nEle significa manter uma comunhão diária, confiando que os bons frutos nascem dessa proximidade e não apenas do esforço humano.</p>
+          </div>
+        `;
+      } else if (state === 'rate-limit') {
+        body.innerHTML = `
+          <div class="callout warning">
+            <strong>Limite gratuito atingido agora</strong><br/>
+            O serviço gratuito atingiu o limite de uso neste momento. Você pode abrir esta explicação direto no Gemini com o texto já pronto.
+          </div>
+          <button class="btn-primary" type="button" onclick="showToast('Prompt copiado! Abrindo Gemini em nova aba…')">Copiar prompt e abrir no Gemini ↗</button>
+          <button class="btn-secondary" type="button" onclick="openDrawerWithState('streaming')">Tentar novamente</button>
+        `;
+      } else if (state === 'auth-expired') {
+        body.innerHTML = `
+          <div class="callout error">
+            <strong>Sua conexão expirou</strong><br/>
+            Desconectamos sua sessão local por segurança. Você pode abrir a explicação agora no Gemini ou reconectar sua conta gratuita.
+          </div>
+          <button class="btn-primary" type="button" onclick="showToast('Prompt copiado! Abrindo Gemini em nova aba…')">Copiar prompt e abrir no Gemini ↗</button>
+          <button class="btn-secondary" type="button" onclick="isConnected=true; openDrawerWithState('streaming')">Reconectar conta gratuita</button>
+        `;
+      } else if (state === 'timeout') {
+        body.innerHTML = `
+          <div class="callout error">
+            <strong>A resposta demorou mais que o esperado</strong><br/>
+            Não recebemos resposta em 15 segundos ou houve falha de conexão. Você pode abrir o pedido pronto no Gemini ou tentar novamente.
+          </div>
+          <button class="btn-primary" type="button" onclick="showToast('Prompt copiado! Abrindo Gemini em nova aba…')">Copiar prompt e abrir no Gemini ↗</button>
+          <button class="btn-secondary" type="button" onclick="openDrawerWithState('streaming')">Tentar novamente</button>
+        `;
+      } else if (state === 'manual-copy') {
+        body.innerHTML = `
+          <div class="callout info">
+            <strong>Não foi possível copiar automaticamente</strong><br/>
+            Copie o pedido pronto abaixo e cole no Gemini para receber a explicação fiel ao trecho selecionado.
+          </div>
+          <div class="manual-copy-box">
+            <textarea readonly onclick="this.select()">Explique em português o trecho bíblico João 15:4–5 em duas seções ("Em linguagem simples" e "Como aplicar hoje") usando apenas o texto abaixo:
+4 Permanecei em mim, e eu permanecerei em vós...
+5 Eu sou a videira, vós sois os ramos...</textarea>
+            <button class="btn-secondary" type="button" onclick="showToast('Texto selecionado para cópia.')">Copiar texto</button>
+          </div>
+          <button class="btn-primary" type="button" onclick="showToast('Abrindo gemini.google.com/app em nova aba…')">Abrir Gemini ↗</button>
+        `;
+      } else if (state === 'too-long') {
+        body.innerHTML = `
+          <div class="callout warning">
+            <strong>Trecho muito extenso para explicar de uma vez</strong><br/>
+            Este capítulo passa de 12.000 caracteres. Para garantir uma explicação fiel sem cortar versículos, toque nos versículos que deseja estudar e explique em blocos menores.
+          </div>
+          <button class="btn-secondary" type="button" onclick="closeDrawer()">Voltar e selecionar versículos</button>
+        `;
+      }
+
+      document.getElementById('drawer-backdrop').classList.add('open');
+      document.getElementById('device').classList.add('drawer-open');
+      document.getElementById('drawer-state-select').value = state;
+      updateFloatingBar();
+    }
+
+    renderAiAccountCard();
+    updateFloatingBar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+version: 1
+epic: epic-explicar-com-ia
+owner: E04
+consumers:
+  - E01
+  - E03
+canonical_modules:
+  - src/domain/ai/types.ts
+  - src/domain/ai/ports.ts
+  - src/domain/ai/prompt-builder.ts
+  - src/domain/ai/explanation-parser.ts
+  - src/adapters/openrouter/openrouter-auth-adapter.ts
+  - src/adapters/openrouter/openrouter-ai-provider.ts
+  - src/adapters/gemini/gemini-fallback-adapter.ts
+
+types:
+  ExplanationSource:
+    union:
+      - kind: bible
+      - kind: liturgy
+        date: string
+        dayTitle: string
+        readingSlot: LiturgicalReadingSlot
+        readingLabel: string
+        psalmResponse: string?
+  ExplanationRequest:
+    fields:
+      passage: Passage
+      source: ExplanationSource
+  ExplanationSectionKind:
+    enum: [simple, application, raw]
+  ExplanationSection:
+    fields:
+      kind: ExplanationSectionKind
+      heading: string
+      content: string
+  Explanation:
+    fields:
+      referenceLabel: string
+      sections: ExplanationSection[]
+      rawText: string
+      model: string
+      generatedAt: string
+  PreparedPrompt:
+    fields:
+      systemPrompt: string
+      userPrompt: string
+      combinedPromptForGemini: string
+      characterCount: number
+  UserAiSession:
+    fields:
+      version: 1
+      provider: openrouter
+      accessToken: string
+      connectedAt: string
+  PendingPkceState:
+    fields:
+      version: 1
+      codeVerifier: string
+      createdAt: string
+      returnPath: "'/' | '/liturgia'"
+      pendingRequest: ExplanationRequest?
+  AiStreamEvent:
+    union:
+      - type: delta
+        text: string
+      - type: done
+        model: string
+
+ports:
+  AiProvider:
+    methods:
+      streamExplanation:
+        params:
+          prompt: PreparedPrompt
+          session: UserAiSession
+          model: string
+          signal: AbortSignal
+        returns: AsyncIterable<AiStreamEvent>
+  AiAuthAdapter:
+    methods:
+      startLogin:
+        params:
+          returnPath: "'/' | '/liturgia'"
+          pendingRequest: ExplanationRequest?
+        returns: Promise<void>
+      completeCallback:
+        params:
+          callbackUrl: URL
+          signal: AbortSignal?
+        returns: Promise<{ session: UserAiSession; returnPath: '/' | '/liturgia'; pendingRequest?: ExplanationRequest }>
+  AiSessionStore:
+    methods:
+      load:
+        returns: UserAiSession | null
+      save:
+        params:
+          session: UserAiSession
+        returns: void
+      clear:
+        returns: void
+  GeminiFallbackAdapter:
+    methods:
+      copyAndOpen:
+        params:
+          promptText: string
+        returns: Promise<{ copied: boolean; url: string }>
+
+external_endpoints:
+  openrouter_authorize:
+    url: https://openrouter.ai/auth
+    method: GET
+    pkce_method: S256
+    callback_path: /auth/callback
+  openrouter_key_exchange:
+    url: https://openrouter.ai/api/v1/auth/keys
+    method: POST
+  openrouter_chat_completions:
+    url: https://openrouter.ai/api/v1/chat/completions
+    method: POST
+    stream: true
+    default_model: openrouter/free
+    model_env_var: VITE_OPENROUTER_MODEL
+    max_tokens: 1000
+    first_token_timeout_ms: 15000
+    chunk_idle_timeout_ms: 20000
+    max_passage_chars: 12000
+  gemini_web_fallback:
+    url: https://gemini.google.com/app
+
+storage:
+  persistent:
+    port: StoragePort
+    key: biblia_explicada:v1:ai-session
+  ephemeral:
+    store: sessionStorage
+    key: biblia_explicada:v1:pkce-pending
+    ttl_ms: 600000
+
+telemetry:
+  measures:
+    - ai:first-token
+    - ai:complete
