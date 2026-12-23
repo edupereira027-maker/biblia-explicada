@@ -19,6 +19,33 @@ function loadSolemnities(): Promise<LectionaryTable> {
   );
 }
 
+function loadYearDates(year: string): Promise<LectionaryTable | null> {
+  switch (year) {
+    case '2023':
+      return import('./lectionary/dates/2023.json').then(
+        (mod) => mod.default as unknown as LectionaryTable,
+      );
+    case '2024':
+      return import('./lectionary/dates/2024.json').then(
+        (mod) => mod.default as unknown as LectionaryTable,
+      );
+    case '2025':
+      return import('./lectionary/dates/2025.json').then(
+        (mod) => mod.default as unknown as LectionaryTable,
+      );
+    case '2026':
+      return import('./lectionary/dates/2026.json').then(
+        (mod) => mod.default as unknown as LectionaryTable,
+      );
+    case '2027':
+      return import('./lectionary/dates/2027.json').then(
+        (mod) => mod.default as unknown as LectionaryTable,
+      );
+    default:
+      return Promise.resolve(null);
+  }
+}
+
 function loadSundayTable(cycle: SundayCycle): Promise<LectionaryTable> {
   switch (cycle) {
     case 'A':
@@ -80,6 +107,22 @@ export class LocalOrdoLiturgyProvider implements LiturgyProvider {
         throw new DOMException('The operation was aborted.', 'AbortError');
       }
       readings = solemnities.entries[ordo.solemnityKey];
+    }
+
+    if (!readings && !ordo.hasSecondReading && ordo.lectionaryKey === '12-23') {
+      const table = await loadWeekdayTable(ordo.weekdayCycle);
+      if (signal?.aborted) {
+        throw new DOMException('The operation was aborted.', 'AbortError');
+      }
+      readings = table.entries[ordo.lectionaryKey];
+    }
+
+    if (!readings) {
+      const yearTable = await loadYearDates(dateIso.slice(0, 4));
+      if (signal?.aborted) {
+        throw new DOMException('The operation was aborted.', 'AbortError');
+      }
+      readings = yearTable?.entries[dateIso];
     }
 
     if (!readings) {
