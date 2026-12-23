@@ -1,0 +1,55 @@
+sequenceDiagram
+    actor Leitor
+    participant UI as "Bíblia / Liturgia [ALTERADO]"
+    participant App as "App.tsx (tabStates) [ALTERADO]"
+    participant Drawer as "ExplanationDrawer [ALTERADO]"
+    participant Service as "ai-service.ts [ALTERADO]"
+    participant Builder as "prompt-builder.ts [ALTERADO]"
+    participant Provider as "OpenRouter / Gemini Web"
+
+    Note over UI,App: Acionamento (REQ-01)
+    Leitor->>UI: Toca em "Contexto histórico" (Opção A / capítulo / Liturgia)
+    UI->>App: chama onExplainPassage / onExplainReading com mode='historical-context'
+    App->>App: compara passagem/fonte (isSamePassageAndSource) [NOVO]
+    App->>App: preserva outra aba ou reseta tabStates [NOVO]
+    App->>Service: chama preparePrompt(modeRequest)
+    Service->>Builder: chama buildHistoricalContextPrompt [NOVO]
+    alt Passagem > 12.000 caracteres (REQ-03)
+        Builder-->>App: lança AppError('UNAVAILABLE')
+        App->>Drawer: define tabStates[mode] = 'too-long'
+    else Passagem <= 12.000 caracteres
+        Builder-->>Service: retorna PreparedPrompt (prosa contínua pt-BR)
+        Service-->>App: retorna prompt
+        alt Sem sessão OpenRouter (REQ-08)
+            App->>Drawer: define tabStates[mode] = 'disconnected'
+            Leitor->>Drawer: toca em "Copiar prompt e abrir no Gemini"
+            Drawer->>Provider: copia prompt exato e abre Gemini Web
+        else Com sessão OpenRouter (REQ-02, REQ-07)
+            App->>Drawer: define tabStates[mode] = 'connecting'
+            App->>Service: chama streamExplanation com AbortSignal (timeout 60s)
+            Service->>Provider: envia stream de explicação
+            Provider-->>Service: retorna deltas de texto
+            Service->>Service: chama buildModeExplanation (bloco 'raw') [NOVO]
+            Service-->>App: dispara onDelta / onComplete
+            App->>Drawer: atualiza tabStates[mode] (renderHistoricalProse) [NOVO]
+        end
+    end
+
+    Note over Leitor,App: Troca de aba ou mudança de contexto (REQ-01, REQ-07)
+    Leitor->>Drawer: seleciona aba "Explicação" ou "Contexto histórico"
+    Drawer->>App: chama onSelectTab(nextTab) [NOVO]
+    App->>App: aborta stream ativo via AbortController
+    alt Aba destino está 'idle'
+        App->>Service: chama startModeRequest(activeRequest, nextTab) [NOVO]
+    else Aba destino já tem estado
+        App->>Drawer: exibe estado preservado de tabStates[nextTab]
+    end
+    UI->>App: chama onContextChange ao trocar leitura/data [NOVO]
+    App->>App: aborta stream e reseta tabStates
+
+    Note over Leitor,Provider: Retomada OAuth PKCE
+    Leitor->>Drawer: toca em "Conectar conta gratuita OpenRouter"
+    Drawer->>App: chama onConnect
+    App->>App: salva pendingRequest com mode=drawerTab [ALTERADO]
+    Provider-->>App: redireciona para /auth/callback
+    App->>App: reabre gaveta na aba original (mode) [ALTERADO]
