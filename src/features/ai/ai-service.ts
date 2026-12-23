@@ -103,6 +103,17 @@ export function createAiService(options: AiServiceOptions): AiService {
     },
 
     async streamExplanation({ request, prompt, session, signal, callbacks }): Promise<Explanation> {
+      const isHistorical = request.mode === 'historical-context';
+      const timeoutMessage = isHistorical
+        ? 'O contexto histórico demorou mais do que o esperado. Você pode abrir o trecho direto no Gemini com o texto já pronto.'
+        : 'A explicação demorou mais do que o esperado. Você pode abrir o trecho direto no Gemini com o texto já pronto.';
+      const emptyMessage = isHistorical
+        ? 'O serviço gratuito retornou uma resposta vazia. Você pode abrir o contexto histórico direto no Gemini.'
+        : 'O serviço gratuito retornou uma resposta vazia. Você pode abrir esta explicação direto no Gemini.';
+      const genericNetworkMessage = isHistorical
+        ? 'Não foi possível concluir o contexto histórico agora. Você pode abrir o trecho direto no Gemini.'
+        : 'Não foi possível concluir a explicação agora. Você pode abrir o trecho direto no Gemini.';
+
       const controller = new AbortController();
       let timedOut = false;
 
@@ -167,8 +178,7 @@ export function createAiService(options: AiServiceOptions): AiService {
         if (timedOut) {
           throw new AppError({
             code: 'NETWORK',
-            message:
-              'A explicação demorou mais do que o esperado. Você pode abrir o trecho direto no Gemini com o texto já pronto.',
+            message: timeoutMessage,
             retryable: true,
           });
         }
@@ -180,8 +190,7 @@ export function createAiService(options: AiServiceOptions): AiService {
         if (accumulated.trim().length === 0) {
           throw new AppError({
             code: 'UNAVAILABLE',
-            message:
-              'O serviço gratuito retornou uma resposta vazia. Você pode abrir esta explicação direto no Gemini.',
+            message: emptyMessage,
             retryable: true,
           });
         }
@@ -195,8 +204,7 @@ export function createAiService(options: AiServiceOptions): AiService {
         if (timedOut) {
           throw new AppError({
             code: 'NETWORK',
-            message:
-              'A explicação demorou mais do que o esperado. Você pode abrir o trecho direto no Gemini com o texto já pronto.',
+            message: timeoutMessage,
             retryable: true,
             cause: error,
           });
@@ -209,8 +217,7 @@ export function createAiService(options: AiServiceOptions): AiService {
         }
         throw new AppError({
           code: 'NETWORK',
-          message:
-            'Não foi possível concluir a explicação agora. Você pode abrir o trecho direto no Gemini.',
+          message: genericNetworkMessage,
           retryable: true,
           cause: error,
         });

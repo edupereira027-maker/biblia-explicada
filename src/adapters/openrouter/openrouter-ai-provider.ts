@@ -109,22 +109,26 @@ export function createOpenRouterAiProvider(
         headers['HTTP-Referer'] = referer;
       }
 
+      const isDefaultFreeRoute = model === DEFAULT_OPENROUTER_MODEL;
+      const primaryModel = isDefaultFreeRoute
+        ? DEFAULT_OPENROUTER_FALLBACK_MODELS[0]
+        : model;
+
       const requestBody: Record<string, unknown> = {
-        model,
+        model: primaryModel,
         stream: true,
         max_tokens: MAX_COMPLETION_TOKENS,
         temperature: COMPLETION_TEMPERATURE,
         reasoning: {
-          effort: 'low',
-          exclude: true,
+          enabled: false,
         },
         messages: [
           { role: 'system', content: prompt.systemPrompt },
           { role: 'user', content: prompt.userPrompt },
         ],
       };
-      if (model === DEFAULT_OPENROUTER_MODEL) {
-        requestBody.models = [...DEFAULT_OPENROUTER_FALLBACK_MODELS];
+      if (isDefaultFreeRoute) {
+        requestBody.models = DEFAULT_OPENROUTER_FALLBACK_MODELS.slice(1);
       }
 
       let response: Response;

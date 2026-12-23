@@ -68,13 +68,42 @@ describe('createOpenRouterAiProvider', () => {
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sk-or-v1-token');
     expect((init.headers as Record<string, string>)['HTTP-Referer']).toBe('https://biblia.example');
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(body.model).toBe('google/gemma-4-26b-a4b-it:free');
     expect(body.max_tokens).toBe(4096);
-    expect(body.reasoning).toEqual({ effort: 'low', exclude: true });
+    expect(body.reasoning).toEqual({ enabled: false });
     expect(body.models).toEqual([
-      'google/gemma-4-26b-a4b-it:free',
       'nvidia/nemotron-3.5-lightning:free',
+      'google/gemma-4-31b-it:free',
       'openrouter/free',
     ]);
+  });
+
+  it('sends singular model field when an explicit non-default model is configured', async () => {
+    const fetchImpl = vi.fn(async () =>
+      createSseResponse([
+        'data: {"model":"google/gemma-4-26b-a4b-it:free","choices":[{"delta":{"content":"Ok"}}]}\n\n',
+        'data: [DONE]\n\n',
+      ]),
+    );
+    const provider = createOpenRouterAiProvider({
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    const events = [];
+    for await (const event of provider.streamExplanation({
+      prompt,
+      session,
+      model: 'google/gemma-4-26b-a4b-it:free',
+      signal: new AbortController().signal,
+    })) {
+      events.push(event);
+    }
+    expect(events).toHaveLength(2);
+
+    const call = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(String(call[1].body)) as Record<string, unknown>;
+    expect(body.model).toBe('google/gemma-4-26b-a4b-it:free');
+    expect(body.models).toBeUndefined();
   });
 
   it('maps embedded SSE error payloads to AppError codes', async () => {

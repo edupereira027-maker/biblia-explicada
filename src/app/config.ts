@@ -8,6 +8,7 @@ export const DEFAULT_OPENROUTER_MODEL = 'openrouter/free';
 export const DEFAULT_OPENROUTER_FALLBACK_MODELS = [
   'google/gemma-4-26b-a4b-it:free',
   'nvidia/nemotron-3.5-lightning:free',
+  'google/gemma-4-31b-it:free',
   DEFAULT_OPENROUTER_MODEL,
 ] as const;
 export const MAX_PASSAGE_CHARS = 12000;

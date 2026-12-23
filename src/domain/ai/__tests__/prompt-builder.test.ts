@@ -85,6 +85,7 @@ describe('buildHistoricalContextPrompt', () => {
     expect(prompt.userPrompt).toContain('4. Permanecei em mim, e eu permanecerei em vós.');
     expect(prompt.userPrompt).toContain('5. Eu sou a videira, e vós os ramos.');
     expect(prompt.systemPrompt).toContain('prosa contínua');
+    expect(prompt.systemPrompt).toContain('2 a 4 parágrafos curtos');
     expect(prompt.systemPrompt).toContain('expectativa de vida');
     expect(prompt.systemPrompt).toContain('incertezas');
     expect(prompt.systemPrompt).not.toContain('## Em linguagem simples');
