@@ -7,9 +7,9 @@ Target: commit `e50e941` (`feat(ai): consultar contexto historico em aba dedicad
 - [x] **Bloco 1 — Intenção** *(aceito)*
 - [x] **Bloco 2 — Visão geral (broad strokes)** *(aceito)*
 - [x] **Bloco 3 — Domínio, prompt histórico e serviço de IA** *(aceito — alterado na revisão)*
-- [ ] **Bloco 4 — Gaveta unificada com abas (`ExplanationDrawer`)** *(pendente)*
+- [x] **Bloco 4 — Gaveta unificada com abas (`ExplanationDrawer`)** *(aceito)*
 - [x] **Bloco 5 — Acionadores na Bíblia e na Liturgia** *(aceito)*
-- [ ] **Bloco 6 — Orquestração de abas, cancelamento e retomada PKCE (`App.tsx`)** *(pendente)*
+- [x] **Bloco 6 — Orquestração de abas, cancelamento e retomada PKCE (`App.tsx`)** *(aceito)*
 - [x] **Bloco 7 — Periferia (testes, docs e protótipo)** *(aceito)*
 
 ---
