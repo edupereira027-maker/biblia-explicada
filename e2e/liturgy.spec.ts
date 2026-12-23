@@ -12,7 +12,7 @@ const MOCK_CATALOG_BIBLE_API = {
   ],
 };
 
-function buildMockVerses(bookName: string, count = 25) {
+function buildMockVerses(bookName: string, count = 80) {
   return Array.from({ length: count }, (_, idx) => ({
     verse: idx + 1,
     text: `${bookName} versículo ${idx + 1}: Palavra do Senhor proclamada na liturgia de hoje.`,
@@ -69,7 +69,7 @@ test('liturgy page on mobile 390×844: weekday/Sunday tabs, carousel sync, date 
       headers: { 'access-control-allow-origin': '*' },
       body: JSON.stringify({
         translation: { identifier: 'blivre', name: 'Bíblia Livre', language_code: 'por' },
-        verses: buildMockVerses(bookId, 30),
+        verses: buildMockVerses(bookId, 80),
       }),
     });
   });
