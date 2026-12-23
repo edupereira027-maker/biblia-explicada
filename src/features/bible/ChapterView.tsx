@@ -1,3 +1,4 @@
+import type { ExplanationMode } from '../../domain/ai';
 import { sanitizeLicenseUrl } from '../../domain/bible/helpers';
 import type { Passage, Translation } from '../../domain/bible/types';
 
@@ -13,7 +14,7 @@ export interface ChapterViewProps {
   readonly notice?: ChapterNotice | null;
   readonly selectedVerses?: readonly number[];
   readonly onToggleVerse?: (verseNumber: number) => void;
-  readonly onExplainChapter?: () => void;
+  readonly onExplainChapter?: (mode?: ExplanationMode) => void;
 }
 
 export function ChapterView({
@@ -88,14 +89,22 @@ export function ChapterView({
       ) : null}
 
       {onExplainChapter ? (
-        <div className="mb-4" style={{ fontFamily: 'var(--font-ui)' }}>
+        <div className="mb-4 flex flex-wrap gap-2" style={{ fontFamily: 'var(--font-ui)' }}>
           <button
             type="button"
-            onClick={onExplainChapter}
+            onClick={() => onExplainChapter('explanation')}
             data-testid="explain-chapter-top"
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 text-[13px] font-bold text-[var(--accent)]"
           >
             Explicar capítulo
+          </button>
+          <button
+            type="button"
+            onClick={() => onExplainChapter('historical-context')}
+            data-testid="historical-context-chapter-top"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 text-[13px] font-bold text-[var(--reading-fg)]"
+          >
+            Contexto histórico
           </button>
         </div>
       ) : null}
@@ -166,16 +175,26 @@ export function ChapterView({
           style={{ fontFamily: 'var(--font-ui)' }}
         >
           <span className="text-[13px] text-[var(--ink-secondary)]">
-            Quer um resumo em linguagem simples deste capítulo?
+            Quer entender melhor ou ver o contexto histórico deste capítulo?
           </span>
-          <button
-            type="button"
-            onClick={onExplainChapter}
-            data-testid="explain-chapter-footer"
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 text-[13px] font-bold text-[var(--accent)]"
-          >
-            Explicar capítulo
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => onExplainChapter('explanation')}
+              data-testid="explain-chapter-footer"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 text-[13px] font-bold text-[var(--accent)]"
+            >
+              Explicar capítulo
+            </button>
+            <button
+              type="button"
+              onClick={() => onExplainChapter('historical-context')}
+              data-testid="historical-context-chapter-footer"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 text-[13px] font-bold text-[var(--reading-fg)]"
+            >
+              Contexto histórico
+            </button>
+          </div>
         </div>
       ) : null}
     </article>

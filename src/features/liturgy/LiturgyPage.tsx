@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ExplanationMode } from '../../domain/ai';
 import type { BibleLanguage, TranslationId } from '../../domain/bible/types';
 import type {
   LiturgicalColor,
@@ -198,7 +199,12 @@ export interface LiturgyPageProps {
   readonly language?: BibleLanguage;
   readonly initialDate?: string;
   readonly activeOverlay?: ShellOverlay;
-  readonly onExplainReading?: (reading: LiturgicalReading, day: LiturgicalDay) => void;
+  readonly onExplainReading?: (
+    reading: LiturgicalReading,
+    day: LiturgicalDay,
+    mode?: ExplanationMode,
+  ) => void;
+  readonly onContextChange?: () => void;
 }
 
 type LoadState =
@@ -213,6 +219,7 @@ export function LiturgyPage({
   initialDate,
   activeOverlay = 'none',
   onExplainReading,
+  onContextChange,
 }: LiturgyPageProps) {
   const [selectedDate, setSelectedDate] = useState<string>(() => initialDate ?? getLocalDateIso());
   const [activeIndex, setActiveIndex] = useState(0);
@@ -222,8 +229,17 @@ export function LiturgyPage({
   const carouselRef = useRef<HTMLDivElement | null>(null);
   const programmaticTargetRef = useRef<number | null>(null);
   const programmaticTimerRef = useRef<number | null>(null);
+  const contextKeyRef = useRef(`${selectedDate}|${activeIndex}`);
   const isToday = selectedDate === getLocalDateIso();
   const formattedDate = useMemo(() => formatLocalDateLong(selectedDate), [selectedDate]);
+
+  useEffect(() => {
+    const nextKey = `${selectedDate}|${activeIndex}`;
+    if (contextKeyRef.current !== nextKey) {
+      contextKeyRef.current = nextKey;
+      onContextChange?.();
+    }
+  }, [activeIndex, onContextChange, selectedDate]);
 
   const clearProgrammaticScroll = useCallback(() => {
     programmaticTargetRef.current = null;
@@ -491,13 +507,24 @@ export function LiturgyPage({
           {activeReading && activeOverlay === 'none' ? (
             <div className="pointer-events-none fixed inset-x-0 bottom-[72px] z-30">
               <div className="mx-auto max-w-[640px] px-4">
-                <button
-                  type="button"
-                  onClick={() => onExplainReading?.(activeReading, state.day)}
-                  className="pointer-events-auto inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-[16px] bg-[var(--accent)] px-4 text-[14px] font-bold text-[var(--accent-ink)] shadow-[0_8px_22px_rgba(0,0,0,0.20)]"
-                >
-                  Explicar esta leitura
-                </button>
+                <div className="pointer-events-auto grid grid-cols-2 gap-2 rounded-[16px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] p-2 shadow-[0_8px_22px_rgba(0,0,0,0.20)]">
+                  <button
+                    type="button"
+                    onClick={() => onExplainReading?.(activeReading, state.day, 'explanation')}
+                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[10px] border-0 bg-[var(--accent)] px-3 text-[13.5px] font-bold text-[var(--accent-ink)]"
+                  >
+                    Explicar leitura
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onExplainReading?.(activeReading, state.day, 'historical-context')
+                    }
+                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--reading-bg)] px-3 text-[13.5px] font-bold text-[var(--reading-fg)]"
+                  >
+                    Contexto histórico
+                  </button>
+                </div>
               </div>
             </div>
           ) : null}

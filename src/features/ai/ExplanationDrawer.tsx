@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { GEMINI_WEB_URL } from '../../app/config';
 import type {
   Explanation,
+  ExplanationMode,
   ExplanationRequest,
   GeminiFallbackAdapter,
   PreparedPrompt,
@@ -33,10 +34,12 @@ export interface ExplanationDrawerProps {
   readonly request: ExplanationRequest;
   readonly state: ExplanationDrawerState;
   readonly geminiFallback: GeminiFallbackAdapter;
+  readonly activeTab?: ExplanationMode;
   readonly isStartingLogin?: boolean;
   readonly onClose: () => void;
   readonly onConnect: () => void;
   readonly onRetry: () => void;
+  readonly onSelectTab?: (tab: ExplanationMode) => void;
 }
 
 function getBadgeLabel(request: ExplanationRequest): string {
@@ -53,10 +56,12 @@ export function ExplanationDrawer({
   request,
   state,
   geminiFallback,
+  activeTab = 'explanation',
   isStartingLogin = false,
   onClose,
   onConnect,
   onRetry,
+  onSelectTab,
 }: ExplanationDrawerProps) {
   const [manualCopyPrompt, setManualCopyPrompt] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -67,7 +72,7 @@ export function ExplanationDrawer({
   useEffect(() => {
     setManualCopyPrompt(null);
     setCopyStatus('idle');
-  }, [request, state.status]);
+  }, [request, state.status, activeTab]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -159,6 +164,42 @@ export function ExplanationDrawer({
     });
   };
 
+  const renderHistoricalProse = (explanation: Explanation, isStreaming: boolean) => {
+    const raw = explanation.rawText;
+    const paragraphs = raw
+      .split(/\n\s*\n/)
+      .map((paragraph) => paragraph.trim())
+      .filter((paragraph) => paragraph.length > 0);
+    const items = paragraphs.length > 0 ? paragraphs : [raw];
+
+    return (
+      <div
+        data-testid="historical-context-prose"
+        className="flex flex-col gap-3.5 text-[var(--reading-fg)]"
+        style={{
+          fontFamily: 'var(--font-reading)',
+          fontSize: 'var(--reading-font-size)',
+          lineHeight: 1.72,
+        }}
+      >
+        {items.map((paragraph, index) => {
+          const isLast = index === items.length - 1;
+          return (
+            <p key={index} className="m-0 whitespace-pre-wrap">
+              {paragraph}
+              {isStreaming && isLast ? (
+                <span
+                  aria-hidden="true"
+                  className="ai-pulse ml-0.5 inline-block h-[1em] w-[2px] bg-[var(--accent)] align-text-bottom"
+                />
+              ) : null}
+            </p>
+          );
+        })}
+      </div>
+    );
+  };
+
   const renderGeminiBlock = () => {
     if (!activePrompt) {
       return null;
@@ -239,6 +280,38 @@ export function ExplanationDrawer({
               ×
             </button>
           </div>
+          <div
+            role="tablist"
+            aria-label="Modo de consulta"
+            className="mt-2.5 grid grid-cols-2 gap-1 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'explanation'}
+              onClick={() => onSelectTab?.('explanation')}
+              className={`min-h-[44px] cursor-pointer rounded-[9px] border-0 px-2 text-[13px] font-bold transition-colors ${
+                activeTab === 'explanation'
+                  ? 'bg-[var(--surface-raised)] text-[var(--accent)] shadow-sm'
+                  : 'bg-transparent text-[var(--ink-secondary)]'
+              }`}
+            >
+              Explicação
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'historical-context'}
+              onClick={() => onSelectTab?.('historical-context')}
+              className={`min-h-[44px] cursor-pointer rounded-[9px] border-0 px-2 text-[13px] font-bold transition-colors ${
+                activeTab === 'historical-context'
+                  ? 'bg-[var(--surface-raised)] text-[var(--accent)] shadow-sm'
+                  : 'bg-transparent text-[var(--ink-secondary)]'
+              }`}
+            >
+              Contexto histórico
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
@@ -263,8 +336,9 @@ export function ExplanationDrawer({
           {state.status === 'disconnected' ? (
             <div className="flex flex-col gap-3">
               <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3.5 text-[14px] leading-[1.55] text-[var(--reading-fg)]">
-                Você pode abrir esta explicação agora mesmo no Gemini com o texto já pronto, ou
-                conectar sua conta gratuita para ler a explicação direto aqui no app.
+                {activeTab === 'historical-context'
+                  ? 'Você pode consultar o contexto histórico agora mesmo no Gemini com o texto já pronto, ou conectar sua conta gratuita para ler direto aqui no app.'
+                  : 'Você pode abrir esta explicação agora mesmo no Gemini com o texto já pronto, ou conectar sua conta gratuita para ler a explicação direto aqui no app.'}
               </div>
               {renderGeminiBlock()}
               <button
@@ -290,19 +364,27 @@ export function ExplanationDrawer({
                 aria-hidden="true"
                 className="ai-pulse inline-block h-2.5 w-2.5 rounded-full bg-[var(--accent)]"
               />
-              <span>Preparando explicação…</span>
+              <span>
+                {activeTab === 'historical-context'
+                  ? 'Reunindo o contexto histórico… pode levar até 1 minuto.'
+                  : 'Preparando explicação…'}
+              </span>
             </div>
           ) : null}
 
           {state.status === 'streaming' ? (
             <div aria-live="polite" className="flex flex-col gap-4">
-              {renderSections(state.explanation, true)}
+              {activeTab === 'historical-context'
+                ? renderHistoricalProse(state.explanation, true)
+                : renderSections(state.explanation, true)}
             </div>
           ) : null}
 
           {state.status === 'complete' ? (
             <div className="flex flex-col gap-4">
-              {renderSections(state.explanation, false)}
+              {activeTab === 'historical-context'
+                ? renderHistoricalProse(state.explanation, false)
+                : renderSections(state.explanation, false)}
             </div>
           ) : null}
 

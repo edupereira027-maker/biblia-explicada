@@ -15,6 +15,17 @@ const SYSTEM_PROMPT = [
   'Na seção "Como aplicar hoje", traga um exemplo prático e concreto para a vida pessoal cotidiana.',
 ].join('\n');
 
+const HISTORICAL_CONTEXT_SYSTEM_PROMPT = [
+  'Você é um especialista em história antiga, arqueologia bíblica e cultura do Antigo Oriente Próximo e do mundo greco-romano, escrevendo em português do Brasil (pt-BR).',
+  'Sua tarefa é apresentar o contexto histórico e cultural da passagem bíblica fornecida, em prosa contínua e fluida (parágrafos naturais), sem usar cabeçalhos rígidos nem listas em tópicos.',
+  'Use linguagem acessível, precisa e fiel exclusivamente ao trecho fornecido pelo usuário, sem inventar versículos ou fatos.',
+  'Mesmo se a passagem estiver em outro idioma (espanhol ou inglês), responda sempre em pt-BR.',
+  'Aborde, quando relevantes para o trecho: costumes da época, condições sociais, econômicas, políticas ou religiosas, práticas cotidianas e paralelos culturais ou textuais conhecidos.',
+  'Ao mencionar expectativa de vida ou dados demográficos históricos, deixe claro o escopo populacional (por exemplo, distinguindo a média geral marcada pela alta mortalidade infantil da expectativa de quem chegava à idade adulta).',
+  'Quando houver lacunas de evidência, datação debatida ou autoria discutida pelos historiadores, declare essas incertezas de forma transparente sem apresentar hipóteses como certezas absolutas.',
+  'Não inclua citações bibliográficas formais nem transforme a resposta em sermão ou aplicação devocional.',
+].join('\n');
+
 export function measurePassageChars(request: ExplanationRequest): number {
   return request.passage.verses
     .map((verse) => `${verse.number}. ${verse.text}`)
@@ -28,25 +39,8 @@ export function isPassageTooLong(
   return measurePassageChars(request) > maxChars;
 }
 
-export function buildExplanationPrompt(
-  request: ExplanationRequest,
-  maxChars: number = DEFAULT_MAX_PASSAGE_CHARS,
-): PreparedPrompt {
+export function formatPassageHeader(request: ExplanationRequest): readonly string[] {
   const { passage, source } = request;
-  const literalVerses = passage.verses
-    .map((verse) => `${verse.number}. ${verse.text}`)
-    .join('\n');
-  const characterCount = literalVerses.length;
-
-  if (characterCount > maxChars) {
-    throw new AppError({
-      code: 'UNAVAILABLE',
-      message:
-        'Este capítulo passa de 12.000 caracteres. Toque nos versículos que deseja estudar e explique em blocos menores.',
-      retryable: false,
-    });
-  }
-
   const contextLines: string[] = [
     `Referência: ${passage.referenceLabel}`,
     `Tradução: ${passage.translationName} (${passage.language.toUpperCase()})`,
@@ -66,6 +60,44 @@ export function buildExplanationPrompt(
     );
   }
 
+  return contextLines;
+}
+
+function preparePassageInput(
+  request: ExplanationRequest,
+  maxChars: number,
+  tooLongMessage: string,
+): { readonly contextLines: readonly string[]; readonly literalVerses: string; readonly characterCount: number } {
+  const literalVerses = request.passage.verses
+    .map((verse) => `${verse.number}. ${verse.text}`)
+    .join('\n');
+  const characterCount = literalVerses.length;
+
+  if (characterCount > maxChars) {
+    throw new AppError({
+      code: 'UNAVAILABLE',
+      message: tooLongMessage,
+      retryable: false,
+    });
+  }
+
+  return {
+    contextLines: formatPassageHeader(request),
+    literalVerses,
+    characterCount,
+  };
+}
+
+export function buildExplanationPrompt(
+  request: ExplanationRequest,
+  maxChars: number = DEFAULT_MAX_PASSAGE_CHARS,
+): PreparedPrompt {
+  const { contextLines, literalVerses, characterCount } = preparePassageInput(
+    request,
+    maxChars,
+    'Este capítulo passa de 12.000 caracteres. Toque nos versículos que deseja estudar e explique em blocos menores.',
+  );
+
   const userPrompt = [
     ...contextLines,
     '',
@@ -79,6 +111,35 @@ export function buildExplanationPrompt(
 
   return {
     systemPrompt: SYSTEM_PROMPT,
+    userPrompt,
+    combinedPromptForGemini,
+    characterCount,
+  };
+}
+
+export function buildHistoricalContextPrompt(
+  request: ExplanationRequest,
+  maxChars: number = DEFAULT_MAX_PASSAGE_CHARS,
+): PreparedPrompt {
+  const { contextLines, literalVerses, characterCount } = preparePassageInput(
+    request,
+    maxChars,
+    'Este trecho passa de 12.000 caracteres. Para manter a resposta fiel ao texto, volte e selecione menos versículos.',
+  );
+
+  const userPrompt = [
+    ...contextLines,
+    '',
+    'Texto exato da passagem:',
+    literalVerses,
+    '',
+    'Apresente o contexto histórico e cultural exclusivamente do trecho acima em português do Brasil, em prosa contínua sem cabeçalhos rígidos, explicando costumes, condições sociais e paralelos relevantes e declarando eventuais incertezas ou datações debatidas.',
+  ].join('\n');
+
+  const combinedPromptForGemini = `${HISTORICAL_CONTEXT_SYSTEM_PROMPT}\n\n${userPrompt}`;
+
+  return {
+    systemPrompt: HISTORICAL_CONTEXT_SYSTEM_PROMPT,
     userPrompt,
     combinedPromptForGemini,
     characterCount,

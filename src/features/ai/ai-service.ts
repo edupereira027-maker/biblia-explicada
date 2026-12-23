@@ -6,6 +6,7 @@ import {
 } from '../../app/config';
 import {
   buildExplanationPrompt,
+  buildHistoricalContextPrompt,
   parseExplanation,
 } from '../../domain/ai';
 import type {
@@ -63,6 +64,27 @@ function safeMeasure(name: string, startMark: string, endMark: string): void {
   }
 }
 
+function buildModeExplanation(
+  request: ExplanationRequest,
+  rawText: string,
+  model: string,
+): Explanation {
+  if (request.mode === 'historical-context') {
+    const trimmed = rawText.trim();
+    return {
+      referenceLabel: request.passage.referenceLabel,
+      sections: trimmed ? [{ kind: 'raw', heading: '', content: trimmed }] : [],
+      rawText,
+      model,
+      generatedAt: new Date().toISOString(),
+    };
+  }
+  return parseExplanation(rawText, {
+    referenceLabel: request.passage.referenceLabel,
+    model,
+  });
+}
+
 export function createAiService(options: AiServiceOptions): AiService {
   const model = options.model ?? getOpenRouterModel();
   const firstTokenTimeoutMs = options.firstTokenTimeoutMs ?? FIRST_TOKEN_TIMEOUT_MS;
@@ -74,6 +96,9 @@ export function createAiService(options: AiServiceOptions): AiService {
     maxPassageChars,
 
     preparePrompt(request: ExplanationRequest): PreparedPrompt {
+      if (request.mode === 'historical-context') {
+        return buildHistoricalContextPrompt(request, maxPassageChars);
+      }
       return buildExplanationPrompt(request, maxPassageChars);
     },
 
@@ -132,10 +157,7 @@ export function createAiService(options: AiServiceOptions): AiService {
             }
             armTimer(chunkIdleTimeoutMs);
             accumulated += event.text;
-            const partial = parseExplanation(accumulated, {
-              referenceLabel: request.passage.referenceLabel,
-              model: activeModel,
-            });
+            const partial = buildModeExplanation(request, accumulated, activeModel);
             callbacks.onDelta(accumulated, partial);
           } else if (event.type === 'done') {
             activeModel = event.model || activeModel;
@@ -164,10 +186,7 @@ export function createAiService(options: AiServiceOptions): AiService {
           });
         }
 
-        const finalExplanation = parseExplanation(accumulated, {
-          referenceLabel: request.passage.referenceLabel,
-          model: activeModel,
-        });
+        const finalExplanation = buildModeExplanation(request, accumulated, activeModel);
         safeMark(MARK_COMPLETE);
         safeMeasure(MARK_COMPLETE, MARK_START, MARK_COMPLETE);
         callbacks.onComplete(finalExplanation);
