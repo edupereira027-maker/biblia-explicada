@@ -6,7 +6,7 @@ export const PWA_ACCENT_COLOR = '#60A5FA';
 
 export const PWA_MANIFEST: Partial<ManifestOptions> = {
   name: 'Bíblia Explicada',
-  short_name: 'Bíblia',
+  short_name: 'Bíblia Explicada',
   description:
     'Leitura diária da Bíblia Sagrada em traduções gratuitas (PT, ES, EN) com conforto visual e foco no texto.',
   lang: 'pt-BR',
