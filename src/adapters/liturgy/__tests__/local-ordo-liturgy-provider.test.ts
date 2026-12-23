@@ -80,6 +80,20 @@ describe('LocalOrdoLiturgyProvider', () => {
     expect(dec27.readings.map((r) => r.bookId)).toEqual(['SIR', 'PSA', 'COL', 'LUK']);
   });
 
+  it('resolves perpetual cycle-indexed readings beyond 2027 without annual updates', async () => {
+    const dec23Future = await provider.getDaySchedule('2030-12-23');
+    expect(dec23Future.readings.map((r) => r.referenceLabel)).toEqual([
+      'Ml 3,1-4.23-24',
+      'Sl 24(25),4-5ab.8-9.10 e 14',
+      'Lc 1,57-66',
+    ]);
+
+    const dec24Future = await provider.getDaySchedule('2030-12-24');
+    expect(dec24Future.readings.map((r) => r.bookId)).toEqual(['2SA', 'PSA', 'LUK']);
+    expect(dec24Future.readings[0].referenceLabel).toBe('2Sm 7,1-5.8b-12.14a.16');
+    expect(dec24Future.readings[2].referenceLabel).toBe('Lc 1,67-79');
+  });
+
   it('propagates AbortError when signal is aborted', async () => {
     const controller = new AbortController();
     controller.abort();

@@ -490,6 +490,7 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
 
   // 4. Christmas Time
   if (utcMs > christmasMs || utcMs <= baptismMs) {
+    const isChristmasOctaveFeria = !isSunday && monthDay >= '12-26' && monthDay <= '12-31';
     const title = isSunday
       ? 'Domingo do Tempo do Natal'
       : `${weekdayName} do Tempo do Natal`;
@@ -500,7 +501,11 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
       isSolemnity: false,
       hasSecondReading: isSunday,
       weekNumber: 1,
-      lectionaryKey: isSunday ? 'christmas-sunday' : `christmas-w1-${dayOfWeek}`,
+      lectionaryKey: isSunday
+        ? 'christmas-sunday'
+        : isChristmasOctaveFeria
+          ? monthDay
+          : `christmas-w1-${dayOfWeek}`,
     });
   }
 
