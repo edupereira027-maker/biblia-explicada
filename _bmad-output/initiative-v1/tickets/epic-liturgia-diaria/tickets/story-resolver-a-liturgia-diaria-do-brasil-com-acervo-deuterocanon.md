@@ -26,7 +26,7 @@ hitl: false
 risk: high
 tracker_id: "16"
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/16"
-tracker_status: backlog
+tracker_status: done
 ---
 
 # Resolver a liturgia diária do Brasil com acervo deuterocanônico em domínio público

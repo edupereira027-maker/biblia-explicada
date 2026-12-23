@@ -29,6 +29,7 @@ after:
   - epic-preferencias-leitura
 refined: true
 risk: high
+status: done
 ---
 
 # E03: Liturgia diária católica

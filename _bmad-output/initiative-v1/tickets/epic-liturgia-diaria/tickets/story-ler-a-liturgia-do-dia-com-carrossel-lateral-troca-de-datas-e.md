@@ -30,7 +30,7 @@ hitl: false
 risk: medium
 tracker_id: "17"
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/17"
-tracker_status: backlog
+tracker_status: done
 ---
 
 # Ler a liturgia do dia com carrossel lateral, troca de datas e preferências visuais
