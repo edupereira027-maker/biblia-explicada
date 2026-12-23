@@ -22,7 +22,7 @@ after: []
 refined: true
 hitl: false
 risk: medium
-tracker_status: backlog
+tracker_status: done
 ---
 
 # Consultar contexto histórico em aba dedicada na janela de IA (Bíblia e Liturgia)
