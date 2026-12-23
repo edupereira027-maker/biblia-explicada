@@ -19,10 +19,15 @@ sources:
   - _bmad-output/initiative-v1/prd-biblia-explicada-v1/prd-biblia-explicada-v1.md
 companions:
   - _bmad-output/initiative-v1/prd-biblia-explicada-v1/prd-biblia-explicada-v1.md
+  - _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md
+  - _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md
+  - _bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md
+  - _bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/arch-epic-liturgia-diaria.md
+  - _bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml
 after:
   - epic-leitor-biblia-pwa
   - epic-preferencias-leitura
-refined: false
+refined: true
 risk: high
 ---
 
@@ -50,6 +55,19 @@ O usuário abre a liturgia de um dia comum ou domingo e arrasta a tela lateralme
 - **INV-3 — Zero segredos no repositório:** The repository shall contain zero API keys, user tokens, or private credentials.
 - **INV-4 — Dados apenas no aparelho:** The application shall store Reading Preferences and the User AI Session exclusively on the user device.
 
+## Requirements
+
+- **E03-REQ-01 — Exibição da data e tempo litúrgico:** WHEN the user opens `/liturgia`, the liturgy screen shall display today's local date and liturgical title.
+- **E03-REQ-02 — Resolução do calendário litúrgico brasileiro:** WHEN the app resolves a date, the liturgy service shall return the Brazilian liturgical schedule with 3 weekday or 4 Sunday/solemnity readings (`OKR-3`).
+- **E03-REQ-03 — Carregamento de leituras nas traduções abertas:** WHEN loading a liturgical day, the liturgy service shall fetch each reading's exact verse ranges from the active open Bible translation (`OKR-3`, `INV-1`).
+- **E03-REQ-04 — Fallback deuterocanônico em domínio público:** IF a Portuguese deuterocanonical book is unavailable in the active translation, THEN the liturgy service shall load it locally with attribution (`OKR-3`, `INV-1`).
+- **E03-REQ-05 — Navegação lateral e abas sincronizadas:** WHEN the user swipes horizontally or taps a reading tab, the liturgy screen shall switch smoothly between 1st reading, psalm, 2nd reading, and gospel (`OKR-1`).
+- **E03-REQ-06 — Navegação entre datas e retorno para Hoje:** WHEN the user selects another date, the liturgy screen shall load that date's readings and display a one-tap "Hoje" return button (`OKR-1`).
+- **E03-REQ-07 — Aplicação das preferências visuais:** WHEN the liturgy screen renders readings, the liturgy screen shall apply the device's saved font size and background theme immediately (`OKR-1`, `INV-4`).
+- **E03-REQ-08 — Desempenho de carregamento e cache:** WHEN the user loads a liturgical day, the liturgy service shall render readings within 3 seconds and record local load timing (`OKR-4`).
+- **E03-REQ-09 — Estrutura pronta para explicação com IA:** WHEN a liturgical reading is rendered, the liturgy screen shall expose its exact reference and trimmed passage for AI explanation (`OKR-3`).
+- **E03-REQ-10 — Tratamento de falha de rede e cancelamento:** IF loading a liturgical day fails due to network error, THEN the liturgy screen shall display a retry prompt without blocking navigation (`OKR-1`).
+
 ## Done when
 
 - Em 1 dia comum e 1 domingo (com 2ª leitura), a liturgia carrega em ≤ 3s e o usuário arrasta lateralmente entre 1ª leitura, salmo, 2ª leitura (quando houver) e evangelho sem quebra de layout (`OKR-1`, `OKR-4`).
@@ -68,9 +86,16 @@ O usuário abre a liturgia de um dia comum ou domingo e arrasta a tela lateralme
 
 - parent — _bmad-output/initiative-v1/initiative-v1.md, section Capabilities
 - prd — _bmad-output/initiative-v1/prd-biblia-explicada-v1/prd-biblia-explicada-v1.md, section Epic map (E03)
+- ux — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md
+- ux — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md, section Fluxo 2
+- arch — _bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md
+- arch-epic — _bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/arch-epic-liturgia-diaria.md
+- contract — _bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml
 
 ## Notes
 
 - Saved from PRD: Primeira leitura, salmo, segunda leitura (quando houver) e evangelho aparecem lado a lado e o usuário arrasta a tela para ver a próxima leitura; Opção A (calendário público + texto das traduções abertas, nunca CNBB); Opção B (texto em domínio público embutido no projeto para deuterocanônicos em PT, ex.: Figueiredo).
-- Open question: OQ-1 — Confirmar qual edição em domínio público para livros deuterocanônicos em PT (ex.: Padre António Pereira de Figueiredo), repositório confiável e em quais livros entra como fallback das APIs (owner: E03 / autor, no detalhamento de E03).
-- Open question: OQ-2 — Escolher a fonte aberta das referências do calendário/lecionário católico do Brasil (ex.: LiturgicalCalendarAPI `/calendar/nation/BR`, dataset aberto ou cálculo local do Ordo) (owner: E03, no detalhamento de E03).
+- Decision (2026-12-23): `OQ-1` fechada via `AD-13` — adotada a edição **Bíblia Figueiredo (Toma e Lê)** (`revinsoftware/biblia-figueiredo`, `CC-BY-4.0`) em `public/pd-bible/pt/{BOOK_ID}.json` sob lazy-load com atribuição obrigatória.
+- Decision (2026-12-23): `OQ-2` fechada via `AD-12` — adotado motor local determinístico do Ordo + tabelas estáticas de citações USFM do Lecionário (`LocalOrdoLiturgyProvider`) como fonte primária, mantendo a porta `LiturgyProvider` extensível.
+- Decision (2026-12-23): Seguir sem `ux-epic` dedicado para `E03`, adotando os contratos de `DESIGN.md` e `EXPERIENCE.md` (Fluxo 2).
+- Decision (2026-12-23): Corte aprovado em 2 stories em trilha única — Story 1 (motor Ordo + lecionário + fallback Figueiredo `CC-BY-4.0`, `plan_checkpoint = true`) seguida da Story 2 (tela `/liturgia` com carrossel `scroll-snap`, troca de datas, preferências de `E02` e E2E mobile).

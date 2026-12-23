@@ -1,0 +1,63 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Resolver a liturgia diária do Brasil com acervo deuterocanônico em domínio público"
+description = "O motor local do Ordo brasileiro resolve as 3 leituras de dias comuns e 4 leituras de domingos/solenidades com recorte exato de versículos nas traduções abertas e fallback automático para a Bíblia Figueiredo (CC-BY-4.0) em livros deuterocanônicos. O serviço registra o tempo local de carregamento e entrega cada leitura estruturada para exibição e explicação com IA."
+verify = "Executar a suíte de testes do serviço de liturgia cobrindo 1 dia comum, 1 domingo/solenidade com 2ª leitura, datas móveis (Páscoa, Cinzas, Corpus Christi, Advento) e 1 leitura deuterocanônica PT servida de public/pd-bible/pt/ com atribuição CC-BY-4.0 e medida liturgy:load-day."
+covers = [
+  "E03-REQ-02",
+  "E03-REQ-03",
+  "E03-REQ-04",
+  "E03-REQ-08",
+  "E03-REQ-09",
+]
+okrs = ["OKR-3", "OKR-4"]
+invariants = ["INV-1", "INV-3"]
+context = [
+  "_bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/arch-epic-liturgia-diaria.md",
+  "_bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml",
+  "_bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md",
+]
+after = ["epic-leitor-biblia-pwa"]
+hitl = false
+risk = "high"
+plan_checkpoint = true
+references = [
+  "architecture — _bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/arch-epic-liturgia-diaria.md (AD-12, AD-13, AD-15)",
+  "contract — _bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml",
+  "architecture — _bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md (AD-2, AD-3, AD-5)",
+]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Ler a liturgia do dia com carrossel lateral, troca de datas e preferências visuais"
+description = "A tela /liturgia exibe a data local e o tempo litúrgico do dia, permitindo arrastar lateralmente ou tocar nas abas em pílula entre 1ª Leitura, Salmo, 2ª Leitura e Evangelho com as preferências visuais de E02 aplicadas na hora. O usuário também navega entre datas com retorno em 1 toque para Hoje, recebe aviso de erro recuperável sem travar e tem o gancho pronto para explicação com IA."
+verify = "Em viewport mobile (390x844), abrir /liturgia em um dia comum e em um domingo, arrastar lateralmente e tocar nas abas sincronizadas, trocar a data e voltar com Hoje, confirmar fonte/tema de E02 aplicados, testar erro de rede com Tentar novamente e validar E2E Playwright."
+covers = [
+  "E03-REQ-01",
+  "E03-REQ-05",
+  "E03-REQ-06",
+  "E03-REQ-07",
+  "E03-REQ-09",
+  "E03-REQ-10",
+]
+okrs = ["OKR-1", "OKR-3", "OKR-4"]
+invariants = ["INV-1", "INV-4"]
+context = [
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/arch-epic-liturgia-diaria.md",
+  "_bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml",
+]
+after = [1, "epic-preferencias-leitura"]
+hitl = false
+risk = "medium"
+references = [
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#key-flows",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/arch-epic-liturgia-diaria.md (AD-14)",
+  "contract — _bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml",
+]
+refine = true

@@ -1,0 +1,78 @@
+version: 1
+epic: epic-liturgia-diaria
+owner: E03
+consumers:
+  - E04
+canonical_modules:
+  - src/domain/liturgy/types.ts
+  - src/adapters/pd-local/local-pd-bible-provider.ts
+  - src/adapters/liturgy/local-ordo-liturgy-provider.ts
+  - public/pd-bible/pt/{BOOK_ID}.json
+
+types:
+  LiturgicalSeason:
+    enum: [advent, christmas, lent, triduum, easter, ordinary]
+  LiturgicalColor:
+    enum: [green, white, purple, red, rose]
+  LiturgicalReadingSlot:
+    enum: [first-reading, psalm, second-reading, gospel]
+  VerseRange:
+    fields:
+      chapter: number
+      startVerse: number
+      endVerse: number
+  LiturgicalReadingRef:
+    fields:
+      slot: LiturgicalReadingSlot
+      label: string
+      bookId: UsfmBookId
+      ranges: VerseRange[]
+      referenceLabel: string
+      psalmResponse: string?
+  LiturgicalReading:
+    fields:
+      slot: LiturgicalReadingSlot
+      label: string
+      referenceLabel: string
+      psalmResponse: string?
+      passage: Passage
+      usedFallbackPd: boolean
+      attribution: string?
+  LiturgicalDaySchedule:
+    fields:
+      date: string # YYYY-MM-DD local device timezone
+      title: string
+      season: LiturgicalSeason
+      color: LiturgicalColor
+      sundayCycle: A | B | C
+      weekdayCycle: I | II
+      readings: LiturgicalReadingRef[]
+  LiturgicalDay:
+    fields:
+      date: string
+      title: string
+      season: LiturgicalSeason
+      color: LiturgicalColor
+      readings: LiturgicalReading[]
+
+ports:
+  LiturgyProvider:
+    methods:
+      getDaySchedule:
+        params:
+          dateIso: string
+          signal: AbortSignal?
+        returns: Promise<LiturgicalDaySchedule>
+
+static_assets:
+  pd_bible_pt:
+    path_pattern: /pd-bible/pt/{BOOK_ID}.json
+    source_repo: https://github.com/revinsoftware/biblia-figueiredo
+    license: CC-BY-4.0
+    attribution: "Bíblia Figueiredo, edição Toma e Lê (tomaele.com.br)"
+    books: [TOB, JDT, WIS, SIR, BAR, 1MA, 2MA]
+    workbox_cache: pd-bible-pt-v1
+
+telemetry:
+  measures:
+    - liturgy:load-day
