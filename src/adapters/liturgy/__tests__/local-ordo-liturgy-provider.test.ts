@@ -42,6 +42,30 @@ describe('LocalOrdoLiturgyProvider', () => {
     expect(ash.readings).toHaveLength(3);
   });
 
+  it('returns the exact Advent feria readings for December 23 (2026-12-23)', async () => {
+    const schedule = await provider.getDaySchedule('2026-12-23');
+    expect(schedule.season).toBe('advent');
+    expect(schedule.color).toBe('purple');
+    expect(schedule.readings).toHaveLength(3);
+    expect(schedule.readings.map((r) => r.referenceLabel)).toEqual([
+      'Ml 3,1-4.23-24',
+      'Sl 24(25),4-5ab.8-9.10 e 14',
+      'Lc 1,57-66',
+    ]);
+    expect(schedule.readings[1].psalmResponse).toBe('Lc 21,28');
+    expect(schedule.readings[0].ranges).toEqual([
+      { chapter: 3, startVerse: 1, endVerse: 4 },
+      { chapter: 3, startVerse: 23, endVerse: 24 },
+    ]);
+    expect(schedule.readings[1].ranges).toEqual([
+      { chapter: 25, startVerse: 4, endVerse: 5 },
+      { chapter: 25, startVerse: 8, endVerse: 9 },
+      { chapter: 25, startVerse: 10, endVerse: 10 },
+      { chapter: 25, startVerse: 14, endVerse: 14 },
+    ]);
+    expect(schedule.readings[2].ranges).toEqual([{ chapter: 1, startVerse: 57, endVerse: 66 }]);
+  });
+
   it('propagates AbortError when signal is aborted', async () => {
     const controller = new AbortController();
     controller.abort();
