@@ -74,7 +74,7 @@ describe('createAiService', () => {
       },
     };
 
-    const service = createAiService({ provider, firstTokenTimeoutMs: 15000 });
+    const service = createAiService({ provider });
     const prompt = service.preparePrompt(request);
 
     const promise = service.streamExplanation({
@@ -86,7 +86,9 @@ describe('createAiService', () => {
     });
 
     const expectation = expect(promise).rejects.toMatchObject({ code: 'NETWORK' });
-    await vi.advanceTimersByTimeAsync(15000);
+    await vi.advanceTimersByTimeAsync(59999);
+    expect(aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
     await expectation;
     expect(aborted).toBe(true);
   });
