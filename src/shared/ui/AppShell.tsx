@@ -109,6 +109,14 @@ export function AppShell({
                 >
                   Aa
                 </button>
+
+                <span
+                  aria-label={`Versão ${__APP_VERSION__}`}
+                  title={`Versão v${__APP_VERSION__}`}
+                  className="text-[11px] font-medium tabular-nums text-[var(--ink-secondary)] select-none"
+                >
+                  v{__APP_VERSION__}
+                </span>
               </div>
             </>
           ) : (
@@ -116,25 +124,35 @@ export function AppShell({
               <span className="text-[15px] font-bold tracking-[-0.01em] text-[var(--reading-fg)]">
                 Liturgia Diária
               </span>
-              <button
-                type="button"
-                disabled={!prefsEnabled}
-                aria-disabled={!prefsEnabled ? 'true' : undefined}
-                aria-expanded={prefsEnabled ? prefsActive : undefined}
-                aria-haspopup={prefsEnabled ? 'dialog' : undefined}
-                onClick={onOpenPreferences}
-                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] border px-2.5 text-[13px] font-bold ${
-                  prefsEnabled ? 'cursor-pointer' : 'cursor-default'
-                } ${
-                  prefsActive
-                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--surface-raised)] text-[var(--reading-fg)]'
-                }`}
-                aria-label="Preferências de leitura"
-                title="Preferências de leitura"
-              >
-                Aa
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={!prefsEnabled}
+                  aria-disabled={!prefsEnabled ? 'true' : undefined}
+                  aria-expanded={prefsEnabled ? prefsActive : undefined}
+                  aria-haspopup={prefsEnabled ? 'dialog' : undefined}
+                  onClick={onOpenPreferences}
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] border px-2.5 text-[13px] font-bold ${
+                    prefsEnabled ? 'cursor-pointer' : 'cursor-default'
+                  } ${
+                    prefsActive
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--surface-raised)] text-[var(--reading-fg)]'
+                  }`}
+                  aria-label="Preferências de leitura"
+                  title="Preferências de leitura"
+                >
+                  Aa
+                </button>
+
+                <span
+                  aria-label={`Versão ${__APP_VERSION__}`}
+                  title={`Versão v${__APP_VERSION__}`}
+                  className="text-[11px] font-medium tabular-nums text-[var(--ink-secondary)] select-none"
+                >
+                  v{__APP_VERSION__}
+                </span>
+              </div>
             </div>
           )}
         </div>
