@@ -1,0 +1,24 @@
+{
+  "entries": {
+    "advent-1": [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "JER", "ranges": [{ "chapter": 33, "startVerse": 14, "endVerse": 16 }], "referenceLabel": "Jr 33,14-16" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 25, "startVerse": 4, "endVerse": 5 }, { "chapter": 25, "startVerse": 8, "endVerse": 10 }], "referenceLabel": "Sl 24(25),4-5.8-10" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1TH", "ranges": [{ "chapter": 3, "startVerse": 12, "endVerse": 13 }, { "chapter": 4, "startVerse": 1, "endVerse": 2 }], "referenceLabel": "1Ts 3,12—4,2" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "LUK", "ranges": [{ "chapter": 21, "startVerse": 25, "endVerse": 28 }, { "chapter": 21, "startVerse": 34, "endVerse": 36 }], "referenceLabel": "Lc 21,25-28.34-36" }
+    ]
+  },
+  "fallback": [
+    [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "SIR", "ranges": [{ "chapter": 27, "startVerse": 4, "endVerse": 7 }], "referenceLabel": "Eclo 27,4-7" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 92, "startVerse": 2, "endVerse": 3 }, { "chapter": 92, "startVerse": 13, "endVerse": 16 }], "referenceLabel": "Sl 91(92),2-3.13-16" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1CO", "ranges": [{ "chapter": 15, "startVerse": 54, "endVerse": 58 }], "referenceLabel": "1Cor 15,54-58" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "LUK", "ranges": [{ "chapter": 6, "startVerse": 39, "endVerse": 45 }], "referenceLabel": "Lc 6,39-45" }
+    ],
+    [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "BAR", "ranges": [{ "chapter": 5, "startVerse": 1, "endVerse": 9 }], "referenceLabel": "Br 5,1-9" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 126, "startVerse": 1, "endVerse": 6 }], "referenceLabel": "Sl 125(126),1-6" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "PHP", "ranges": [{ "chapter": 1, "startVerse": 4, "endVerse": 6 }, { "chapter": 1, "startVerse": 8, "endVerse": 11 }], "referenceLabel": "Fl 1,4-6.8-11" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "LUK", "ranges": [{ "chapter": 3, "startVerse": 1, "endVerse": 6 }], "referenceLabel": "Lc 3,1-6" }
+    ]
+  ]
+}

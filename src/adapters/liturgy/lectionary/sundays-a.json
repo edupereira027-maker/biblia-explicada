@@ -1,0 +1,36 @@
+{
+  "entries": {
+    "advent-1": [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ISA", "ranges": [{ "chapter": 2, "startVerse": 1, "endVerse": 5 }], "referenceLabel": "Is 2,1-5" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 122, "startVerse": 1, "endVerse": 2 }, { "chapter": 122, "startVerse": 4, "endVerse": 9 }], "referenceLabel": "Sl 121(122),1-2.4-9" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "ROM", "ranges": [{ "chapter": 13, "startVerse": 11, "endVerse": 14 }], "referenceLabel": "Rm 13,11-14a" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 24, "startVerse": 37, "endVerse": 44 }], "referenceLabel": "Mt 24,37-44" }
+    ],
+    "advent-4": [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ISA", "ranges": [{ "chapter": 7, "startVerse": 10, "endVerse": 14 }], "referenceLabel": "Is 7,10-14" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 24, "startVerse": 1, "endVerse": 6 }], "referenceLabel": "Sl 23(24),1-6" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "ROM", "ranges": [{ "chapter": 1, "startVerse": 1, "endVerse": 7 }], "referenceLabel": "Rm 1,1-7" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 1, "startVerse": 18, "endVerse": 24 }], "referenceLabel": "Mt 1,18-24" }
+    ]
+  },
+  "fallback": [
+    [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ISA", "ranges": [{ "chapter": 55, "startVerse": 6, "endVerse": 9 }], "referenceLabel": "Is 55,6-9" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 145, "startVerse": 2, "endVerse": 3 }, { "chapter": 145, "startVerse": 8, "endVerse": 9 }], "referenceLabel": "Sl 144(145),2-3.8-9" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "PHP", "ranges": [{ "chapter": 1, "startVerse": 20, "endVerse": 24 }], "referenceLabel": "Fl 1,20c-24" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 20, "startVerse": 1, "endVerse": 16 }], "referenceLabel": "Mt 20,1-16a" }
+    ],
+    [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "WIS", "ranges": [{ "chapter": 12, "startVerse": 13, "endVerse": 13 }, { "chapter": 12, "startVerse": 16, "endVerse": 19 }], "referenceLabel": "Sb 12,13.16-19" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 86, "startVerse": 5, "endVerse": 6 }, { "chapter": 86, "startVerse": 9, "endVerse": 10 }], "referenceLabel": "Sl 85(86),5-6.9-10" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "ROM", "ranges": [{ "chapter": 8, "startVerse": 26, "endVerse": 27 }], "referenceLabel": "Rm 8,26-27" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 13, "startVerse": 24, "endVerse": 30 }], "referenceLabel": "Mt 13,24-30" }
+    ],
+    [
+      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "SIR", "ranges": [{ "chapter": 15, "startVerse": 16, "endVerse": 21 }], "referenceLabel": "Eclo 15,16-21" },
+      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 119, "startVerse": 1, "endVerse": 2 }, { "chapter": 119, "startVerse": 4, "endVerse": 5 }], "referenceLabel": "Sl 118(119),1-2.4-5" },
+      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1CO", "ranges": [{ "chapter": 2, "startVerse": 6, "endVerse": 10 }], "referenceLabel": "1Cor 2,6-10" },
+      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 5, "startVerse": 17, "endVerse": 20 }], "referenceLabel": "Mt 5,17-20" }
+    ]
+  ]
+}
