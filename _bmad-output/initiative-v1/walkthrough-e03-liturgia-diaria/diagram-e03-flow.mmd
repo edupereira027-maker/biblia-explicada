@@ -1,0 +1,35 @@
+﻿sequenceDiagram
+    participant App as App [atualizado]
+    participant Page as LiturgyPage [novo]
+    participant Service as LiturgyService [novo]
+    participant OrdoProv as LocalOrdoLiturgyProvider [novo]
+    participant Ordo as ordo.ts + lectionary JSON [novo]
+    participant Bible as BibleProvider (aberto)
+    participant LocalPd as LocalPdBibleProvider [novo]
+    participant Trim as trimPassageByRanges [novo]
+
+    App->>Page: renderiza rota /liturgia injetando LiturgyService
+    Page->>Service: chama loadDay(dateIso, translationId, signal)
+    Service->>OrdoProv: chama getDaySchedule(dateIso, signal)
+    OrdoProv->>Ordo: calcula Ordo e importa tabela JSON do ciclo/santoral
+    Ordo-->>OrdoProv: retorna LiturgicalDaySchedule (3 ou 4 refs USFM)
+    OrdoProv-->>Service: retorna cronograma do dia
+
+    loop para cada capítulo único necessário
+        alt livro deuterocanônico em PT
+            Service->>LocalPd: consulta capítulo em /pd-bible/pt/{BOOK}.json
+            LocalPd-->>Service: retorna Passage (Figueiredo CC-BY-4.0)
+        else tradução aberta ativa
+            Service->>Bible: busca capítulo na tradução ativa
+            Bible-->>Service: retorna Passage (ou erro NOT_FOUND/UNAVAILABLE)
+            opt erro em deuterocanônico PT
+                Service->>LocalPd: faz fallback para Figueiredo CC-BY-4.0
+                LocalPd-->>Service: retorna Passage com atribuição
+            end
+        end
+    end
+
+    Service->>Trim: recorta versículos exatos por VerseRange
+    Trim-->>Service: retorna Passage recortado (scope: verses)
+    Service-->>Page: registra performance liturgy:load-day e retorna LiturgicalDay
+    Page-->>Page: exibe abas sincronizadas, carrossel scroll-snap e gancho onExplainReading

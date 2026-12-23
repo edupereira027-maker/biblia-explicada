@@ -9,6 +9,7 @@ import type {
 } from '../../domain/liturgy/types';
 import { isAppError } from '../../domain/shared/app-error';
 import { getLocalDateIso } from '../../domain/shared/local-date';
+import type { ShellOverlay } from '../../shared/ui/AppShell';
 import { LiturgyErrorState } from './LiturgyErrorState';
 import { LiturgySkeleton } from './LiturgySkeleton';
 import type { LiturgyService } from './liturgy-service';
@@ -88,6 +89,86 @@ function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError';
 }
 
+const LETTER_FULL_TITLES: Readonly<Record<string, string>> = {
+  ROM: 'Carta de São Paulo aos Romanos',
+  '1CO': 'Primeira Carta de São Paulo aos Coríntios',
+  '2CO': 'Segunda Carta de São Paulo aos Coríntios',
+  GAL: 'Carta de São Paulo aos Gálatas',
+  EPH: 'Carta de São Paulo aos Efésios',
+  PHP: 'Carta de São Paulo aos Filipenses',
+  COL: 'Carta de São Paulo aos Colossenses',
+  '1TH': 'Primeira Carta de São Paulo aos Tessalonicenses',
+  '2TH': 'Segunda Carta de São Paulo aos Tessalonicenses',
+  '1TI': 'Primeira Carta de São Paulo a Timóteo',
+  '2TI': 'Segunda Carta de São Paulo a Timóteo',
+  TIT: 'Carta de São Paulo a Tito',
+  PHM: 'Carta de São Paulo a Filemom',
+  HEB: 'Carta aos Hebreus',
+  JAS: 'Carta de São Tiago',
+  '1PE': 'Primeira Carta de São Pedro',
+  '2PE': 'Segunda Carta de São Pedro',
+  '1JN': 'Primeira Carta de São João',
+  '2JN': 'Segunda Carta de São João',
+  '3JN': 'Terceira Carta de São João',
+  JUD: 'Carta de São Judas',
+};
+
+const PROPHETIC_BOOKS = new Set([
+  'ISA',
+  'JER',
+  'BAR',
+  'EZK',
+  'DAN',
+  'HOS',
+  'JOL',
+  'AMO',
+  'OBA',
+  'JON',
+  'MIC',
+  'NAM',
+  'HAB',
+  'ZEP',
+  'HAG',
+  'ZEC',
+  'MAL',
+]);
+
+function formatReadingSubtitle(reading: LiturgicalReading): string {
+  const { bookId, bookName, chapter, verses } = reading.passage;
+  const startsAtBeginning = chapter === 1 && verses[0]?.number === 1;
+
+  if (reading.slot === 'gospel') {
+    return `Evangelho de Jesus Cristo segundo ${bookName}`;
+  }
+
+  if (reading.slot === 'psalm') {
+    return bookId === 'PSA' ? `Salmo ${chapter}` : `Cântico do Livro de ${bookName}`;
+  }
+
+  const letterTitle = LETTER_FULL_TITLES[bookId];
+  if (letterTitle) {
+    return `${startsAtBeginning ? 'Início da' : 'Leitura da'} ${letterTitle}`;
+  }
+
+  if (bookId === 'ACT') {
+    return `${startsAtBeginning ? 'Início dos' : 'Leitura dos'} Atos dos Apóstolos`;
+  }
+
+  if (bookId === 'REV') {
+    return `${startsAtBeginning ? 'Início do' : 'Leitura do'} Livro do Apocalipse`;
+  }
+
+  if (bookId === 'LAM') {
+    return `${startsAtBeginning ? 'Início das' : 'Leitura das'} Lamentações`;
+  }
+
+  if (PROPHETIC_BOOKS.has(bookId)) {
+    return `${startsAtBeginning ? 'Início da' : 'Leitura da'} Profecia de ${bookName}`;
+  }
+
+  return `${startsAtBeginning ? 'Início do' : 'Leitura do'} Livro de ${bookName}`;
+}
+
 function getFriendlyErrorMessage(error: unknown): string {
   if (isAppError(error)) {
     if (error.code === 'NETWORK') {
@@ -116,6 +197,7 @@ export interface LiturgyPageProps {
   readonly translationId?: TranslationId;
   readonly language?: BibleLanguage;
   readonly initialDate?: string;
+  readonly activeOverlay?: ShellOverlay;
   readonly onExplainReading?: (reading: LiturgicalReading, day: LiturgicalDay) => void;
 }
 
@@ -129,6 +211,7 @@ export function LiturgyPage({
   translationId = DEFAULT_LITURGY_TRANSLATION_ID,
   language = 'pt',
   initialDate,
+  activeOverlay = 'none',
   onExplainReading,
 }: LiturgyPageProps) {
   const [selectedDate, setSelectedDate] = useState<string>(() => initialDate ?? getLocalDateIso());
@@ -367,6 +450,9 @@ export function LiturgyPage({
                   <h2 className="text-[20px] font-bold leading-[1.25] tracking-[-0.015em] text-[var(--reading-fg)]">
                     {reading.referenceLabel}
                   </h2>
+                  <p className="text-[14px] font-medium leading-[1.4] text-[var(--ink-secondary)]">
+                    {formatReadingSubtitle(reading)}
+                  </p>
                   {reading.psalmResponse ? (
                     <p className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 py-2.5 text-[14px] font-semibold leading-[1.5] text-[var(--accent)]">
                       R. {reading.psalmResponse}
@@ -402,7 +488,7 @@ export function LiturgyPage({
             ))}
           </div>
 
-          {activeReading ? (
+          {activeReading && activeOverlay === 'none' ? (
             <div className="pointer-events-none fixed inset-x-0 bottom-[72px] z-30">
               <div className="mx-auto max-w-[640px] px-4">
                 <button

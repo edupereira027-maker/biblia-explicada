@@ -11,6 +11,9 @@ export interface ChapterViewProps {
   readonly translation?: Translation | null;
   readonly jumpedVerse?: number | null;
   readonly notice?: ChapterNotice | null;
+  readonly selectedVerses?: readonly number[];
+  readonly onToggleVerse?: (verseNumber: number) => void;
+  readonly onExplainChapter?: () => void;
 }
 
 export function ChapterView({
@@ -18,7 +21,12 @@ export function ChapterView({
   translation = null,
   jumpedVerse = null,
   notice = null,
+  selectedVerses = [],
+  onToggleVerse,
+  onExplainChapter,
 }: ChapterViewProps) {
+  const selectedSet = new Set(selectedVerses);
+  const selectable = Boolean(onToggleVerse);
   const showAttribution = Boolean(translation?.requiresAttribution);
   const safeLicenseUrl = showAttribution ? sanitizeLicenseUrl(translation?.licenseUrl) : undefined;
   const attributionCredit = showAttribution
@@ -53,13 +61,13 @@ export function ChapterView({
           {passage.referenceLabel}
         </h1>
       </div>
-      <p className={`${showAttribution ? 'mb-1.5' : 'mb-4'} text-[12px] font-semibold text-[var(--ink-secondary)]`}>
+      <p className={`${showAttribution || onExplainChapter ? 'mb-1.5' : 'mb-4'} text-[12px] font-semibold text-[var(--ink-secondary)]`}>
         {passage.translationName} · {passage.language.toUpperCase()}
       </p>
       {showAttribution && translation ? (
         <div
           data-testid="chapter-attribution"
-          className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-[1.4] text-[var(--ink-secondary)]"
+          className={`${onExplainChapter ? 'mb-3' : 'mb-4'} flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-[1.4] text-[var(--ink-secondary)]`}
           style={{ fontFamily: 'var(--font-ui)' }}
         >
           {safeLicenseUrl ? (
@@ -79,6 +87,19 @@ export function ChapterView({
         </div>
       ) : null}
 
+      {onExplainChapter ? (
+        <div className="mb-4" style={{ fontFamily: 'var(--font-ui)' }}>
+          <button
+            type="button"
+            onClick={onExplainChapter}
+            data-testid="explain-chapter-top"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 text-[13px] font-bold text-[var(--accent)]"
+          >
+            Explicar capítulo
+          </button>
+        </div>
+      ) : null}
+
       <div
         className="flex flex-col gap-[10px]"
         style={{
@@ -90,16 +111,37 @@ export function ChapterView({
       >
         {passage.verses.map((verse) => {
           const isJumped = jumpedVerse === verse.number;
+          const isSelected = selectedSet.has(verse.number);
+          const highlightClasses = isSelected
+            ? isJumped
+              ? 'border-l-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]'
+              : 'border-l-[var(--accent)] bg-[var(--accent-soft)]'
+            : isJumped
+              ? 'border-l-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]'
+              : 'border-l-transparent';
           return (
             <p
               key={verse.number}
               data-verse-number={verse.number}
               data-jumped={isJumped ? 'true' : undefined}
+              data-selected={isSelected ? 'true' : undefined}
+              role={selectable ? 'button' : undefined}
+              tabIndex={selectable ? 0 : undefined}
+              aria-pressed={selectable ? isSelected : undefined}
+              onClick={selectable ? () => onToggleVerse?.(verse.number) : undefined}
+              onKeyDown={
+                selectable
+                  ? (event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onToggleVerse?.(verse.number);
+                      }
+                    }
+                  : undefined
+              }
               className={`m-0 rounded-[10px] border-l-[3px] px-2.5 py-1.5 break-words ${
-                isJumped
-                  ? 'border-l-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]'
-                  : 'border-l-transparent'
-              }`}
+                selectable ? 'cursor-pointer select-none' : ''
+              } ${highlightClasses}`}
             >
               <sup
                 className="mr-1.5 font-bold"
@@ -117,6 +159,25 @@ export function ChapterView({
           );
         })}
       </div>
+
+      {onExplainChapter ? (
+        <div
+          className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4"
+          style={{ fontFamily: 'var(--font-ui)' }}
+        >
+          <span className="text-[13px] text-[var(--ink-secondary)]">
+            Quer um resumo em linguagem simples deste capítulo?
+          </span>
+          <button
+            type="button"
+            onClick={onExplainChapter}
+            data-testid="explain-chapter-footer"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3.5 text-[13px] font-bold text-[var(--accent)]"
+          >
+            Explicar capítulo
+          </button>
+        </div>
+      ) : null}
     </article>
   );
 }

@@ -13,3 +13,7 @@
 - source_plan: none
   summary: Implementar a história 3.2 (Ler a liturgia do dia com carrossel lateral, troca de datas e preferências visuais) após a conclusão da história 3.1.
   evidence: Separada da história 3.1 no Step 1 (multi-goal check) por ser um entregável de UI independente que consome o contrato e o serviço de liturgia da 3.1.
+
+- source_plan: none
+  summary: Adicionar seletor discreto de celebração na tela `/liturgia` para datas com múltiplas missas (ex.: 24/12 Manhã/Vigília/Noite de Natal e 25/12 Aurora/Dia).
+  evidence: Em 24/12 a Missa da manhã (Advento, 3 leituras) e a Missa da Noite de Natal (com 2ª leitura Tt 2,11-14) coexistem na mesma data; o app atual exibe corretamente a Missa da manhã.

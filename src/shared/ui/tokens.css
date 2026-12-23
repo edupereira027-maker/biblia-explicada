@@ -98,9 +98,29 @@ input:focus-visible {
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
+@keyframes ai-pulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.ai-pulse {
+  animation: ai-pulse 1.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-line {
     animation: none;
     background: var(--surface-subtle);
+  }
+  .ai-pulse {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }

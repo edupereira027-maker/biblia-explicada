@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E04: Explicar com IA — Epic Technical Design</title>
+  <style>
+    :root {
+      --bg: #121417;
+      --surface: #1b1f24;
+      --surface-2: #232830;
+      --border: #2f3640;
+      --ink: #eef2f6;
+      --ink-muted: #9aa5b4;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    html[data-theme="light"] {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #eef1f5;
+      --border: #d8dee6;
+      --ink: #161b22;
+      --ink-muted: #57606a;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.1);
+      --warn: #b45309;
+      --warn-soft: rgba(180, 83, 9, 0.1);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+    }
+    html[data-theme="sepia"] {
+      --bg: #f4ecd8;
+      --surface: #fbf6e9;
+      --surface-2: #ede2c6;
+      --border: #d8c8a4;
+      --ink: #2c2419;
+      --ink-muted: #6b5b45;
+      --accent: #9a5b13;
+      --accent-soft: rgba(154, 91, 19, 0.12);
+      --ok: #2f7d4d;
+      --ok-soft: rgba(47, 125, 77, 0.12);
+      --warn: #a16207;
+      --warn-soft: rgba(161, 98, 7, 0.12);
+      --danger: #b91c1c;
+      --danger-soft: rgba(185, 28, 28, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--surface-2);
+      padding: 0.12em 0.38em;
+      border-radius: 5px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin: 0;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-list a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .nav-list a:hover, .nav-list a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .theme-switcher {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .theme-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    .theme-btns {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .theme-btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .theme-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    main {
+      max-width: 1020px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px 28px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    .hero p { margin: 0; color: var(--ink-muted); font-size: 15px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+    .kpi-lbl {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+    section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-margin-top: 20px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.015em;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    h3 {
+      margin: 6px 0 0;
+      font-size: 15px;
+      color: var(--ink);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab-btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .ad-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ad-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ad-title {
+      font-weight: 800;
+      font-size: 15px;
+      margin: 0;
+    }
+    .ad-meta {
+      display: grid;
+      grid-template-columns: 95px 1fr;
+      gap: 6px 12px;
+      font-size: 13.5px;
+    }
+    .ad-meta dt { font-weight: 700; color: var(--ink-muted); }
+    .ad-meta dd { margin: 0; }
+    .svg-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+    .svg-caption {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin: 10px 0 0;
+    }
+    ul { margin: 0; padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      main { padding: 20px 16px 56px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-eyebrow">Bíblia Explicada · v1</span>
+        <h1 class="brand-title">E04: Explicar com IA</h1>
+        <div class="badge-row">
+          <span class="badge ok">status: final</span>
+          <span class="badge accent">AD-16 → AD-20</span>
+        </div>
+      </div>
+
+      <nav aria-label="Seções do desenho técnico">
+        <ul class="nav-list" id="nav-list">
+          <li><a href="#contexto">Contexto &amp; Spine</a></li>
+          <li><a href="#codebase">Codebase Grounding</a></li>
+          <li><a href="#contratos">Story Seam Contracts</a></li>
+          <li><a href="#dados">Persistência &amp; Retenção</a></li>
+          <li><a href="#fluxos">Fluxos PKCE &amp; Estados</a></li>
+          <li><a href="#ia">Fronteiras de IA</a></li>
+          <li><a href="#decisoes">Decisões (AD-16–20)</a></li>
+          <li><a href="#impacto">Impacto no Spine &amp; Futuro</a></li>
+        </ul>
+      </nav>
+
+      <div class="theme-switcher">
+        <span class="theme-label">Tema de leitura</span>
+        <div class="theme-btns" role="group" aria-label="Alternar tema">
+          <button type="button" class="theme-btn" data-set-theme="dark" aria-pressed="true">Noturno</button>
+          <button type="button" class="theme-btn" data-set-theme="light" aria-pressed="false">Claro</button>
+          <button type="button" class="theme-btn" data-set-theme="sepia" aria-pressed="false">Sépia</button>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="hero">
+        <div class="badge-row">
+          <span class="badge accent">CAP-4</span>
+          <span class="badge">OKR-2 · OKR-3 · OKR-4</span>
+          <span class="badge">INV-2 · INV-3 · INV-4 · INV-5 · INV-6</span>
+          <span class="badge">2026-12-23</span>
+        </div>
+        <h1>Epic Technical Design — E04: Explicar com IA (Bíblia e Liturgia)</h1>
+        <p>
+          Desenho técnico contra o código vivo para explicar 1 versículo, bloco de versículos, capítulo inteiro
+          e cada leitura da liturgia diária em <strong>"Em linguagem simples"</strong> e <strong>"Como aplicar hoje"</strong>,
+          via OpenRouter OAuth PKCE (<code>:free</code>) e fallback sem login <strong>"Abrir no Gemini"</strong>.
+        </p>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val">&le; 15s / &le; 3s</div>
+            <div class="kpi-lbl">Timeout 1º token (OKR-4 Aceitável / Excelente SSE)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val">12.000 chars</div>
+            <div class="kpi-lbl">Teto explícito da Passage (sem truncamento silencioso)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val">100% Fallback</div>
+            <div class="kpi-lbl">"Abrir no Gemini" sem login ou em 401/429/timeout (INV-5)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val">R$ 0 / 0 deps</div>
+            <div class="kpi-lbl">Zero chave centralizada (INV-2) e zero pacotes novos</div>
+          </div>
+        </div>
+      </header>
+
+      <section id="contexto">
+        <h2>Contexto e Spine herdado</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>OKRs-alvo</h3>
+            <ul>
+              <li><strong>OKR-2 (Qualidade bíblica):</strong> 100% aderentes ao trecho selecionado com "Em linguagem simples" e "Como aplicar hoje"; Bom &ge; 90% úteis sem refazer.</li>
+              <li><strong>OKR-3 (Liturgia diária):</strong> 100% das leituras do dia (1ª leitura, salmo, 2ª leitura e evangelho) explicáveis com 1 toque, inclusive domingos e deuterocanônicos.</li>
+              <li><strong>OKR-4 (Tempo de resposta):</strong> &le; 15s Aceitável; &le; 8s Bom; &le; 3s Excelente (início de exibição via streaming SSE).</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Invariantes e ADs herdados (somente leitura)</h3>
+            <ul>
+              <li><strong>Invariantes:</strong> Zero chave do projeto (<code>INV-2</code>), Zero segredos no repo (<code>INV-3</code>), Dados apenas no aparelho (<code>INV-4</code>), Saída sem login (<code>INV-5</code>), Fidelidade literal ao trecho (<code>INV-6</code>).</li>
+              <li><strong>Spine ADs:</strong> Client-side estático (<code>AD-1</code>), USFM/<code>Passage</code> (<code>AD-2</code>), Tokens CSS <code>:root</code> (<code>AD-4</code>), Workbox <code>NetworkOnly</code> para OAuth/OpenRouter (<code>AD-5</code>), Storage namespaced (<code>AD-6</code>), Vercel em <code>/</code> com rewrite <code>/auth/callback</code> (<code>AD-7</code>).</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="codebase">
+        <h2>Codebase grounding</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Módulo vivo</th>
+              <th>Estado atual verificado</th>
+              <th>Extensão em E04</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>src/domain/bible/types.ts</code><br/><code>helpers.ts</code></td>
+              <td><code>Passage</code> já suporta capítulo ou lista de versículos; <code>slicePassage()</code> gera recorte ordenado e <code>referenceLabel</code> compacto.</td>
+              <td>Consumido por <code>BibleReaderPage</code> e <code>buildExplanationPrompt</code> garantindo fidelidade literal (<code>INV-6</code>).</td>
+            </tr>
+            <tr>
+              <td><code>src/features/liturgy/LiturgyPage.tsx</code></td>
+              <td>Botão flutuante "Explicar esta leitura" e prop <code>onExplainReading(reading, day)</code> já existem.</td>
+              <td><code>App.tsx</code> conecta <code>onExplainReading</code> ao controlador global da gaveta IA.</td>
+            </tr>
+            <tr>
+              <td><code>src/features/bible/BibleReaderPage.tsx</code><br/><code>ChapterView.tsx</code></td>
+              <td>Renderiza capítulos e versículos (<code>data-verse-number</code>), sem seleção múltipla.</td>
+              <td>Seleção múltipla por toque, barra flutuante "Explicar N versículos" (com limpar <code>&times;</code>) e botão "Explicar capítulo".</td>
+            </tr>
+            <tr>
+              <td><code>src/shared/ui/AppShell.tsx</code><br/><code>src/app/App.tsx</code></td>
+              <td><code>ShellOverlay</code> cobre <code>none | reference | translation | preferences</code>; rotas <code>/</code> e <code>/liturgia</code>.</td>
+              <td>Adiciona <code>'ai-explanation'</code> em camada única, trata <code>/auth/callback</code> no bootstrap e injeta <code>AiSessionProvider</code>.</td>
+            </tr>
+            <tr>
+              <td><code>src/features/preferences/PreferencesSheet.tsx</code></td>
+              <td>Controla fonte e tema via <code>PreferencesContext</code>.</td>
+              <td>Seção discreta "Conta gratuita de IA" com status e conectar/desconectar em 1 toque.</td>
+            </tr>
+            <tr>
+              <td><code>src/domain/shared/storage-port.ts</code><br/><code>app-error.ts</code></td>
+              <td><code>StoragePort</code> (<code>biblia_explicada:v1:</code>) e <code>AppError</code> (<code>RATE_LIMITED</code>, <code>AUTH_EXPIRED</code>, etc.) prontos.</td>
+              <td>Exporta <code>AI_SESSION_KEY = 'ai-session'</code>; mapeia erros HTTP/SSE para <code>AppError</code>.</td>
+            </tr>
+            <tr>
+              <td><code>src/app/pwa-config.ts</code><br/><code>vercel.json</code></td>
+              <td>Bypass <code>NetworkOnly</code> para <code>openrouter.ai</code> e <code>?code=</code>; rewrite <code>/auth/callback &rarr; /index.html</code>.</td>
+              <td>Pronto sem alterações estruturais.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="contratos">
+        <h2>Story seam contracts (<code>contract.yaml</code>)</h2>
+        <div class="tabs" role="tablist" aria-label="Camadas do contrato E04">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab="tab-types">Tipos de domínio</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ports">Portas &amp; Adaptadores</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ui">Costuras de UI</button>
+        </div>
+
+        <div id="tab-types" class="tab-panel active card">
+          <ul>
+            <li><code>ExplanationSource</code>: <code>{ kind: 'bible' }</code> ou <code>{ kind: 'liturgy', date, dayTitle, readingSlot, readingLabel, psalmResponse? }</code>.</li>
+            <li><code>ExplanationRequest</code>: <code>{ passage: Passage, source: ExplanationSource }</code>.</li>
+            <li><code>ExplanationSectionKind</code>: <code>'simple' | 'application' | 'raw'</code> (extensível para futuro <code>'historical-context'</code> na v1.1).</li>
+            <li><code>ExplanationSection</code>: <code>{ kind, heading, content }</code>.</li>
+            <li><code>Explanation</code>: <code>{ referenceLabel, sections, rawText, model, generatedAt }</code>.</li>
+            <li><code>UserAiSession</code>: <code>{ version: 1, provider: 'openrouter', accessToken, connectedAt }</code>.</li>
+            <li><code>AiStreamEvent</code>: <code>{ type: 'delta', text } | { type: 'done', model }</code>.</li>
+          </ul>
+        </div>
+
+        <div id="tab-ports" class="tab-panel card">
+          <ul>
+            <li><code>AiProvider.streamExplanation({ prompt, session, model, signal })</code> &rarr; <code>AsyncIterable&lt;AiStreamEvent&gt;</code>.</li>
+            <li><code>AiAuthAdapter.startLogin(context)</code> &rarr; gera PKCE <code>S256</code>, grava <code>sessionStorage</code> e redireciona para <code>https://openrouter.ai/auth</code>.</li>
+            <li><code>AiAuthAdapter.completeCallback(callbackUrl, signal?)</code> &rarr; troca <code>code</code> em <code>POST https://openrouter.ai/api/v1/auth/keys</code> e limpa estado temporário.</li>
+            <li><code>AiSessionStore</code>: <code>load()</code>, <code>save(session)</code>, <code>clear()</code> sobre <code>StoragePort</code>.</li>
+            <li><code>GeminiFallbackAdapter.copyAndOpen(promptText)</code> &rarr; <code>{ copied, url }</code> abrindo <code>https://gemini.google.com/app</code>.</li>
+            <li>Puras em <code>src/domain/ai/</code>: <code>buildExplanationPrompt(request)</code> e <code>parseExplanation(rawText, meta)</code>.</li>
+          </ul>
+        </div>
+
+        <div id="tab-ui" class="tab-panel card">
+          <ul>
+            <li><code>BibleReaderPageProps</code>: adiciona <code>onExplainPassage?: (passage: Passage) =&gt; void</code>.</li>
+            <li><code>LiturgyPageProps</code>: mantém <code>onExplainReading?: (reading: LiturgicalReading, day: LiturgicalDay) =&gt; void</code>.</li>
+            <li><code>ShellOverlay</code> em <code>AppShell.tsx</code>: <code>'none' | 'reference' | 'translation' | 'preferences' | 'ai-explanation'</code> (profundidade máxima de 1 camada).</li>
+            <li><code>ExplanationDrawer</code>: herda tema ativo e <code>--reading-font-size</code> no corpo da explicação; controles em tamanho fixo de UI.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="dados">
+        <h2>Persistência local e retenção (zero backend)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Armazenamento</th>
+              <th>Chave</th>
+              <th>Schema</th>
+              <th>Retenção e segurança</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>StoragePort</code> (<code>localStorage</code> + fallback memória)</td>
+              <td><code>biblia_explicada:v1:ai-session</code></td>
+              <td><code>UserAiSession</code> (<code>version: 1</code>, <code>accessToken</code>, <code>connectedAt</code>)</td>
+              <td>Até "Desconectar conta" ou <code>401 AUTH_EXPIRED</code>. JSON inválido é descartado com segurança. Nunca logado em <code>console</code>.</td>
+            </tr>
+            <tr>
+              <td><code>sessionStorage</code> (volátil da aba)</td>
+              <td><code>biblia_explicada:v1:pkce-pending</code></td>
+              <td><code>PendingPkceState</code> (<code>codeVerifier</code>, <code>returnPath</code>, <code>pendingRequest?</code>, <code>createdAt</code>)</td>
+              <td>TTL lógico de 10 minutos; removida imediatamente no callback ou erro. Nunca gravada em <code>localStorage</code>.</td>
+            </tr>
+            <tr>
+              <td>Memória React</td>
+              <td>Estado de <code>ExplanationDrawer</code></td>
+              <td><code>Explanation</code> atual + buffer SSE</td>
+              <td>Descartada ao fechar o app ou trocar passagem; zero histórico persistido (<code>INV-4</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="fluxos">
+        <h2>Fluxos: OAuth PKCE e Máquina de Estados</h2>
+
+        <div class="svg-wrap">
+          <svg viewBox="0 0 880 230" width="100%" role="img" aria-label="Fluxo OAuth PKCE com retomada automática">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+              </marker>
+            </defs>
+            <g font-family="system-ui, sans-serif" font-size="12" fill="currentColor">
+              <rect x="14" y="24" width="160" height="54" rx="10" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.5"/>
+              <text x="94" y="47" text-anchor="middle" font-weight="700">1. Gaveta IA</text>
+              <text x="94" y="65" text-anchor="middle" fill="var(--ink-muted)">Salva PKCE + pedido</text>
+
+              <line x1="174" y1="51" x2="226" y2="51" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arr)"/>
+
+              <rect x="230" y="24" width="180" height="54" rx="10" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="320" y="47" text-anchor="middle" font-weight="700">2. OpenRouter /auth</text>
+              <text x="320" y="65" text-anchor="middle" fill="var(--ink-muted)">S256 + callback_url</text>
+
+              <line x1="410" y1="51" x2="462" y2="51" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arr)"/>
+
+              <rect x="466" y="24" width="185" height="54" rx="10" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="558" y="47" text-anchor="middle" font-weight="700">3. /auth/callback?code</text>
+              <text x="558" y="65" text-anchor="middle" fill="var(--ink-muted)">POST /api/v1/auth/keys</text>
+
+              <line x1="651" y1="51" x2="703" y2="51" stroke="var(--ok)" stroke-width="1.8" marker-end="url(#arr)"/>
+
+              <rect x="707" y="24" width="160" height="54" rx="10" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+              <text x="787" y="47" text-anchor="middle" font-weight="700" fill="var(--ok)">4. Retomada SSE</text>
+              <text x="787" y="65" text-anchor="middle" fill="var(--ink-muted)">Salva token + limpa URL</text>
+
+              <line x1="558" y1="78" x2="558" y2="146" stroke="var(--danger)" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+              <rect x="408" y="150" width="300" height="56" rx="10" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.5"/>
+              <text x="558" y="173" text-anchor="middle" font-weight="700" fill="var(--danger)">Falha / Código expirado</text>
+              <text x="558" y="192" text-anchor="middle" fill="var(--ink-muted)">Limpa pkce-pending &rarr; restaura rota + Abrir no Gemini</text>
+            </g>
+          </svg>
+          <p class="svg-caption">Figura 1 — Fluxo OpenRouter OAuth PKCE client-side com retomada automática da explicação pendente via <code>sessionStorage</code> (<code>AD-16</code>).</p>
+        </div>
+
+        <div class="svg-wrap">
+          <svg viewBox="0 0 880 220" width="100%" role="img" aria-label="Máquina de estados da Gaveta de Explicação IA">
+            <g font-family="system-ui, sans-serif" font-size="12" fill="currentColor">
+              <rect x="14" y="82" width="110" height="44" rx="22" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="69" y="108" text-anchor="middle" font-weight="700">Closed</text>
+
+              <line x1="124" y1="94" x2="188" y2="42" stroke="var(--warn)" stroke-width="1.5" marker-end="url(#arr)"/>
+              <rect x="192" y="16" width="155" height="44" rx="10" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1.5"/>
+              <text x="269" y="35" text-anchor="middle" font-weight="700" fill="var(--warn)">TooLong / Disconnected</text>
+              <text x="269" y="51" text-anchor="middle" fill="var(--ink-muted)">&gt; 12k chars ou sem sessão</text>
+
+              <line x1="124" y1="104" x2="188" y2="104" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arr)"/>
+              <rect x="192" y="82" width="155" height="44" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+              <text x="269" y="101" text-anchor="middle" font-weight="700" fill="var(--accent)">Connecting</text>
+              <text x="269" y="117" text-anchor="middle" fill="var(--ink-muted)">SSE + timer 15s</text>
+
+              <line x1="347" y1="104" x2="411" y2="104" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arr)"/>
+              <rect x="415" y="82" width="165" height="44" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+              <text x="497" y="101" text-anchor="middle" font-weight="700" fill="var(--accent)">Streaming</text>
+              <text x="497" y="117" text-anchor="middle" fill="var(--ink-muted)">1º token &rarr; chunks (20s idle)</text>
+
+              <line x1="580" y1="104" x2="644" y2="104" stroke="var(--ok)" stroke-width="1.8" marker-end="url(#arr)"/>
+              <rect x="648" y="82" width="210" height="44" rx="10" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+              <text x="753" y="101" text-anchor="middle" font-weight="700" fill="var(--ok)">Complete</text>
+              <text x="753" y="117" text-anchor="middle" fill="var(--ink-muted)">Seções parseadas (em memória)</text>
+
+              <line x1="269" y1="126" x2="360" y2="164" stroke="var(--danger)" stroke-width="1.6" marker-end="url(#arr)"/>
+              <line x1="497" y1="126" x2="460" y2="164" stroke="var(--danger)" stroke-width="1.6" marker-end="url(#arr)"/>
+              <rect x="265" y="166" width="320" height="44" rx="10" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.5"/>
+              <text x="425" y="185" text-anchor="middle" font-weight="700" fill="var(--danger)">ErrorFallback (401 / 429 / Timeout / Rede)</text>
+              <text x="425" y="201" text-anchor="middle" fill="var(--ink-muted)">Zero retry auto &rarr; Copiar prompt e abrir no Gemini &#8599;</text>
+            </g>
+          </svg>
+          <p class="svg-caption">Figura 2 — Máquina de estados da <code>ExplanationDrawer</code>; fechar a gaveta ou trocar de aba/capítulo aciona <code>AbortController.abort()</code> imediatamente.</p>
+        </div>
+      </section>
+
+      <section id="ia">
+        <h2>Fronteiras determinísticas vs. probabilísticas</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Caminho determinístico</h3>
+            <ul>
+              <li><code>buildExplanationPrompt</code>: texto literal completo de <code>Passage</code> + referência canônica + contexto (<code>bible</code> ou <code>liturgy</code>), teto explícito de <strong>12.000 chars</strong>.</li>
+              <li><code>parseExplanation</code>: extrai <code>## Em linguagem simples</code> e <code>## Como aplicar hoje</code>; fallback seguro para seção <code>raw</code>.</li>
+              <li><code>GeminiFallbackAdapter</code>: mesmo prompt determinístico, cópia via Clipboard API com fallback manual e abertura de <code>gemini.google.com/app</code>.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Camada LLM &amp; Circuit Breakers</h3>
+            <ul>
+              <li>Chamada única <code>POST /api/v1/chat/completions</code> (<code>stream: true</code>, <code>max_tokens: 1000</code>, <code>temperature: 0.4</code>), sem tool calling nem RAG.</li>
+              <li>Modelo via <code>VITE_OPENROUTER_MODEL</code> (padrão <code>openrouter/free</code>).</li>
+              <li>Timeout <strong>15s</strong> (1º token) e <strong>20s</strong> (inatividade entre chunks); <strong>zero retry automático</strong> em <code>401</code>/<code>429</code>/timeout.</li>
+              <li>Telemetria local <code>ai:first-token</code> e <code>ai:complete</code> via <code>performance.measure</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="decisoes">
+        <h2>Invariantes e decisões locais (AD-16 a AD-20)</h2>
+
+        <article class="ad-card">
+          <div class="ad-head">
+            <h3 class="ad-title">AD-16 — Fluxo OpenRouter OAuth PKCE client-side com retomada via <code>sessionStorage</code></h3>
+            <span class="badge ok">ADOPTED</span>
+          </div>
+          <dl class="ad-meta">
+            <dt>Binds</dt><dd><code>E04</code></dd>
+            <dt>Prevents</dt><dd>Perda do trecho selecionado ao voltar do login e vazamento do <code>code_verifier</code> em <code>localStorage</code>.</dd>
+            <dt>Rule</dt><dd><code>OpenRouterAuthAdapter</code> gera PKCE <code>S256</code> via Web Crypto API, grava <code>codeVerifier</code>, <code>returnPath</code> e <code>pendingRequest</code> em <code>sessionStorage</code>, troca <code>code</code> em <code>POST /api/v1/auth/keys</code>, persiste somente <code>UserAiSession</code> em <code>StoragePort</code> sob <code>ai-session</code>, limpa <code>?code=</code> via <code>history.replaceState</code> e retoma a gaveta.</dd>
+          </dl>
+        </article>
+
+        <article class="ad-card">
+          <div class="ad-head">
+            <h3 class="ad-title">AD-17 — Prompt determinístico em <code>pt-BR</code> ancorado à <code>Passage</code> literal com teto de 12.000 caracteres</h3>
+            <span class="badge ok">ADOPTED</span>
+          </div>
+          <dl class="ad-meta">
+            <dt>Binds</dt><dd><code>E04</code></dd>
+            <dt>Prevents</dt><dd>Invenção de versículos fora da seleção (<code>INV-6</code>) e truncamento silencioso de capítulos extensos.</dd>
+            <dt>Rule</dt><dd><code>buildExplanationPrompt</code> injeta o texto literal completo de <code>Passage</code>, solicita saída em <code>pt-BR</code> com cabeçalhos <code>## Em linguagem simples</code> e <code>## Como aplicar hoje</code>, e rejeita passagens acima de 12.000 caracteres orientando selecionar um bloco de versículos.</dd>
+          </dl>
+        </article>
+
+        <article class="ad-card">
+          <div class="ad-head">
+            <h3 class="ad-title">AD-18 — Modelo extensível de seções (<code>ExplanationSection</code>) e streaming SSE com timeout de 15s</h3>
+            <span class="badge ok">ADOPTED</span>
+          </div>
+          <dl class="ad-meta">
+            <dt>Binds</dt><dd><code>E04</code></dd>
+            <dt>Prevents</dt><dd>Quebra da UI em respostas malformadas, travamento acima de 15s (<code>OKR-4</code>) e refatoração ao adicionar novas seções na v1.1.</dd>
+            <dt>Rule</dt><dd><code>parseExplanation</code> emite <code>sections</code> tipadas (<code>simple | application | raw</code>) com <code>rawText</code>; <code>OpenRouterAiProvider</code> usa <code>stream: true</code>, <code>max_tokens: 1000</code>, modelo em <code>VITE_OPENROUTER_MODEL</code> (padrão <code>openrouter/free</code>), timeout de 15s via <code>AbortController</code> e zero retry automático.</dd>
+          </dl>
+        </article>
+
+        <article class="ad-card">
+          <div class="ad-head">
+            <h3 class="ad-title">AD-19 — Fallback determinístico "Abrir no Gemini" com cópia resiliente em 100% das falhas</h3>
+            <span class="badge ok">ADOPTED</span>
+          </div>
+          <dl class="ad-meta">
+            <dt>Binds</dt><dd><code>E04</code></dd>
+            <dt>Prevents</dt><dd>Bloqueio sem conta OpenRouter ou em limite gratuito <code>429</code> (<code>INV-5</code>).</dd>
+            <dt>Rule</dt><dd>Sem <code>UserAiSession</code> ou em <code>AUTH_EXPIRED</code>/<code>RATE_LIMITED</code>/<code>NETWORK</code>/<code>UNAVAILABLE</code>/timeout, <code>ExplanationDrawer</code> exibe "Copiar prompt e abrir no Gemini &#8599;" com cópia via Clipboard API + fallback manual e abertura em nova aba.</dd>
+          </dl>
+        </article>
+
+        <article class="ad-card">
+          <div class="ad-head">
+            <h3 class="ad-title">AD-20 — Gaveta global única em <code>AppShell</code> herdando tema e <code>--reading-font-size</code>, sem histórico persistido</h3>
+            <span class="badge ok">ADOPTED</span>
+          </div>
+          <dl class="ad-meta">
+            <dt>Binds</dt><dd><code>E04</code>, <code>E01</code>, <code>E02</code>, <code>E03</code></dd>
+            <dt>Prevents</dt><dd>Modais empilhados, quebra de conforto visual (<code>OKR-1</code>) e armazenamento de histórico (<code>INV-4</code>).</dd>
+            <dt>Rule</dt><dd><code>AppShell</code> adiciona <code>'ai-explanation'</code> em camada única; <code>ExplanationDrawer</code> aplica tema ativo e <code>--reading-font-size</code> somente ao corpo da explicação; explicações ficam apenas em memória e <code>ai-service</code> mede <code>ai:first-token</code> e <code>ai:complete</code>.</dd>
+          </dl>
+        </article>
+      </section>
+
+      <section id="impacto">
+        <h2>Impacto no Spine, itens adiados e perguntas abertas</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Impacto no Spine &amp; Adiados</h3>
+            <ul>
+              <li><strong>Spine:</strong> linha <code>E04</code> atualizada para <code>Defined</code> no <code>Contract index</code> apontando para <code>contract.yaml</code>. Zero conflito com <code>AD-1</code>–<code>AD-7</code>.</li>
+              <li><strong>Para <code>bmad-build</code>:</strong> posição exata do botão "Explicar capítulo" e gesto de fechar gaveta.</li>
+              <li><strong>Para v1.1 / backlog:</strong> contexto histórico do trecho lido (contrato <code>ExplanationSection</code> já extensível) e provedores OAuth adicionais.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Perguntas abertas</h3>
+            <p style="margin:0;color:var(--ink-muted)">
+              <strong>Nenhuma pergunta técnica bloqueante aberta.</strong> <code>OQ-3</code> já fechada em <code>AD-7</code> (Vercel em <code>/</code>) e herança visual de <code>E02</code> na gaveta fechada em <code>AD-20</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtns = document.querySelectorAll('[data-set-theme]');
+      themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const theme = btn.getAttribute('data-set-theme');
+          root.setAttribute('data-theme', theme);
+          themeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        });
+      });
+
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const panels = document.querySelectorAll('.tab-panel');
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-tab');
+          tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          panels.forEach((p) => p.classList.toggle('active', p.id === targetId));
+        });
+      });
+
+      const navLinks = Array.from(document.querySelectorAll('#nav-list a'));
+      const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              navLinks.forEach((a) => {
+                a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+              });
+            }
+          });
+        },
+        { rootMargin: '-15% 0px -70% 0px' }
+      );
+      sections.forEach((s) => observer.observe(s));
+    })();
+  </script>
+</body>
+</html>

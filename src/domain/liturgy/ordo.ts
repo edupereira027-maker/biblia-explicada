@@ -170,53 +170,51 @@ interface FixedSolemnityMeta {
   readonly color: LiturgicalColor;
   readonly seasonOverride?: LiturgicalSeason;
   readonly hasSecondReading: boolean;
+  readonly skipOnSunday?: boolean;
+  readonly isSolemnity?: boolean;
 }
 
 const FIXED_BRAZIL_SOLEMNITIES: Readonly<Record<string, FixedSolemnityMeta>> = {
-  '01-01': {
-    key: '01-01',
-    title: 'Santa Maria, Mãe de Deus',
-    color: 'white',
-    seasonOverride: 'christmas',
-    hasSecondReading: true,
-  },
-  '08-15': {
-    key: '08-15',
-    title: 'Assunção de Nossa Senhora',
-    color: 'white',
-    hasSecondReading: true,
-  },
-  '10-12': {
-    key: '10-12',
-    title: 'Nossa Senhora Aparecida, Padroeira do Brasil',
-    color: 'white',
-    hasSecondReading: true,
-  },
-  '11-01': {
-    key: '11-01',
-    title: 'Todos os Santos',
-    color: 'white',
-    hasSecondReading: true,
-  },
-  '11-02': {
-    key: '11-02',
-    title: 'Comemoração de Todos os Fiéis Defuntos',
-    color: 'purple',
-    hasSecondReading: false,
-  },
-  '12-08': {
-    key: '12-08',
-    title: 'Imaculada Conceição de Nossa Senhora',
-    color: 'white',
-    hasSecondReading: true,
-  },
-  '12-25': {
-    key: '12-25',
-    title: 'Natal do Senhor',
-    color: 'white',
-    seasonOverride: 'christmas',
-    hasSecondReading: true,
-  },
+  '01-01': { key: '01-01', title: 'Santa Maria, Mãe de Deus', color: 'white', seasonOverride: 'christmas', hasSecondReading: true, isSolemnity: true },
+  '01-25': { key: '01-25', title: 'Conversão de São Paulo, Apóstolo', color: 'white', hasSecondReading: false, skipOnSunday: true },
+  '01-26': { key: '01-26', title: 'Santos Timóteo e Tito, Bispos', color: 'white', hasSecondReading: false, skipOnSunday: true },
+  '02-02': { key: '02-02', title: 'Apresentação do Senhor', color: 'white', seasonOverride: 'ordinary', hasSecondReading: false },
+  '02-22': { key: '02-22', title: 'Cátedra de São Pedro, Apóstolo', color: 'white', hasSecondReading: false, skipOnSunday: true },
+  '03-19': { key: '03-19', title: 'São José, Esposo de Maria', color: 'white', hasSecondReading: true, isSolemnity: true },
+  '03-25': { key: '03-25', title: 'Anunciação do Senhor', color: 'white', hasSecondReading: true, isSolemnity: true },
+  '04-25': { key: '04-25', title: 'São Marcos, Evangelista', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '05-03': { key: '05-03', title: 'São Filipe e São Tiago, Apóstolos', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '05-14': { key: '05-14', title: 'São Matias, Apóstolo', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '05-31': { key: '05-31', title: 'Visitação de Nossa Senhora', color: 'white', hasSecondReading: false, skipOnSunday: true },
+  '06-24': { key: '06-24', title: 'Natividade de São João Batista', color: 'white', hasSecondReading: true, isSolemnity: true },
+  '06-29': { key: '06-29', title: 'São Pedro e São Paulo, Apóstolos', color: 'red', hasSecondReading: true, isSolemnity: true },
+  '07-03': { key: '07-03', title: 'São Tomé, Apóstolo', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '07-22': { key: '07-22', title: 'Santa Maria Madalena', color: 'white', hasSecondReading: false, skipOnSunday: true },
+  '07-25': { key: '07-25', title: 'São Tiago Maior, Apóstolo', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '07-29': { key: '07-29', title: 'Santos Marta, Maria e Lázaro', color: 'white', hasSecondReading: false, skipOnSunday: true },
+  '08-06': { key: '08-06', title: 'Transfiguração do Senhor', color: 'white', hasSecondReading: false },
+  '08-10': { key: '08-10', title: 'São Lourenço, Diácono e Mártir', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '08-15': { key: '08-15', title: 'Assunção de Nossa Senhora', color: 'white', hasSecondReading: true, isSolemnity: true },
+  '08-24': { key: '08-24', title: 'São Bartolomeu, Apóstolo', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '08-29': { key: '08-29', title: 'Martírio de São João Batista', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '09-08': { key: '09-08', title: 'Natividade de Nossa Senhora', color: 'white', hasSecondReading: false, skipOnSunday: true },
+  '09-14': { key: '09-14', title: 'Exaltação da Santa Cruz', color: 'red', hasSecondReading: false },
+  '09-15': { key: '09-15', title: 'Nossa Senhora das Dores', color: 'white', hasSecondReading: false, skipOnSunday: true },
+  '09-21': { key: '09-21', title: 'São Mateus, Apóstolo e Evangelista', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '09-29': { key: '09-29', title: 'Santos Arcanjos Miguel, Gabriel e Rafael', color: 'white', hasSecondReading: false, skipOnSunday: true },
+  '10-02': { key: '10-02', title: 'Santos Anjos da Guarda', color: 'white', hasSecondReading: false, skipOnSunday: true },
+  '10-12': { key: '10-12', title: 'Nossa Senhora Aparecida, Padroeira do Brasil', color: 'white', hasSecondReading: true, isSolemnity: true },
+  '10-18': { key: '10-18', title: 'São Lucas, Evangelista', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '10-28': { key: '10-28', title: 'São Simão e São Judas Tadeu, Apóstolos', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '11-01': { key: '11-01', title: 'Todos os Santos', color: 'white', hasSecondReading: true, isSolemnity: true },
+  '11-02': { key: '11-02', title: 'Comemoração de Todos os Fiéis Defuntos', color: 'purple', hasSecondReading: false },
+  '11-09': { key: '11-09', title: 'Dedicação da Basílica de Latrão', color: 'white', hasSecondReading: false },
+  '11-30': { key: '11-30', title: 'Santo André, Apóstolo', color: 'red', hasSecondReading: false, skipOnSunday: true },
+  '12-08': { key: '12-08', title: 'Imaculada Conceição de Nossa Senhora', color: 'white', hasSecondReading: true, isSolemnity: true },
+  '12-25': { key: '12-25', title: 'Natal do Senhor', color: 'white', seasonOverride: 'christmas', hasSecondReading: true, isSolemnity: true },
+  '12-26': { key: '12-26', title: 'Santo Estêvão, Primeiro Mártir', color: 'red', seasonOverride: 'christmas', hasSecondReading: false, skipOnSunday: true },
+  '12-27': { key: '12-27', title: 'São João, Apóstolo e Evangelista', color: 'white', seasonOverride: 'christmas', hasSecondReading: false, skipOnSunday: true },
+  '12-28': { key: '12-28', title: 'Santos Inocentes, Mártires', color: 'red', seasonOverride: 'christmas', hasSecondReading: false, skipOnSunday: true },
 };
 
 export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
@@ -440,9 +438,10 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
     });
   }
 
-  // 2. Check fixed Brazilian solemnities
+  // 2. Check fixed Brazilian solemnities & perpetual Sanctoral feasts/memorials
+  const inHolyWeekOrEasterOctave = utcMs >= palmSundayMs && utcMs <= addDays(easterMs, 7);
   const fixed = FIXED_BRAZIL_SOLEMNITIES[monthDay];
-  if (fixed) {
+  if (fixed && !(isSunday && fixed.skipOnSunday) && !(inHolyWeekOrEasterOctave && !fixed.isSolemnity)) {
     const inferredSeason: LiturgicalSeason =
       fixed.seasonOverride ??
       (utcMs >= firstAdventThisYear
@@ -456,7 +455,7 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
       title: fixed.title,
       season: inferredSeason,
       color: fixed.color,
-      isSolemnity: fixed.hasSecondReading,
+      isSolemnity: Boolean(fixed.isSolemnity),
       hasSecondReading: fixed.hasSecondReading,
       weekNumber: 1,
       solemnityKey: fixed.key,
@@ -490,6 +489,7 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
 
   // 4. Christmas Time
   if (utcMs > christmasMs || utcMs <= baptismMs) {
+    const isChristmasOctaveFeria = !isSunday && monthDay >= '12-26' && monthDay <= '12-31';
     const title = isSunday
       ? 'Domingo do Tempo do Natal'
       : `${weekdayName} do Tempo do Natal`;
@@ -500,7 +500,11 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
       isSolemnity: false,
       hasSecondReading: isSunday,
       weekNumber: 1,
-      lectionaryKey: isSunday ? 'christmas-sunday' : `christmas-w1-${dayOfWeek}`,
+      lectionaryKey: isSunday
+        ? 'christmas-sunday'
+        : isChristmasOctaveFeria
+          ? monthDay
+          : `christmas-w1-${dayOfWeek}`,
     });
   }
 

@@ -1,0 +1,75 @@
+# Stories planejadas para E04: Explicar com IA (Bíblia e Liturgia).
+# Ordem das tabelas = ordem de build (trilha única: 1 -> 2).
+
+[[entry]]
+id = 1
+type = "story"
+title = "Explicar leituras da liturgia com IA em streaming, conta OpenRouter PKCE e fallback Gemini"
+description = "Tocar em \"Explicar esta leitura\" na liturgia abre a gaveta única de explicação herdando tema e fonte, transmitindo \"Em linguagem simples\" e \"Como aplicar hoje\" via conta gratuita OpenRouter PKCE (com retomada em /auth/callback e gestão em Aa) ou fallback \"Copiar prompt e abrir no Gemini\". Esta story entrega o motor de IA e a gaveta global reutilizados pela Story 2 na Bíblia."
+verify = "Na tela de Liturgia, tocar em \"Explicar esta leitura\" sem conta exibe o fallback Gemini com cópia do prompt; conectado via OpenRouter PKCE (com retomada em /auth/callback e desconexão no sheet Aa), exibe streaming estruturado em <= 15s herdando tema/fonte, degrada texto fora do padrão sem erro e trata 401/429/timeout de 15s sem retry automático."
+covers = [
+  "E04-REQ-03",
+  "E04-REQ-04",
+  "E04-REQ-05",
+  "E04-REQ-06",
+  "E04-REQ-07",
+  "E04-REQ-08",
+  "E04-REQ-09",
+  "E04-REQ-10",
+  "E04-REQ-11",
+  "E04-REQ-12",
+]
+okrs = ["OKR-2", "OKR-3", "OKR-4"]
+invariants = ["INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
+context = [
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/mockups/e04-explicar-com-ia.html",
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/arch-epic-explicar-com-ia/arch-epic-explicar-com-ia.md",
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/arch-epic-explicar-com-ia/contract.yaml",
+]
+references = [
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "design — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md#key-flows",
+  "design — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md#state-patterns",
+  "design — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md#component-patterns",
+  "design — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md#microcopy-and-accessibility",
+  "design — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/mockups/e04-explicar-com-ia.html",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/arch-epic-explicar-com-ia/arch-epic-explicar-com-ia.md (AD-16, AD-17, AD-18, AD-19, AD-20)",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/arch-epic-explicar-com-ia/contract.yaml",
+]
+after = ["epic-leitor-biblia-pwa", "epic-liturgia-diaria"]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Selecionar versículos ou capítulo na Bíblia para explicar com IA"
+description = "No leitor da Bíblia, o usuário toca em um ou mais versículos para destacar e abrir a barra flutuante \"Explicar N versículos\" (com limpar ×) ou toca em \"Explicar capítulo\" (topo/rodapé), reutilizando a gaveta global da Story 1 com orientação clara se o capítulo passar de 12.000 caracteres."
+verify = "Na Bíblia, selecionar 1 versículo, um bloco de versículos e o capítulo inteiro envia o texto literal exato à gaveta de explicação; capítulos > 12.000 caracteres exibem o aviso de limite sem truncar, e trocar capítulo ou tradução limpa a seleção e cancela o streaming ativo."
+covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-04", "E04-REQ-09"]
+okrs = ["OKR-2", "OKR-4"]
+invariants = ["INV-5", "INV-6"]
+context = [
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/mockups/e04-explicar-com-ia.html",
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/arch-epic-explicar-com-ia/arch-epic-explicar-com-ia.md",
+  "_bmad-output/initiative-v1/tickets/epic-explicar-com-ia/arch-epic-explicar-com-ia/contract.yaml",
+]
+references = [
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "design — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md#component-patterns",
+  "design — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md#key-flows",
+  "design — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/EXPERIENCE.md#state-patterns",
+  "design — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/ux-epic-explicar-com-ia/mockups/e04-explicar-com-ia.html",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/arch-epic-explicar-com-ia/arch-epic-explicar-com-ia.md (AD-17, AD-20)",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-explicar-com-ia/arch-epic-explicar-com-ia/contract.yaml",
+]
+after = [1, "epic-leitor-biblia-pwa"]
+hitl = false
+risk = "medium"
+refine = true

@@ -66,6 +66,53 @@ describe('LocalOrdoLiturgyProvider', () => {
     expect(schedule.readings[2].ranges).toEqual([{ chapter: 1, startVerse: 57, endVerse: 66 }]);
   });
 
+  it('returns exact readings from yearly USFM tables for December 24, 26, and 27 (2026)', async () => {
+    const dec24 = await provider.getDaySchedule('2026-12-24');
+    expect(dec24.readings.map((r) => r.bookId)).toEqual(['2SA', 'PSA', 'LUK']);
+    expect(dec24.readings[0].referenceLabel).toBe('2Sm 7,1-5.8b-12.14a.16');
+    expect(dec24.readings[1].referenceLabel).toBe('Sl 89,2-3.4-5.27 e 29');
+    expect(dec24.readings[2].referenceLabel).toBe('Lc 1,67-79');
+
+    const dec26 = await provider.getDaySchedule('2026-12-26');
+    expect(dec26.readings.map((r) => r.bookId)).toEqual(['ACT', 'PSA', 'MAT']);
+
+    const dec27 = await provider.getDaySchedule('2026-12-27');
+    expect(dec27.readings.map((r) => r.bookId)).toEqual(['SIR', 'PSA', 'COL', 'LUK']);
+  });
+
+  it('resolves perpetual cycle-indexed readings beyond 2027 without annual updates', async () => {
+    const dec23Future = await provider.getDaySchedule('2030-12-23');
+    expect(dec23Future.readings.map((r) => r.referenceLabel)).toEqual([
+      'Ml 3,1-4.23-24',
+      'Sl 24(25),4-5ab.8-9.10 e 14',
+      'Lc 1,57-66',
+    ]);
+
+    const dec24Future = await provider.getDaySchedule('2030-12-24');
+    expect(dec24Future.readings.map((r) => r.bookId)).toEqual(['2SA', 'PSA', 'LUK']);
+    expect(dec24Future.readings[0].referenceLabel).toBe('2Sm 7,1-5.8b-12.14a.16');
+    expect(dec24Future.readings[2].referenceLabel).toBe('Lc 1,67-79');
+  });
+
+  it('resolves perpetual Sanctoral memorials/feasts (e.g. Sts. Timothy & Titus on 2027-01-26)', async () => {
+    const timTitus = await provider.getDaySchedule('2027-01-26');
+    expect(timTitus.title).toBe('Santos Timóteo e Tito, Bispos');
+    expect(timTitus.color).toBe('white');
+    expect(timTitus.readings.map((r) => r.bookId)).toEqual(['2TI', 'PSA', 'LUK']);
+    expect(timTitus.readings[0].referenceLabel).toBe('2Tm 1,1-8');
+    expect(timTitus.readings[2].referenceLabel).toBe('Lc 10,1-9');
+
+    const peterPaul = await provider.getDaySchedule('2027-06-29');
+    expect(peterPaul.title).toBe('São Pedro e São Paulo, Apóstolos');
+    expect(peterPaul.color).toBe('red');
+    expect(peterPaul.readings).toHaveLength(4);
+
+    // 2031-01-26 is a Sunday — Sunday takes precedence over optional/memorial Sanctoral entries
+    const sundayOverride = await provider.getDaySchedule('2031-01-26');
+    expect(sundayOverride.readings).toHaveLength(4);
+    expect(sundayOverride.color).toBe('green');
+  });
+
   it('propagates AbortError when signal is aborted', async () => {
     const controller = new AbortController();
     controller.abort();
