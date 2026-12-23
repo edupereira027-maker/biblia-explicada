@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2](https://github.com/edupereira027-maker/biblia-explicada/compare/biblia-explicada-v0.1.1...biblia-explicada-v0.1.2) (2026-12-23)
+
+
+### Features
+
+* **bible:** add previous/next chapter arrow navigation ([59a48f5](https://github.com/edupereira027-maker/biblia-explicada/commit/59a48f5dedd4e5918283b159394b1eb2dc9d91dd))
+* **bible:** navegacao por setas entre capitulos ([d83f6c7](https://github.com/edupereira027-maker/biblia-explicada/commit/d83f6c78768ca14d6b2f72bcda46dc07c1d7f17f))
+
 ## [0.1.1](https://github.com/edupereira027-maker/biblia-explicada/compare/biblia-explicada-v0.1.0...biblia-explicada-v0.1.1) (2026-12-23)
 
 
