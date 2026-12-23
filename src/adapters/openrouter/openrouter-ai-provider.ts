@@ -1,11 +1,13 @@
 import {
   COMPLETION_TEMPERATURE,
+  DEFAULT_OPENROUTER_FALLBACK_MODELS,
+  DEFAULT_OPENROUTER_MODEL,
   MAX_COMPLETION_TOKENS,
   OPENROUTER_APP_TITLE,
   OPENROUTER_CHAT_COMPLETIONS_URL,
 } from '../../app/config';
 import type { AiProvider, AiStreamEvent, PreparedPrompt, UserAiSession } from '../../domain/ai';
-import { AppError } from '../../domain/shared/app-error';
+import { AppError, isAppError } from '../../domain/shared/app-error';
 
 export interface OpenRouterAiProviderOptions {
   readonly fetchImpl?: typeof fetch;
@@ -36,9 +38,12 @@ function mapHttpStatusToAppError(status: number): AppError {
   });
 }
 
-function parseSseDataPayload(
-  payload: string,
-): { readonly done: boolean; readonly text?: string; readonly model?: string } {
+function parseSseDataPayload(payload: string): {
+  readonly done: boolean;
+  readonly text?: string;
+  readonly model?: string;
+  readonly errorStatus?: number;
+} {
   const trimmed = payload.trim();
   if (!trimmed) {
     return { done: false };
@@ -50,8 +55,19 @@ function parseSseDataPayload(
   try {
     const parsed = JSON.parse(trimmed) as {
       model?: unknown;
+      error?: { code?: unknown; message?: unknown };
       choices?: Array<{ delta?: { content?: unknown }; message?: { content?: unknown } }>;
     };
+    if (parsed.error && typeof parsed.error === 'object') {
+      const code =
+        typeof parsed.error.code === 'number'
+          ? parsed.error.code
+          : Number(parsed.error.code);
+      return {
+        done: false,
+        errorStatus: Number.isFinite(code) ? code : 503,
+      };
+    }
     const model = typeof parsed.model === 'string' ? parsed.model : undefined;
     const choice = parsed.choices?.[0];
     const deltaContent = choice?.delta?.content;
@@ -93,25 +109,34 @@ export function createOpenRouterAiProvider(
         headers['HTTP-Referer'] = referer;
       }
 
+      const requestBody: Record<string, unknown> = {
+        model,
+        stream: true,
+        max_tokens: MAX_COMPLETION_TOKENS,
+        temperature: COMPLETION_TEMPERATURE,
+        reasoning: {
+          effort: 'low',
+          exclude: true,
+        },
+        messages: [
+          { role: 'system', content: prompt.systemPrompt },
+          { role: 'user', content: prompt.userPrompt },
+        ],
+      };
+      if (model === DEFAULT_OPENROUTER_MODEL) {
+        requestBody.models = [...DEFAULT_OPENROUTER_FALLBACK_MODELS];
+      }
+
       let response: Response;
       try {
         response = await fetchImpl(OPENROUTER_CHAT_COMPLETIONS_URL, {
           method: 'POST',
           headers,
-          body: JSON.stringify({
-            model,
-            stream: true,
-            max_tokens: MAX_COMPLETION_TOKENS,
-            temperature: COMPLETION_TEMPERATURE,
-            messages: [
-              { role: 'system', content: prompt.systemPrompt },
-              { role: 'user', content: prompt.userPrompt },
-            ],
-          }),
+          body: JSON.stringify(requestBody),
           signal,
         });
       } catch (cause) {
-        if (signal.aborted) {
+        if (signal.aborted || isAppError(cause)) {
           throw cause;
         }
         throw new AppError({
@@ -152,6 +177,9 @@ export function createOpenRouterAiProvider(
         }
         const payload = line.slice(5);
         const parsed = parseSseDataPayload(payload);
+        if (parsed.errorStatus !== undefined) {
+          throw mapHttpStatusToAppError(parsed.errorStatus);
+        }
         if (parsed.model) {
           activeModel = parsed.model;
         }
@@ -203,7 +231,7 @@ export function createOpenRouterAiProvider(
           yield { type: 'done', model: activeModel };
         }
       } catch (cause) {
-        if (signal.aborted) {
+        if (signal.aborted || isAppError(cause)) {
           throw cause;
         }
         throw new AppError({

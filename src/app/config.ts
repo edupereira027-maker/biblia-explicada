@@ -5,8 +5,13 @@ export const GEMINI_WEB_URL = 'https://gemini.google.com/app';
 export const OAUTH_CALLBACK_PATH = '/auth/callback';
 
 export const DEFAULT_OPENROUTER_MODEL = 'openrouter/free';
+export const DEFAULT_OPENROUTER_FALLBACK_MODELS = [
+  'google/gemma-4-26b-a4b-it:free',
+  'nvidia/nemotron-3.5-lightning:free',
+  DEFAULT_OPENROUTER_MODEL,
+] as const;
 export const MAX_PASSAGE_CHARS = 12000;
-export const MAX_COMPLETION_TOKENS = 1000;
+export const MAX_COMPLETION_TOKENS = 4096;
 export const COMPLETION_TEMPERATURE = 0.4;
 export const FIRST_TOKEN_TIMEOUT_MS = 60000;
 export const CHUNK_IDLE_TIMEOUT_MS = 30000;
