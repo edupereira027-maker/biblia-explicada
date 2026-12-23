@@ -94,6 +94,25 @@ describe('LocalOrdoLiturgyProvider', () => {
     expect(dec24Future.readings[2].referenceLabel).toBe('Lc 1,67-79');
   });
 
+  it('resolves perpetual Sanctoral memorials/feasts (e.g. Sts. Timothy & Titus on 2027-01-26)', async () => {
+    const timTitus = await provider.getDaySchedule('2027-01-26');
+    expect(timTitus.title).toBe('Santos Timóteo e Tito, Bispos');
+    expect(timTitus.color).toBe('white');
+    expect(timTitus.readings.map((r) => r.bookId)).toEqual(['2TI', 'PSA', 'LUK']);
+    expect(timTitus.readings[0].referenceLabel).toBe('2Tm 1,1-8');
+    expect(timTitus.readings[2].referenceLabel).toBe('Lc 10,1-9');
+
+    const peterPaul = await provider.getDaySchedule('2027-06-29');
+    expect(peterPaul.title).toBe('São Pedro e São Paulo, Apóstolos');
+    expect(peterPaul.color).toBe('red');
+    expect(peterPaul.readings).toHaveLength(4);
+
+    // 2031-01-26 is a Sunday — Sunday takes precedence over optional/memorial Sanctoral entries
+    const sundayOverride = await provider.getDaySchedule('2031-01-26');
+    expect(sundayOverride.readings).toHaveLength(4);
+    expect(sundayOverride.color).toBe('green');
+  });
+
   it('propagates AbortError when signal is aborted', async () => {
     const controller = new AbortController();
     controller.abort();

@@ -1,128 +1,2972 @@
 {
   "entries": {
     "01-01": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "NUM", "ranges": [{ "chapter": 6, "startVerse": 22, "endVerse": 27 }], "referenceLabel": "Nm 6,22-27" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 67, "startVerse": 2, "endVerse": 3 }, { "chapter": 67, "startVerse": 5, "endVerse": 6 }, { "chapter": 67, "startVerse": 8, "endVerse": 8 }], "referenceLabel": "Sl 66(67),2-3.5-6.8" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "GAL", "ranges": [{ "chapter": 4, "startVerse": 4, "endVerse": 7 }], "referenceLabel": "Gl 4,4-7" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "LUK", "ranges": [{ "chapter": 2, "startVerse": 16, "endVerse": 21 }], "referenceLabel": "Lc 2,16-21" }
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "NUM",
+        "ranges": [
+          {
+            "chapter": 6,
+            "startVerse": 22,
+            "endVerse": 27
+          }
+        ],
+        "referenceLabel": "Nm 6,22-27"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 67,
+            "startVerse": 2,
+            "endVerse": 3
+          },
+          {
+            "chapter": 67,
+            "startVerse": 5,
+            "endVerse": 6
+          },
+          {
+            "chapter": 67,
+            "startVerse": 8,
+            "endVerse": 8
+          }
+        ],
+        "referenceLabel": "Sl 66(67),2-3.5-6.8"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "GAL",
+        "ranges": [
+          {
+            "chapter": 4,
+            "startVerse": 4,
+            "endVerse": 7
+          }
+        ],
+        "referenceLabel": "Gl 4,4-7"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "LUK",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 16,
+            "endVerse": 21
+          }
+        ],
+        "referenceLabel": "Lc 2,16-21"
+      }
+    ],
+    "01-25": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ACT",
+        "ranges": [
+          {
+            "chapter": 22,
+            "startVerse": 3,
+            "endVerse": 16
+          }
+        ],
+        "referenceLabel": "At 22,3-16"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 117,
+            "startVerse": 1,
+            "endVerse": 2
+          }
+        ],
+        "referenceLabel": "Sl 116(117),1bc.2"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MRK",
+        "ranges": [
+          {
+            "chapter": 16,
+            "startVerse": 15,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Mc 16,15-18"
+      }
+    ],
+    "01-26": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "2TI",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 1,
+            "endVerse": 8
+          }
+        ],
+        "referenceLabel": "2Tm 1,1-8"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 96,
+            "startVerse": 1,
+            "endVerse": 3
+          },
+          {
+            "chapter": 96,
+            "startVerse": 7,
+            "endVerse": 8
+          },
+          {
+            "chapter": 96,
+            "startVerse": 10,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "Sl 95(96),1-2a.2b-3.7-8a.10"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "LUK",
+        "ranges": [
+          {
+            "chapter": 10,
+            "startVerse": 1,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Lc 10,1-9"
+      }
+    ],
+    "02-02": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "MAL",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 1,
+            "endVerse": 4
+          }
+        ],
+        "referenceLabel": "Ml 3,1-4"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 24,
+            "startVerse": 7,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "Sl 23(24),7-10"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "LUK",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 22,
+            "endVerse": 40
+          }
+        ],
+        "referenceLabel": "Lc 2,22-40"
+      }
+    ],
+    "02-22": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "1PE",
+        "ranges": [
+          {
+            "chapter": 5,
+            "startVerse": 1,
+            "endVerse": 4
+          }
+        ],
+        "referenceLabel": "1Pd 5,1-4"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 23,
+            "startVerse": 1,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Sl 22(23),1-6"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 16,
+            "startVerse": 13,
+            "endVerse": 19
+          }
+        ],
+        "referenceLabel": "Mt 16,13-19"
+      }
+    ],
+    "03-19": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "2SA",
+        "ranges": [
+          {
+            "chapter": 7,
+            "startVerse": 4,
+            "endVerse": 5
+          },
+          {
+            "chapter": 7,
+            "startVerse": 12,
+            "endVerse": 14
+          },
+          {
+            "chapter": 7,
+            "startVerse": 16,
+            "endVerse": 16
+          }
+        ],
+        "referenceLabel": "2Sm 7,4-5a.12-14a.16"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 89,
+            "startVerse": 2,
+            "endVerse": 5
+          },
+          {
+            "chapter": 89,
+            "startVerse": 27,
+            "endVerse": 27
+          },
+          {
+            "chapter": 89,
+            "startVerse": 29,
+            "endVerse": 29
+          }
+        ],
+        "referenceLabel": "Sl 88(89),2-5.27.29"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "ROM",
+        "ranges": [
+          {
+            "chapter": 4,
+            "startVerse": 13,
+            "endVerse": 13
+          },
+          {
+            "chapter": 4,
+            "startVerse": 16,
+            "endVerse": 18
+          },
+          {
+            "chapter": 4,
+            "startVerse": 22,
+            "endVerse": 22
+          }
+        ],
+        "referenceLabel": "Rm 4,13.16-18.22"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 16,
+            "endVerse": 16
+          },
+          {
+            "chapter": 1,
+            "startVerse": 18,
+            "endVerse": 21
+          },
+          {
+            "chapter": 1,
+            "startVerse": 24,
+            "endVerse": 24
+          }
+        ],
+        "referenceLabel": "Mt 1,16.18-21.24a"
+      }
+    ],
+    "03-25": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ISA",
+        "ranges": [
+          {
+            "chapter": 7,
+            "startVerse": 10,
+            "endVerse": 14
+          },
+          {
+            "chapter": 8,
+            "startVerse": 10,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "Is 7,10-14; 8,10"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 40,
+            "startVerse": 7,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "Sl 39(40),7-11"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "HEB",
+        "ranges": [
+          {
+            "chapter": 10,
+            "startVerse": 4,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "Hb 10,4-10"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "LUK",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 26,
+            "endVerse": 38
+          }
+        ],
+        "referenceLabel": "Lc 1,26-38"
+      }
+    ],
+    "04-25": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "1PE",
+        "ranges": [
+          {
+            "chapter": 5,
+            "startVerse": 5,
+            "endVerse": 14
+          }
+        ],
+        "referenceLabel": "1Pd 5,5b-14"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 89,
+            "startVerse": 2,
+            "endVerse": 3
+          },
+          {
+            "chapter": 89,
+            "startVerse": 6,
+            "endVerse": 7
+          },
+          {
+            "chapter": 89,
+            "startVerse": 16,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "Sl 88(89),2-3.6-7.16-17"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MRK",
+        "ranges": [
+          {
+            "chapter": 16,
+            "startVerse": 15,
+            "endVerse": 20
+          }
+        ],
+        "referenceLabel": "Mc 16,15-20"
+      }
+    ],
+    "05-03": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "1CO",
+        "ranges": [
+          {
+            "chapter": 15,
+            "startVerse": 1,
+            "endVerse": 8
+          }
+        ],
+        "referenceLabel": "1Cor 15,1-8"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 19,
+            "startVerse": 2,
+            "endVerse": 5
+          }
+        ],
+        "referenceLabel": "Sl 18(19),2-5"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 14,
+            "startVerse": 6,
+            "endVerse": 14
+          }
+        ],
+        "referenceLabel": "Jo 14,6-14"
+      }
+    ],
+    "05-14": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ACT",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 15,
+            "endVerse": 17
+          },
+          {
+            "chapter": 1,
+            "startVerse": 20,
+            "endVerse": 26
+          }
+        ],
+        "referenceLabel": "At 1,15-17.20-26"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 113,
+            "startVerse": 1,
+            "endVerse": 8
+          }
+        ],
+        "referenceLabel": "Sl 112(113),1-8"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 15,
+            "startVerse": 9,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "Jo 15,9-17"
+      }
+    ],
+    "05-31": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ZEP",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 14,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Sf 3,14-18a"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "ISA",
+        "ranges": [
+          {
+            "chapter": 12,
+            "startVerse": 2,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Is 12,2-6"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "LUK",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 39,
+            "endVerse": 56
+          }
+        ],
+        "referenceLabel": "Lc 1,39-56"
+      }
+    ],
+    "06-24": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ISA",
+        "ranges": [
+          {
+            "chapter": 49,
+            "startVerse": 1,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Is 49,1-6"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 139,
+            "startVerse": 1,
+            "endVerse": 3
+          },
+          {
+            "chapter": 139,
+            "startVerse": 13,
+            "endVerse": 15
+          }
+        ],
+        "referenceLabel": "Sl 138(139),1-3.13-15"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "ACT",
+        "ranges": [
+          {
+            "chapter": 13,
+            "startVerse": 22,
+            "endVerse": 26
+          }
+        ],
+        "referenceLabel": "At 13,22-26"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "LUK",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 57,
+            "endVerse": 66
+          },
+          {
+            "chapter": 1,
+            "startVerse": 80,
+            "endVerse": 80
+          }
+        ],
+        "referenceLabel": "Lc 1,57-66.80"
+      }
+    ],
+    "06-29": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ACT",
+        "ranges": [
+          {
+            "chapter": 12,
+            "startVerse": 1,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "At 12,1-11"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 34,
+            "startVerse": 2,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Sl 33(34),2-9"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "2TI",
+        "ranges": [
+          {
+            "chapter": 4,
+            "startVerse": 6,
+            "endVerse": 8
+          },
+          {
+            "chapter": 4,
+            "startVerse": 17,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "2Tm 4,6-8.17-18"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 16,
+            "startVerse": 13,
+            "endVerse": 19
+          }
+        ],
+        "referenceLabel": "Mt 16,13-19"
+      }
+    ],
+    "07-03": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "EPH",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 19,
+            "endVerse": 22
+          }
+        ],
+        "referenceLabel": "Ef 2,19-22"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 117,
+            "startVerse": 1,
+            "endVerse": 2
+          }
+        ],
+        "referenceLabel": "Sl 116(117),1bc.2"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 20,
+            "startVerse": 24,
+            "endVerse": 29
+          }
+        ],
+        "referenceLabel": "Jo 20,24-29"
+      }
+    ],
+    "07-22": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "SNG",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 1,
+            "endVerse": 4
+          }
+        ],
+        "referenceLabel": "Ct 3,1-4b"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 63,
+            "startVerse": 2,
+            "endVerse": 6
+          },
+          {
+            "chapter": 63,
+            "startVerse": 8,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Sl 62(63),2-6.8-9"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 20,
+            "startVerse": 1,
+            "endVerse": 2
+          },
+          {
+            "chapter": 20,
+            "startVerse": 11,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Jo 20,1-2.11-18"
+      }
+    ],
+    "07-25": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "2CO",
+        "ranges": [
+          {
+            "chapter": 4,
+            "startVerse": 7,
+            "endVerse": 15
+          }
+        ],
+        "referenceLabel": "2Cor 4,7-15"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 126,
+            "startVerse": 1,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Sl 125(126),1-6"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 20,
+            "startVerse": 20,
+            "endVerse": 28
+          }
+        ],
+        "referenceLabel": "Mt 20,20-28"
+      }
+    ],
+    "07-29": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "EXO",
+        "ranges": [
+          {
+            "chapter": 33,
+            "startVerse": 7,
+            "endVerse": 11
+          },
+          {
+            "chapter": 34,
+            "startVerse": 5,
+            "endVerse": 9
+          },
+          {
+            "chapter": 34,
+            "startVerse": 28,
+            "endVerse": 28
+          }
+        ],
+        "referenceLabel": "Ex 33,7-11; 34,5b-9.28"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 34,
+            "startVerse": 2,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "Sl 33(34),2-11"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 11,
+            "startVerse": 19,
+            "endVerse": 27
+          }
+        ],
+        "referenceLabel": "Jo 11,19-27"
+      }
+    ],
+    "08-06": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "DAN",
+        "ranges": [
+          {
+            "chapter": 7,
+            "startVerse": 9,
+            "endVerse": 10
+          },
+          {
+            "chapter": 7,
+            "startVerse": 13,
+            "endVerse": 14
+          }
+        ],
+        "referenceLabel": "Dn 7,9-10.13-14"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 97,
+            "startVerse": 1,
+            "endVerse": 2
+          },
+          {
+            "chapter": 97,
+            "startVerse": 5,
+            "endVerse": 6
+          },
+          {
+            "chapter": 97,
+            "startVerse": 9,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Sl 96(97),1-2.5-6.9"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 17,
+            "startVerse": 1,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Mt 17,1-9"
+      }
+    ],
+    "08-10": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "2CO",
+        "ranges": [
+          {
+            "chapter": 9,
+            "startVerse": 6,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "2Cor 9,6-10"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 112,
+            "startVerse": 1,
+            "endVerse": 2
+          },
+          {
+            "chapter": 112,
+            "startVerse": 5,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Sl 111(112),1-2.5-9"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 12,
+            "startVerse": 24,
+            "endVerse": 26
+          }
+        ],
+        "referenceLabel": "Jo 12,24-26"
+      }
     ],
     "08-15": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "REV", "ranges": [{ "chapter": 11, "startVerse": 19, "endVerse": 19 }, { "chapter": 12, "startVerse": 1, "endVerse": 6 }, { "chapter": 12, "startVerse": 10, "endVerse": 10 }], "referenceLabel": "Ap 11,19a; 12,1-6a.10ab" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 45, "startVerse": 10, "endVerse": 12 }, { "chapter": 45, "startVerse": 16, "endVerse": 16 }], "referenceLabel": "Sl 44(45),10-12.16" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1CO", "ranges": [{ "chapter": 15, "startVerse": 20, "endVerse": 27 }], "referenceLabel": "1Cor 15,20-27" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "LUK", "ranges": [{ "chapter": 1, "startVerse": 39, "endVerse": 56 }], "referenceLabel": "Lc 1,39-56" }
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "REV",
+        "ranges": [
+          {
+            "chapter": 11,
+            "startVerse": 19,
+            "endVerse": 19
+          },
+          {
+            "chapter": 12,
+            "startVerse": 1,
+            "endVerse": 6
+          },
+          {
+            "chapter": 12,
+            "startVerse": 10,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "Ap 11,19a; 12,1-6a.10ab"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 45,
+            "startVerse": 10,
+            "endVerse": 12
+          },
+          {
+            "chapter": 45,
+            "startVerse": 16,
+            "endVerse": 16
+          }
+        ],
+        "referenceLabel": "Sl 44(45),10-12.16"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "1CO",
+        "ranges": [
+          {
+            "chapter": 15,
+            "startVerse": 20,
+            "endVerse": 27
+          }
+        ],
+        "referenceLabel": "1Cor 15,20-27"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "LUK",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 39,
+            "endVerse": 56
+          }
+        ],
+        "referenceLabel": "Lc 1,39-56"
+      }
+    ],
+    "08-24": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "REV",
+        "ranges": [
+          {
+            "chapter": 21,
+            "startVerse": 9,
+            "endVerse": 14
+          }
+        ],
+        "referenceLabel": "Ap 21,9b-14"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 145,
+            "startVerse": 10,
+            "endVerse": 13
+          },
+          {
+            "chapter": 145,
+            "startVerse": 17,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Sl 144(145),10-13ab.17-18"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 45,
+            "endVerse": 51
+          }
+        ],
+        "referenceLabel": "Jo 1,45-51"
+      }
+    ],
+    "08-29": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "1TH",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 1,
+            "endVerse": 8
+          }
+        ],
+        "referenceLabel": "1Ts 2,1-8"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 71,
+            "startVerse": 1,
+            "endVerse": 6
+          },
+          {
+            "chapter": 71,
+            "startVerse": 15,
+            "endVerse": 15
+          },
+          {
+            "chapter": 71,
+            "startVerse": 17,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "Sl 70(71),1-6.15.17"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MRK",
+        "ranges": [
+          {
+            "chapter": 6,
+            "startVerse": 17,
+            "endVerse": 29
+          }
+        ],
+        "referenceLabel": "Mc 6,17-29"
+      }
+    ],
+    "09-08": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "MIC",
+        "ranges": [
+          {
+            "chapter": 5,
+            "startVerse": 1,
+            "endVerse": 4
+          }
+        ],
+        "referenceLabel": "Mq 5,1-4a"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 13,
+            "startVerse": 6,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Sl 12(13),6"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 1,
+            "endVerse": 16
+          },
+          {
+            "chapter": 1,
+            "startVerse": 18,
+            "endVerse": 23
+          }
+        ],
+        "referenceLabel": "Mt 1,1-16.18-23"
+      }
+    ],
+    "09-14": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "NUM",
+        "ranges": [
+          {
+            "chapter": 21,
+            "startVerse": 4,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Nm 21,4b-9"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 78,
+            "startVerse": 1,
+            "endVerse": 2
+          },
+          {
+            "chapter": 78,
+            "startVerse": 34,
+            "endVerse": 38
+          }
+        ],
+        "referenceLabel": "Sl 77(78),1-2.34-38"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 13,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "Jo 3,13-17"
+      }
+    ],
+    "09-15": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "1TI",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 1,
+            "endVerse": 8
+          }
+        ],
+        "referenceLabel": "1Tm 2,1-8"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 31,
+            "startVerse": 2,
+            "endVerse": 6
+          },
+          {
+            "chapter": 31,
+            "startVerse": 15,
+            "endVerse": 16
+          },
+          {
+            "chapter": 31,
+            "startVerse": 20,
+            "endVerse": 20
+          }
+        ],
+        "referenceLabel": "Sl 30(31),2-6.15-16.20"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 19,
+            "startVerse": 25,
+            "endVerse": 27
+          }
+        ],
+        "referenceLabel": "Jo 19,25-27"
+      }
+    ],
+    "09-21": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "EPH",
+        "ranges": [
+          {
+            "chapter": 4,
+            "startVerse": 1,
+            "endVerse": 7
+          },
+          {
+            "chapter": 4,
+            "startVerse": 11,
+            "endVerse": 13
+          }
+        ],
+        "referenceLabel": "Ef 4,1-7.11-13"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 19,
+            "startVerse": 2,
+            "endVerse": 5
+          }
+        ],
+        "referenceLabel": "Sl 18(19),2-5"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 9,
+            "startVerse": 9,
+            "endVerse": 13
+          }
+        ],
+        "referenceLabel": "Mt 9,9-13"
+      }
+    ],
+    "09-29": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "DAN",
+        "ranges": [
+          {
+            "chapter": 7,
+            "startVerse": 9,
+            "endVerse": 10
+          },
+          {
+            "chapter": 7,
+            "startVerse": 13,
+            "endVerse": 14
+          }
+        ],
+        "referenceLabel": "Dn 7,9-10.13-14"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 138,
+            "startVerse": 1,
+            "endVerse": 5
+          }
+        ],
+        "referenceLabel": "Sl 137(138),1-5"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 47,
+            "endVerse": 51
+          }
+        ],
+        "referenceLabel": "Jo 1,47-51"
+      }
+    ],
+    "10-02": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ZEC",
+        "ranges": [
+          {
+            "chapter": 8,
+            "startVerse": 1,
+            "endVerse": 8
+          }
+        ],
+        "referenceLabel": "Zc 8,1-8"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 91,
+            "startVerse": 1,
+            "endVerse": 6
+          },
+          {
+            "chapter": 91,
+            "startVerse": 10,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "Sl 90(91),1-6.10-11"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 18,
+            "startVerse": 1,
+            "endVerse": 5
+          },
+          {
+            "chapter": 18,
+            "startVerse": 10,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "Mt 18,1-5.10"
+      }
     ],
     "10-12": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "EST", "ranges": [{ "chapter": 5, "startVerse": 1, "endVerse": 3 }], "referenceLabel": "Est 5,1-3" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 45, "startVerse": 11, "endVerse": 12 }, { "chapter": 45, "startVerse": 14, "endVerse": 15 }], "referenceLabel": "Sl 44(45),11-12.14-15" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "REV", "ranges": [{ "chapter": 12, "startVerse": 1, "endVerse": 1 }, { "chapter": 12, "startVerse": 5, "endVerse": 6 }], "referenceLabel": "Ap 12,1.5-6" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "JHN", "ranges": [{ "chapter": 2, "startVerse": 1, "endVerse": 11 }], "referenceLabel": "Jo 2,1-11" }
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "EST",
+        "ranges": [
+          {
+            "chapter": 5,
+            "startVerse": 1,
+            "endVerse": 3
+          }
+        ],
+        "referenceLabel": "Est 5,1-3"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 45,
+            "startVerse": 11,
+            "endVerse": 12
+          },
+          {
+            "chapter": 45,
+            "startVerse": 14,
+            "endVerse": 15
+          }
+        ],
+        "referenceLabel": "Sl 44(45),11-12.14-15"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "REV",
+        "ranges": [
+          {
+            "chapter": 12,
+            "startVerse": 1,
+            "endVerse": 1
+          },
+          {
+            "chapter": 12,
+            "startVerse": 5,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Ap 12,1.5-6"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 1,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "Jo 2,1-11"
+      }
+    ],
+    "10-18": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "2TI",
+        "ranges": [
+          {
+            "chapter": 4,
+            "startVerse": 10,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "2Tm 4,10-17b"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 145,
+            "startVerse": 10,
+            "endVerse": 13
+          },
+          {
+            "chapter": 145,
+            "startVerse": 17,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Sl 144(145),10-13ab.17-18"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "LUK",
+        "ranges": [
+          {
+            "chapter": 10,
+            "startVerse": 1,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Lc 10,1-9"
+      }
+    ],
+    "10-28": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "EPH",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 19,
+            "endVerse": 22
+          }
+        ],
+        "referenceLabel": "Ef 2,19-22"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 19,
+            "startVerse": 2,
+            "endVerse": 5
+          }
+        ],
+        "referenceLabel": "Sl 18(19),2-5"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "LUK",
+        "ranges": [
+          {
+            "chapter": 6,
+            "startVerse": 12,
+            "endVerse": 16
+          }
+        ],
+        "referenceLabel": "Lc 6,12-16"
+      }
     ],
     "11-01": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "REV", "ranges": [{ "chapter": 7, "startVerse": 2, "endVerse": 4 }, { "chapter": 7, "startVerse": 9, "endVerse": 14 }], "referenceLabel": "Ap 7,2-4.9-14" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 24, "startVerse": 1, "endVerse": 6 }], "referenceLabel": "Sl 23(24),1-6" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1JN", "ranges": [{ "chapter": 3, "startVerse": 1, "endVerse": 3 }], "referenceLabel": "1Jo 3,1-3" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 5, "startVerse": 1, "endVerse": 12 }], "referenceLabel": "Mt 5,1-12a" }
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "REV",
+        "ranges": [
+          {
+            "chapter": 7,
+            "startVerse": 2,
+            "endVerse": 4
+          },
+          {
+            "chapter": 7,
+            "startVerse": 9,
+            "endVerse": 14
+          }
+        ],
+        "referenceLabel": "Ap 7,2-4.9-14"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 24,
+            "startVerse": 1,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Sl 23(24),1-6"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "1JN",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 1,
+            "endVerse": 3
+          }
+        ],
+        "referenceLabel": "1Jo 3,1-3"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 5,
+            "startVerse": 1,
+            "endVerse": 12
+          }
+        ],
+        "referenceLabel": "Mt 5,1-12a"
+      }
     ],
     "11-02": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "WIS", "ranges": [{ "chapter": 3, "startVerse": 1, "endVerse": 9 }], "referenceLabel": "Sb 3,1-9" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 23, "startVerse": 1, "endVerse": 6 }], "referenceLabel": "Sl 22(23),1-6" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "JHN", "ranges": [{ "chapter": 6, "startVerse": 37, "endVerse": 40 }], "referenceLabel": "Jo 6,37-40" }
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "WIS",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 1,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Sb 3,1-9"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 23,
+            "startVerse": 1,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Sl 22(23),1-6"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 6,
+            "startVerse": 37,
+            "endVerse": 40
+          }
+        ],
+        "referenceLabel": "Jo 6,37-40"
+      }
+    ],
+    "11-09": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "EZK",
+        "ranges": [
+          {
+            "chapter": 47,
+            "startVerse": 1,
+            "endVerse": 2
+          },
+          {
+            "chapter": 47,
+            "startVerse": 8,
+            "endVerse": 9
+          },
+          {
+            "chapter": 47,
+            "startVerse": 12,
+            "endVerse": 12
+          }
+        ],
+        "referenceLabel": "Ez 47,1-2.8-9.12"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 46,
+            "startVerse": 2,
+            "endVerse": 3
+          },
+          {
+            "chapter": 46,
+            "startVerse": 5,
+            "endVerse": 6
+          },
+          {
+            "chapter": 46,
+            "startVerse": 8,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Sl 45(46),2-3.5-6.8-9"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 13,
+            "endVerse": 22
+          }
+        ],
+        "referenceLabel": "Jo 2,13-22"
+      }
+    ],
+    "11-30": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ROM",
+        "ranges": [
+          {
+            "chapter": 10,
+            "startVerse": 9,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Rm 10,9-18"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 19,
+            "startVerse": 2,
+            "endVerse": 5
+          }
+        ],
+        "referenceLabel": "Sl 18(19),2-5"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 4,
+            "startVerse": 18,
+            "endVerse": 22
+          }
+        ],
+        "referenceLabel": "Mt 4,18-22"
+      }
     ],
     "12-08": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "GEN", "ranges": [{ "chapter": 3, "startVerse": 9, "endVerse": 15 }, { "chapter": 3, "startVerse": 20, "endVerse": 20 }], "referenceLabel": "Gn 3,9-15.20" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 98, "startVerse": 1, "endVerse": 4 }], "referenceLabel": "Sl 97(98),1-4" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "EPH", "ranges": [{ "chapter": 1, "startVerse": 3, "endVerse": 6 }, { "chapter": 1, "startVerse": 11, "endVerse": 12 }], "referenceLabel": "Ef 1,3-6.11-12" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "LUK", "ranges": [{ "chapter": 1, "startVerse": 26, "endVerse": 38 }], "referenceLabel": "Lc 1,26-38" }
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "GEN",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 9,
+            "endVerse": 15
+          },
+          {
+            "chapter": 3,
+            "startVerse": 20,
+            "endVerse": 20
+          }
+        ],
+        "referenceLabel": "Gn 3,9-15.20"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 98,
+            "startVerse": 1,
+            "endVerse": 4
+          }
+        ],
+        "referenceLabel": "Sl 97(98),1-4"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "EPH",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 3,
+            "endVerse": 6
+          },
+          {
+            "chapter": 1,
+            "startVerse": 11,
+            "endVerse": 12
+          }
+        ],
+        "referenceLabel": "Ef 1,3-6.11-12"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "LUK",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 26,
+            "endVerse": 38
+          }
+        ],
+        "referenceLabel": "Lc 1,26-38"
+      }
     ],
     "12-25": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ISA", "ranges": [{ "chapter": 52, "startVerse": 7, "endVerse": 10 }], "referenceLabel": "Is 52,7-10" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 98, "startVerse": 1, "endVerse": 6 }], "referenceLabel": "Sl 97(98),1-6" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "HEB", "ranges": [{ "chapter": 1, "startVerse": 1, "endVerse": 6 }], "referenceLabel": "Hb 1,1-6" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "JHN", "ranges": [{ "chapter": 1, "startVerse": 1, "endVerse": 18 }], "referenceLabel": "Jo 1,1-18" }
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ISA",
+        "ranges": [
+          {
+            "chapter": 52,
+            "startVerse": 7,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "Is 52,7-10"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 98,
+            "startVerse": 1,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Sl 97(98),1-6"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "HEB",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 1,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Hb 1,1-6"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 1,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Jo 1,1-18"
+      }
     ],
-    "ash-wednesday": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "JOL", "ranges": [{ "chapter": 2, "startVerse": 12, "endVerse": 18 }], "referenceLabel": "Jl 2,12-18" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 51, "startVerse": 3, "endVerse": 6 }, { "chapter": 51, "startVerse": 12, "endVerse": 14 }, { "chapter": 51, "startVerse": 17, "endVerse": 17 }], "referenceLabel": "Sl 50(51),3-6.12-14.17" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 6, "startVerse": 1, "endVerse": 6 }, { "chapter": 6, "startVerse": 16, "endVerse": 18 }], "referenceLabel": "Mt 6,1-6.16-18" }
+    "12-26": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ACT",
+        "ranges": [
+          {
+            "chapter": 6,
+            "startVerse": 8,
+            "endVerse": 10
+          },
+          {
+            "chapter": 7,
+            "startVerse": 54,
+            "endVerse": 59
+          }
+        ],
+        "referenceLabel": "At 6,8-10; 7,54-59"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 31,
+            "startVerse": 3,
+            "endVerse": 4
+          },
+          {
+            "chapter": 31,
+            "startVerse": 6,
+            "endVerse": 6
+          },
+          {
+            "chapter": 31,
+            "startVerse": 8,
+            "endVerse": 8
+          },
+          {
+            "chapter": 31,
+            "startVerse": 16,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "Sl 30(31),3cd-4.6.8ab.16bc-17"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 10,
+            "startVerse": 17,
+            "endVerse": 22
+          }
+        ],
+        "referenceLabel": "Mt 10,17-22"
+      }
     ],
-    "palm-sunday": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ISA", "ranges": [{ "chapter": 50, "startVerse": 4, "endVerse": 7 }], "referenceLabel": "Is 50,4-7" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 22, "startVerse": 8, "endVerse": 9 }, { "chapter": 22, "startVerse": 17, "endVerse": 20 }, { "chapter": 22, "startVerse": 23, "endVerse": 24 }], "referenceLabel": "Sl 21(22),8-9.17-20.23-24" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "PHP", "ranges": [{ "chapter": 2, "startVerse": 6, "endVerse": 11 }], "referenceLabel": "Fl 2,6-11" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 26, "startVerse": 14, "endVerse": 25 }], "referenceLabel": "Mt 26,14-25" }
+    "12-27": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "1JN",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 1,
+            "endVerse": 4
+          }
+        ],
+        "referenceLabel": "1Jo 1,1-4"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 97,
+            "startVerse": 1,
+            "endVerse": 2
+          },
+          {
+            "chapter": 97,
+            "startVerse": 5,
+            "endVerse": 6
+          },
+          {
+            "chapter": 97,
+            "startVerse": 11,
+            "endVerse": 12
+          }
+        ],
+        "referenceLabel": "Sl 96(97),1-2.5-6.11-12"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 20,
+            "startVerse": 1,
+            "endVerse": 8
+          }
+        ],
+        "referenceLabel": "Jo 20,1a.2-8"
+      }
     ],
-    "holy-thursday": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "EXO", "ranges": [{ "chapter": 12, "startVerse": 1, "endVerse": 8 }, { "chapter": 12, "startVerse": 11, "endVerse": 14 }], "referenceLabel": "Ex 12,1-8.11-14" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 116, "startVerse": 12, "endVerse": 13 }, { "chapter": 116, "startVerse": 15, "endVerse": 18 }], "referenceLabel": "Sl 115(116),12-13.15-18" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1CO", "ranges": [{ "chapter": 11, "startVerse": 23, "endVerse": 26 }], "referenceLabel": "1Cor 11,23-26" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "JHN", "ranges": [{ "chapter": 13, "startVerse": 1, "endVerse": 15 }], "referenceLabel": "Jo 13,1-15" }
-    ],
-    "good-friday": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ISA", "ranges": [{ "chapter": 52, "startVerse": 13, "endVerse": 15 }, { "chapter": 53, "startVerse": 1, "endVerse": 12 }], "referenceLabel": "Is 52,13—53,12" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 31, "startVerse": 2, "endVerse": 2 }, { "chapter": 31, "startVerse": 6, "endVerse": 6 }, { "chapter": 31, "startVerse": 12, "endVerse": 17 }], "referenceLabel": "Sl 30(31),2.6.12-17" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "HEB", "ranges": [{ "chapter": 4, "startVerse": 14, "endVerse": 16 }, { "chapter": 5, "startVerse": 7, "endVerse": 9 }], "referenceLabel": "Hb 4,14-16; 5,7-9" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "JHN", "ranges": [{ "chapter": 18, "startVerse": 1, "endVerse": 11 }], "referenceLabel": "Jo 18,1-11" }
-    ],
-    "holy-saturday": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "GEN", "ranges": [{ "chapter": 1, "startVerse": 1, "endVerse": 5 }], "referenceLabel": "Gn 1,1-5" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 118, "startVerse": 1, "endVerse": 2 }, { "chapter": 118, "startVerse": 16, "endVerse": 17 }, { "chapter": 118, "startVerse": 22, "endVerse": 23 }], "referenceLabel": "Sl 117(118),1-2.16-17.22-23" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "ROM", "ranges": [{ "chapter": 6, "startVerse": 3, "endVerse": 11 }], "referenceLabel": "Rm 6,3-11" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 28, "startVerse": 1, "endVerse": 10 }], "referenceLabel": "Mt 28,1-10" }
-    ],
-    "easter-sunday": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ACT", "ranges": [{ "chapter": 10, "startVerse": 34, "endVerse": 34 }, { "chapter": 10, "startVerse": 37, "endVerse": 43 }], "referenceLabel": "At 10,34a.37-43" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 118, "startVerse": 1, "endVerse": 2 }, { "chapter": 118, "startVerse": 16, "endVerse": 17 }, { "chapter": 118, "startVerse": 22, "endVerse": 23 }], "referenceLabel": "Sl 117(118),1-2.16-17.22-23" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "COL", "ranges": [{ "chapter": 3, "startVerse": 1, "endVerse": 4 }], "referenceLabel": "Cl 3,1-4" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "JHN", "ranges": [{ "chapter": 20, "startVerse": 1, "endVerse": 9 }], "referenceLabel": "Jo 20,1-9" }
+    "12-28": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "1JN",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 5,
+            "endVerse": 10
+          },
+          {
+            "chapter": 2,
+            "startVerse": 1,
+            "endVerse": 2
+          }
+        ],
+        "referenceLabel": "1Jo 1,5—2,2"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 124,
+            "startVerse": 2,
+            "endVerse": 5
+          },
+          {
+            "chapter": 124,
+            "startVerse": 7,
+            "endVerse": 8
+          }
+        ],
+        "referenceLabel": "Sl 123(124),2-5.7b-8"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 13,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Mt 2,13-18"
+      }
     ],
     "ascension": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ACT", "ranges": [{ "chapter": 1, "startVerse": 1, "endVerse": 11 }], "referenceLabel": "At 1,1-11" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 47, "startVerse": 2, "endVerse": 3 }, { "chapter": 47, "startVerse": 6, "endVerse": 9 }], "referenceLabel": "Sl 46(47),2-3.6-9" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "EPH", "ranges": [{ "chapter": 1, "startVerse": 17, "endVerse": 23 }], "referenceLabel": "Ef 1,17-23" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 28, "startVerse": 16, "endVerse": 20 }], "referenceLabel": "Mt 28,16-20" }
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ACT",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 1,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "At 1,1-11"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 47,
+            "startVerse": 2,
+            "endVerse": 3
+          },
+          {
+            "chapter": 47,
+            "startVerse": 6,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Sl 46(47),2-3.6-9"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "EPH",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 17,
+            "endVerse": 23
+          }
+        ],
+        "referenceLabel": "Ef 1,17-23"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 28,
+            "startVerse": 16,
+            "endVerse": 20
+          }
+        ],
+        "referenceLabel": "Mt 28,16-20"
+      }
     ],
-    "pentecost": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ACT", "ranges": [{ "chapter": 2, "startVerse": 1, "endVerse": 11 }], "referenceLabel": "At 2,1-11" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 104, "startVerse": 1, "endVerse": 1 }, { "chapter": 104, "startVerse": 24, "endVerse": 24 }, { "chapter": 104, "startVerse": 29, "endVerse": 31 }, { "chapter": 104, "startVerse": 34, "endVerse": 34 }], "referenceLabel": "Sl 103(104),1.24.29-31.34" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1CO", "ranges": [{ "chapter": 12, "startVerse": 3, "endVerse": 7 }, { "chapter": 12, "startVerse": 12, "endVerse": 13 }], "referenceLabel": "1Cor 12,3b-7.12-13" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "JHN", "ranges": [{ "chapter": 20, "startVerse": 19, "endVerse": 23 }], "referenceLabel": "Jo 20,19-23" }
-    ],
-    "trinity": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "EXO", "ranges": [{ "chapter": 34, "startVerse": 4, "endVerse": 6 }, { "chapter": 34, "startVerse": 8, "endVerse": 9 }], "referenceLabel": "Ex 34,4b-6.8-9" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 148, "startVerse": 1, "endVerse": 5 }], "referenceLabel": "Sl 148,1-5" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "2CO", "ranges": [{ "chapter": 13, "startVerse": 11, "endVerse": 13 }], "referenceLabel": "2Cor 13,11-13" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "JHN", "ranges": [{ "chapter": 3, "startVerse": 16, "endVerse": 18 }], "referenceLabel": "Jo 3,16-18" }
-    ],
-    "corpus-christi": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "DEU", "ranges": [{ "chapter": 8, "startVerse": 2, "endVerse": 3 }, { "chapter": 8, "startVerse": 14, "endVerse": 16 }], "referenceLabel": "Dt 8,2-3.14b-16a" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 147, "startVerse": 12, "endVerse": 15 }, { "chapter": 147, "startVerse": 19, "endVerse": 20 }], "referenceLabel": "Sl 147,12-15.19-20" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1CO", "ranges": [{ "chapter": 10, "startVerse": 16, "endVerse": 17 }], "referenceLabel": "1Cor 10,16-17" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "JHN", "ranges": [{ "chapter": 6, "startVerse": 51, "endVerse": 58 }], "referenceLabel": "Jo 6,51-58" }
-    ],
-    "sacred-heart": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "DEU", "ranges": [{ "chapter": 7, "startVerse": 6, "endVerse": 11 }], "referenceLabel": "Dt 7,6-11" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 103, "startVerse": 1, "endVerse": 4 }, { "chapter": 103, "startVerse": 6, "endVerse": 8 }, { "chapter": 103, "startVerse": 10, "endVerse": 10 }], "referenceLabel": "Sl 102(103),1-4.6-8.10" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1JN", "ranges": [{ "chapter": 4, "startVerse": 7, "endVerse": 16 }], "referenceLabel": "1Jo 4,7-16" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 11, "startVerse": 25, "endVerse": 30 }], "referenceLabel": "Mt 11,25-30" }
-    ],
-    "christ-the-king": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "EZK", "ranges": [{ "chapter": 34, "startVerse": 11, "endVerse": 12 }, { "chapter": 34, "startVerse": 15, "endVerse": 17 }], "referenceLabel": "Ez 34,11-12.15-17" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 23, "startVerse": 1, "endVerse": 6 }], "referenceLabel": "Sl 22(23),1-6" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "1CO", "ranges": [{ "chapter": 15, "startVerse": 20, "endVerse": 28 }], "referenceLabel": "1Cor 15,20-26.28" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 25, "startVerse": 31, "endVerse": 46 }], "referenceLabel": "Mt 25,31-46" }
-    ],
-    "epiphany": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ISA", "ranges": [{ "chapter": 60, "startVerse": 1, "endVerse": 6 }], "referenceLabel": "Is 60,1-6" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 72, "startVerse": 1, "endVerse": 2 }, { "chapter": 72, "startVerse": 7, "endVerse": 8 }, { "chapter": 72, "startVerse": 10, "endVerse": 13 }], "referenceLabel": "Sl 71(72),1-2.7-8.10-13" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "EPH", "ranges": [{ "chapter": 3, "startVerse": 2, "endVerse": 3 }, { "chapter": 3, "startVerse": 5, "endVerse": 6 }], "referenceLabel": "Ef 3,2-3a.5-6" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 2, "startVerse": 1, "endVerse": 12 }], "referenceLabel": "Mt 2,1-12" }
+    "ash-wednesday": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "JOL",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 12,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Jl 2,12-18"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 51,
+            "startVerse": 3,
+            "endVerse": 6
+          },
+          {
+            "chapter": 51,
+            "startVerse": 12,
+            "endVerse": 14
+          },
+          {
+            "chapter": 51,
+            "startVerse": 17,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "Sl 50(51),3-6.12-14.17"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 6,
+            "startVerse": 1,
+            "endVerse": 6
+          },
+          {
+            "chapter": 6,
+            "startVerse": 16,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Mt 6,1-6.16-18"
+      }
     ],
     "baptism-of-the-lord": [
-      { "slot": "first-reading", "label": "1ª Leitura", "bookId": "ISA", "ranges": [{ "chapter": 42, "startVerse": 1, "endVerse": 4 }, { "chapter": 42, "startVerse": 6, "endVerse": 7 }], "referenceLabel": "Is 42,1-4.6-7" },
-      { "slot": "psalm", "label": "Salmo", "bookId": "PSA", "ranges": [{ "chapter": 29, "startVerse": 1, "endVerse": 4 }, { "chapter": 29, "startVerse": 9, "endVerse": 10 }], "referenceLabel": "Sl 28(29),1-4.9-10" },
-      { "slot": "second-reading", "label": "2ª Leitura", "bookId": "ACT", "ranges": [{ "chapter": 10, "startVerse": 34, "endVerse": 38 }], "referenceLabel": "At 10,34-38" },
-      { "slot": "gospel", "label": "Evangelho", "bookId": "MAT", "ranges": [{ "chapter": 3, "startVerse": 13, "endVerse": 17 }], "referenceLabel": "Mt 3,13-17" }
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ISA",
+        "ranges": [
+          {
+            "chapter": 42,
+            "startVerse": 1,
+            "endVerse": 4
+          },
+          {
+            "chapter": 42,
+            "startVerse": 6,
+            "endVerse": 7
+          }
+        ],
+        "referenceLabel": "Is 42,1-4.6-7"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 29,
+            "startVerse": 1,
+            "endVerse": 4
+          },
+          {
+            "chapter": 29,
+            "startVerse": 9,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "Sl 28(29),1-4.9-10"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "ACT",
+        "ranges": [
+          {
+            "chapter": 10,
+            "startVerse": 34,
+            "endVerse": 38
+          }
+        ],
+        "referenceLabel": "At 10,34-38"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 13,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "Mt 3,13-17"
+      }
+    ],
+    "christ-the-king": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "EZK",
+        "ranges": [
+          {
+            "chapter": 34,
+            "startVerse": 11,
+            "endVerse": 12
+          },
+          {
+            "chapter": 34,
+            "startVerse": 15,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "Ez 34,11-12.15-17"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 23,
+            "startVerse": 1,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Sl 22(23),1-6"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "1CO",
+        "ranges": [
+          {
+            "chapter": 15,
+            "startVerse": 20,
+            "endVerse": 28
+          }
+        ],
+        "referenceLabel": "1Cor 15,20-26.28"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 25,
+            "startVerse": 31,
+            "endVerse": 46
+          }
+        ],
+        "referenceLabel": "Mt 25,31-46"
+      }
+    ],
+    "corpus-christi": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "DEU",
+        "ranges": [
+          {
+            "chapter": 8,
+            "startVerse": 2,
+            "endVerse": 3
+          },
+          {
+            "chapter": 8,
+            "startVerse": 14,
+            "endVerse": 16
+          }
+        ],
+        "referenceLabel": "Dt 8,2-3.14b-16a"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 147,
+            "startVerse": 12,
+            "endVerse": 15
+          },
+          {
+            "chapter": 147,
+            "startVerse": 19,
+            "endVerse": 20
+          }
+        ],
+        "referenceLabel": "Sl 147,12-15.19-20"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "1CO",
+        "ranges": [
+          {
+            "chapter": 10,
+            "startVerse": 16,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "1Cor 10,16-17"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 6,
+            "startVerse": 51,
+            "endVerse": 58
+          }
+        ],
+        "referenceLabel": "Jo 6,51-58"
+      }
+    ],
+    "easter-sunday": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ACT",
+        "ranges": [
+          {
+            "chapter": 10,
+            "startVerse": 34,
+            "endVerse": 34
+          },
+          {
+            "chapter": 10,
+            "startVerse": 37,
+            "endVerse": 43
+          }
+        ],
+        "referenceLabel": "At 10,34a.37-43"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 118,
+            "startVerse": 1,
+            "endVerse": 2
+          },
+          {
+            "chapter": 118,
+            "startVerse": 16,
+            "endVerse": 17
+          },
+          {
+            "chapter": 118,
+            "startVerse": 22,
+            "endVerse": 23
+          }
+        ],
+        "referenceLabel": "Sl 117(118),1-2.16-17.22-23"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "COL",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 1,
+            "endVerse": 4
+          }
+        ],
+        "referenceLabel": "Cl 3,1-4"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 20,
+            "startVerse": 1,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Jo 20,1-9"
+      }
+    ],
+    "epiphany": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ISA",
+        "ranges": [
+          {
+            "chapter": 60,
+            "startVerse": 1,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Is 60,1-6"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 72,
+            "startVerse": 1,
+            "endVerse": 2
+          },
+          {
+            "chapter": 72,
+            "startVerse": 7,
+            "endVerse": 8
+          },
+          {
+            "chapter": 72,
+            "startVerse": 10,
+            "endVerse": 13
+          }
+        ],
+        "referenceLabel": "Sl 71(72),1-2.7-8.10-13"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "EPH",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 2,
+            "endVerse": 3
+          },
+          {
+            "chapter": 3,
+            "startVerse": 5,
+            "endVerse": 6
+          }
+        ],
+        "referenceLabel": "Ef 3,2-3a.5-6"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 1,
+            "endVerse": 12
+          }
+        ],
+        "referenceLabel": "Mt 2,1-12"
+      }
+    ],
+    "good-friday": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ISA",
+        "ranges": [
+          {
+            "chapter": 52,
+            "startVerse": 13,
+            "endVerse": 15
+          },
+          {
+            "chapter": 53,
+            "startVerse": 1,
+            "endVerse": 12
+          }
+        ],
+        "referenceLabel": "Is 52,13—53,12"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 31,
+            "startVerse": 2,
+            "endVerse": 2
+          },
+          {
+            "chapter": 31,
+            "startVerse": 6,
+            "endVerse": 6
+          },
+          {
+            "chapter": 31,
+            "startVerse": 12,
+            "endVerse": 17
+          }
+        ],
+        "referenceLabel": "Sl 30(31),2.6.12-17"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "HEB",
+        "ranges": [
+          {
+            "chapter": 4,
+            "startVerse": 14,
+            "endVerse": 16
+          },
+          {
+            "chapter": 5,
+            "startVerse": 7,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Hb 4,14-16; 5,7-9"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 18,
+            "startVerse": 1,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "Jo 18,1-11"
+      }
+    ],
+    "holy-saturday": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "GEN",
+        "ranges": [
+          {
+            "chapter": 1,
+            "startVerse": 1,
+            "endVerse": 5
+          }
+        ],
+        "referenceLabel": "Gn 1,1-5"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 118,
+            "startVerse": 1,
+            "endVerse": 2
+          },
+          {
+            "chapter": 118,
+            "startVerse": 16,
+            "endVerse": 17
+          },
+          {
+            "chapter": 118,
+            "startVerse": 22,
+            "endVerse": 23
+          }
+        ],
+        "referenceLabel": "Sl 117(118),1-2.16-17.22-23"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "ROM",
+        "ranges": [
+          {
+            "chapter": 6,
+            "startVerse": 3,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "Rm 6,3-11"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 28,
+            "startVerse": 1,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "Mt 28,1-10"
+      }
+    ],
+    "holy-thursday": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "EXO",
+        "ranges": [
+          {
+            "chapter": 12,
+            "startVerse": 1,
+            "endVerse": 8
+          },
+          {
+            "chapter": 12,
+            "startVerse": 11,
+            "endVerse": 14
+          }
+        ],
+        "referenceLabel": "Ex 12,1-8.11-14"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 116,
+            "startVerse": 12,
+            "endVerse": 13
+          },
+          {
+            "chapter": 116,
+            "startVerse": 15,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Sl 115(116),12-13.15-18"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "1CO",
+        "ranges": [
+          {
+            "chapter": 11,
+            "startVerse": 23,
+            "endVerse": 26
+          }
+        ],
+        "referenceLabel": "1Cor 11,23-26"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 13,
+            "startVerse": 1,
+            "endVerse": 15
+          }
+        ],
+        "referenceLabel": "Jo 13,1-15"
+      }
+    ],
+    "palm-sunday": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ISA",
+        "ranges": [
+          {
+            "chapter": 50,
+            "startVerse": 4,
+            "endVerse": 7
+          }
+        ],
+        "referenceLabel": "Is 50,4-7"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 22,
+            "startVerse": 8,
+            "endVerse": 9
+          },
+          {
+            "chapter": 22,
+            "startVerse": 17,
+            "endVerse": 20
+          },
+          {
+            "chapter": 22,
+            "startVerse": 23,
+            "endVerse": 24
+          }
+        ],
+        "referenceLabel": "Sl 21(22),8-9.17-20.23-24"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "PHP",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 6,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "Fl 2,6-11"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 26,
+            "startVerse": 14,
+            "endVerse": 25
+          }
+        ],
+        "referenceLabel": "Mt 26,14-25"
+      }
+    ],
+    "pentecost": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "ACT",
+        "ranges": [
+          {
+            "chapter": 2,
+            "startVerse": 1,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "At 2,1-11"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 104,
+            "startVerse": 1,
+            "endVerse": 1
+          },
+          {
+            "chapter": 104,
+            "startVerse": 24,
+            "endVerse": 24
+          },
+          {
+            "chapter": 104,
+            "startVerse": 29,
+            "endVerse": 31
+          },
+          {
+            "chapter": 104,
+            "startVerse": 34,
+            "endVerse": 34
+          }
+        ],
+        "referenceLabel": "Sl 103(104),1.24.29-31.34"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "1CO",
+        "ranges": [
+          {
+            "chapter": 12,
+            "startVerse": 3,
+            "endVerse": 7
+          },
+          {
+            "chapter": 12,
+            "startVerse": 12,
+            "endVerse": 13
+          }
+        ],
+        "referenceLabel": "1Cor 12,3b-7.12-13"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 20,
+            "startVerse": 19,
+            "endVerse": 23
+          }
+        ],
+        "referenceLabel": "Jo 20,19-23"
+      }
+    ],
+    "sacred-heart": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "DEU",
+        "ranges": [
+          {
+            "chapter": 7,
+            "startVerse": 6,
+            "endVerse": 11
+          }
+        ],
+        "referenceLabel": "Dt 7,6-11"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 103,
+            "startVerse": 1,
+            "endVerse": 4
+          },
+          {
+            "chapter": 103,
+            "startVerse": 6,
+            "endVerse": 8
+          },
+          {
+            "chapter": 103,
+            "startVerse": 10,
+            "endVerse": 10
+          }
+        ],
+        "referenceLabel": "Sl 102(103),1-4.6-8.10"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "1JN",
+        "ranges": [
+          {
+            "chapter": 4,
+            "startVerse": 7,
+            "endVerse": 16
+          }
+        ],
+        "referenceLabel": "1Jo 4,7-16"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "MAT",
+        "ranges": [
+          {
+            "chapter": 11,
+            "startVerse": 25,
+            "endVerse": 30
+          }
+        ],
+        "referenceLabel": "Mt 11,25-30"
+      }
+    ],
+    "trinity": [
+      {
+        "slot": "first-reading",
+        "label": "1ª Leitura",
+        "bookId": "EXO",
+        "ranges": [
+          {
+            "chapter": 34,
+            "startVerse": 4,
+            "endVerse": 6
+          },
+          {
+            "chapter": 34,
+            "startVerse": 8,
+            "endVerse": 9
+          }
+        ],
+        "referenceLabel": "Ex 34,4b-6.8-9"
+      },
+      {
+        "slot": "psalm",
+        "label": "Salmo",
+        "bookId": "PSA",
+        "ranges": [
+          {
+            "chapter": 148,
+            "startVerse": 1,
+            "endVerse": 5
+          }
+        ],
+        "referenceLabel": "Sl 148,1-5"
+      },
+      {
+        "slot": "second-reading",
+        "label": "2ª Leitura",
+        "bookId": "2CO",
+        "ranges": [
+          {
+            "chapter": 13,
+            "startVerse": 11,
+            "endVerse": 13
+          }
+        ],
+        "referenceLabel": "2Cor 13,11-13"
+      },
+      {
+        "slot": "gospel",
+        "label": "Evangelho",
+        "bookId": "JHN",
+        "ranges": [
+          {
+            "chapter": 3,
+            "startVerse": 16,
+            "endVerse": 18
+          }
+        ],
+        "referenceLabel": "Jo 3,16-18"
+      }
     ]
   }
 }
