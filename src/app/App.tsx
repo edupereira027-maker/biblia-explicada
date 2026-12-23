@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { createBibleApiProvider } from '../adapters/bible-api/bible-api-provider';
 import { createHelloAoProvider } from '../adapters/helloao/helloao-provider';
+import { LocalOrdoLiturgyProvider } from '../adapters/liturgy/local-ordo-liturgy-provider';
 import { createLocalStorageAdapter } from '../adapters/local-storage/local-storage-adapter';
+import { LocalPdBibleProvider } from '../adapters/pd-local/local-pd-bible-provider';
 import type { StoragePort } from '../domain/shared';
 import { createBibleCatalogService } from '../features/bible/bible-catalog-service';
 import type { BibleCatalogService } from '../features/bible/bible-catalog-service';
@@ -12,6 +14,12 @@ import {
 } from '../features/bible/BibleReaderPage';
 import { createBibleReaderService } from '../features/bible/bible-reader-service';
 import type { BibleReaderService } from '../features/bible/bible-reader-service';
+import {
+  DEFAULT_LITURGY_TRANSLATION_ID,
+  LiturgyPage,
+} from '../features/liturgy/LiturgyPage';
+import { createLiturgyService } from '../features/liturgy/liturgy-service';
+import type { LiturgyService } from '../features/liturgy/liturgy-service';
 import { PreferencesProvider } from '../features/preferences/PreferencesContext';
 import { PreferencesSheet } from '../features/preferences/PreferencesSheet';
 import { AppShell } from '../shared/ui/AppShell';
@@ -28,12 +36,14 @@ function resolveInitialTab(): AppTab {
 export interface AppProps {
   readonly readerService?: BibleReaderService;
   readonly catalogService?: BibleCatalogService;
+  readonly liturgyService?: LiturgyService;
   readonly storage?: StoragePort;
 }
 
 export function App({
   readerService: injectedService,
   catalogService: injectedCatalogService,
+  liturgyService: injectedLiturgyService,
   storage: injectedStorage,
 }: AppProps = {}) {
   const defaultStorage = useMemo(
@@ -67,6 +77,17 @@ export function App({
       providers: defaultProviders,
     });
   }, [defaultProviders, injectedCatalogService]);
+
+  const defaultLiturgyService = useMemo(() => {
+    if (injectedLiturgyService) {
+      return injectedLiturgyService;
+    }
+    return createLiturgyService({
+      liturgyProvider: new LocalOrdoLiturgyProvider(),
+      bibleProviders: defaultProviders,
+      localPdProvider: new LocalPdBibleProvider(),
+    });
+  }, [defaultProviders, injectedLiturgyService]);
 
   const initialTarget = useMemo(() => defaultService.getInitialTarget(), [defaultService]);
   const [activeTab, setActiveTab] = useState<AppTab>(resolveInitialTab);
@@ -128,15 +149,11 @@ export function App({
             onHeaderUpdate={handleHeaderUpdate}
           />
         ) : (
-          <section className="rounded-[16px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] p-5">
-            <h1 className="mb-2 text-[22px] font-bold tracking-[-0.02em] text-[var(--reading-fg)]">
-              Liturgia Diária
-            </h1>
-            <p className="text-[15px] leading-[1.65] text-[var(--ink-secondary)]">
-              As leituras do dia estarão disponíveis em breve nesta aba. Enquanto isso, você pode
-              continuar sua leitura na aba Bíblia.
-            </p>
-          </section>
+          <LiturgyPage
+            service={defaultLiturgyService}
+            translationId={DEFAULT_LITURGY_TRANSLATION_ID}
+            language="pt"
+          />
         )}
         {activeOverlay === 'preferences' ? <PreferencesSheet onClose={handleCloseOverlay} /> : null}
       </AppShell>
