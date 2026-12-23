@@ -13,7 +13,7 @@ hitl: false
 risk: medium
 tracker_id: "21"
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/21"
-tracker_status: backlog
+tracker_status: done
 ---
 
 # Selecionar versículos ou capítulo na Bíblia para explicar com IA

@@ -13,7 +13,7 @@ hitl: false
 risk: high
 tracker_id: "20"
 remote: "https://github.com/edupereira027-maker/biblia-explicada/issues/20"
-tracker_status: backlog
+tracker_status: done
 ---
 
 # Explicar leituras da liturgia com IA em streaming, conta OpenRouter PKCE e fallback Gemini
