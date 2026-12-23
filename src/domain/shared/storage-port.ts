@@ -3,6 +3,7 @@ import type { TranslationId, UsfmBookId } from '../bible/types';
 export const STORAGE_NAMESPACE = 'biblia_explicada:v1:' as const;
 export const LAST_READING_KEY = 'last-reading' as const;
 export const PREFERENCES_KEY = 'preferences' as const;
+export const AI_SESSION_KEY = 'ai-session' as const;
 
 export interface LastReadingRecord {
   readonly version: 1;

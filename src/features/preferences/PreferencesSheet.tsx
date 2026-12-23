@@ -8,9 +8,21 @@ import { useReadingPreferences } from './PreferencesContext';
 
 export interface PreferencesSheetProps {
   readonly onClose: () => void;
+  readonly aiConnected?: boolean;
+  readonly isStartingAiLogin?: boolean;
+  readonly aiLoginError?: string | null;
+  readonly onConnectAi?: () => void;
+  readonly onDisconnectAi?: () => void;
 }
 
-export function PreferencesSheet({ onClose }: PreferencesSheetProps) {
+export function PreferencesSheet({
+  onClose,
+  aiConnected = false,
+  isStartingAiLogin = false,
+  aiLoginError = null,
+  onConnectAi,
+  onDisconnectAi,
+}: PreferencesSheetProps) {
   const {
     preferences,
     setTheme,
@@ -130,6 +142,59 @@ export function PreferencesSheet({ onClose }: PreferencesSheetProps) {
             })}
           </div>
         </section>
+
+        {onConnectAi || onDisconnectAi ? (
+          <section aria-label="Conta gratuita de IA" className="flex flex-col gap-2">
+            <span className="text-[12px] font-semibold tracking-[0.04em] text-[var(--ink-secondary)] uppercase">
+              Conta gratuita de IA
+            </span>
+            <div className="flex flex-col gap-2.5 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--reading-bg)] p-3">
+              <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[var(--reading-fg)]">
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
+                    aiConnected ? 'bg-emerald-500' : 'bg-[var(--ink-disabled)]'
+                  }`}
+                />
+                <span>
+                  {aiConnected
+                    ? 'Conectado à sua conta gratuita'
+                    : 'Nenhuma conta conectada'}
+                </span>
+              </div>
+              <p className="m-0 text-[12.5px] leading-[1.45] text-[var(--ink-secondary)]">
+                Sua conexão fica salva apenas neste aparelho. Nenhuma explicação é gravada em
+                servidores do projeto.
+              </p>
+              {aiLoginError ? (
+                <p
+                  role="alert"
+                  className="m-0 text-[12.5px] font-medium text-[var(--status-error)]"
+                >
+                  {aiLoginError}
+                </p>
+              ) : null}
+              {aiConnected ? (
+                <button
+                  type="button"
+                  onClick={onDisconnectAi}
+                  className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-transparent px-3 text-[13.5px] font-semibold text-[var(--status-error)]"
+                >
+                  Desconectar conta
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isStartingAiLogin}
+                  onClick={onConnectAi}
+                  className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] px-3 text-[13.5px] font-semibold text-[var(--reading-fg)] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isStartingAiLogin ? 'Abrindo conexão…' : 'Conectar conta gratuita'}
+                </button>
+              )}
+            </div>
+          </section>
+        ) : null}
       </div>
     </div>
   );

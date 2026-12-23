@@ -2,7 +2,12 @@ import type { ReactNode } from 'react';
 import { BottomNav } from './BottomNav';
 import type { AppTab } from './BottomNav';
 
-export type ShellOverlay = 'none' | 'reference' | 'translation' | 'preferences';
+export type ShellOverlay =
+  | 'none'
+  | 'reference'
+  | 'translation'
+  | 'preferences'
+  | 'ai-explanation';
 
 export interface AppShellProps {
   readonly activeTab: AppTab;

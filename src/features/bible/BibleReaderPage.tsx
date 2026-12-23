@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getBookById, getBooksForScope } from '../../domain/bible/books';
-import { parseTranslationId, resolveValidReference } from '../../domain/bible/helpers';
+import { parseTranslationId, resolveValidReference, slicePassage } from '../../domain/bible/helpers';
 import type { BibleBook, Passage, Translation } from '../../domain/bible/types';
 import { isAppError } from '../../domain/shared/app-error';
 import type { ShellOverlay } from '../../shared/ui/AppShell';
@@ -71,6 +71,8 @@ export interface BibleReaderPageProps {
   readonly onOpenTranslations?: () => void;
   readonly onCloseOverlay?: () => void;
   readonly onHeaderUpdate?: (referenceLabel: string, translationLabel: string) => void;
+  readonly onExplainPassage?: (passage: Passage) => void;
+  readonly onContextChange?: () => void;
 }
 
 type LoadState =
@@ -85,6 +87,8 @@ export function BibleReaderPage({
   onOpenTranslations,
   onCloseOverlay,
   onHeaderUpdate,
+  onExplainPassage,
+  onContextChange,
 }: BibleReaderPageProps) {
   const [target, setTarget] = useState<ReadingTarget>(() => service.getInitialTarget());
   const [reloadCount, setReloadCount] = useState(0);
@@ -108,10 +112,21 @@ export function BibleReaderPage({
   } | null>(null);
   const [booksReloadCount, setBooksReloadCount] = useState(0);
   const [jumpedVerse, setJumpedVerse] = useState<number | null>(null);
+  const [selectedVerses, setSelectedVerses] = useState<number[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const selectionAbortRef = useRef<AbortController | null>(null);
   const translationsRef = useRef<readonly Translation[]>(translations);
   const resolvedBooksTranslationIdRef = useRef<string | null>(null);
+  const contextKeyRef = useRef(`${target.translationId}|${target.bookId}|${target.chapter}`);
+
+  useEffect(() => {
+    const nextKey = `${target.translationId}|${target.bookId}|${target.chapter}`;
+    if (contextKeyRef.current !== nextKey) {
+      contextKeyRef.current = nextKey;
+      setSelectedVerses([]);
+      onContextChange?.();
+    }
+  }, [onContextChange, target.bookId, target.chapter, target.translationId]);
 
   useEffect(() => {
     translationsRef.current = translations;
@@ -372,6 +387,44 @@ export function BibleReaderPage({
     onCloseOverlay?.();
   }, [onCloseOverlay]);
 
+  const handleToggleVerse = useCallback((verseNumber: number) => {
+    setSelectedVerses((current) => {
+      if (current.includes(verseNumber)) {
+        return current.filter((item) => item !== verseNumber);
+      }
+      return [...current, verseNumber].sort((a, b) => a - b);
+    });
+  }, []);
+
+  const handleClearSelection = useCallback(() => {
+    setSelectedVerses([]);
+  }, []);
+
+  const selectedPassage = useMemo(() => {
+    if (state.status !== 'ready' || selectedVerses.length === 0) {
+      return null;
+    }
+    try {
+      return slicePassage(state.passage, selectedVerses);
+    } catch {
+      return null;
+    }
+  }, [selectedVerses, state]);
+
+  const handleExplainSelected = useCallback(() => {
+    if (!selectedPassage || !onExplainPassage) {
+      return;
+    }
+    onExplainPassage(selectedPassage);
+  }, [onExplainPassage, selectedPassage]);
+
+  const handleExplainChapter = useCallback(() => {
+    if (state.status !== 'ready' || !onExplainPassage) {
+      return;
+    }
+    onExplainPassage(state.passage);
+  }, [onExplainPassage, state]);
+
   const availableVerseNumbers =
     state.status === 'ready' &&
     state.passage.translationId === target.translationId &&
@@ -405,7 +458,44 @@ export function BibleReaderPage({
           }
           jumpedVerse={jumpedVerse}
           notice={notice ? { message: notice, onOpenTranslations } : null}
+          selectedVerses={onExplainPassage ? selectedVerses : []}
+          onToggleVerse={onExplainPassage ? handleToggleVerse : undefined}
+          onExplainChapter={onExplainPassage ? handleExplainChapter : undefined}
         />
+      ) : null}
+
+      {onExplainPassage && selectedPassage && activeOverlay === 'none' ? (
+        <div
+          data-testid="floating-explain-bar"
+          className="pointer-events-none fixed inset-x-0 bottom-[72px] z-30"
+        >
+          <div className="mx-auto max-w-[640px] px-4">
+            <div className="pointer-events-auto flex min-h-[48px] items-center overflow-hidden rounded-[16px] bg-[var(--accent)] text-[var(--accent-ink)] shadow-[0_8px_22px_rgba(0,0,0,0.20)]">
+              <button
+                type="button"
+                onClick={handleExplainSelected}
+                className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-between gap-2 border-0 bg-transparent px-4 text-left text-[14px] font-bold text-inherit"
+              >
+                <span>
+                  {selectedPassage.verses.length === 1
+                    ? 'Explicar 1 versículo'
+                    : `Explicar ${selectedPassage.verses.length} versículos`}
+                </span>
+                <span className="text-[12px] font-semibold opacity-90">
+                  {selectedPassage.referenceLabel}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={handleClearSelection}
+                aria-label="Limpar seleção"
+                className="inline-flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center border-0 border-l border-black/15 bg-transparent text-[18px] font-bold text-inherit"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {activeOverlay === 'reference' ? (

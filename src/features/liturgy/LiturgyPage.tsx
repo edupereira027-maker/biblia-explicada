@@ -9,6 +9,7 @@ import type {
 } from '../../domain/liturgy/types';
 import { isAppError } from '../../domain/shared/app-error';
 import { getLocalDateIso } from '../../domain/shared/local-date';
+import type { ShellOverlay } from '../../shared/ui/AppShell';
 import { LiturgyErrorState } from './LiturgyErrorState';
 import { LiturgySkeleton } from './LiturgySkeleton';
 import type { LiturgyService } from './liturgy-service';
@@ -196,6 +197,7 @@ export interface LiturgyPageProps {
   readonly translationId?: TranslationId;
   readonly language?: BibleLanguage;
   readonly initialDate?: string;
+  readonly activeOverlay?: ShellOverlay;
   readonly onExplainReading?: (reading: LiturgicalReading, day: LiturgicalDay) => void;
 }
 
@@ -209,6 +211,7 @@ export function LiturgyPage({
   translationId = DEFAULT_LITURGY_TRANSLATION_ID,
   language = 'pt',
   initialDate,
+  activeOverlay = 'none',
   onExplainReading,
 }: LiturgyPageProps) {
   const [selectedDate, setSelectedDate] = useState<string>(() => initialDate ?? getLocalDateIso());
@@ -485,7 +488,7 @@ export function LiturgyPage({
             ))}
           </div>
 
-          {activeReading ? (
+          {activeReading && activeOverlay === 'none' ? (
             <div className="pointer-events-none fixed inset-x-0 bottom-[72px] z-30">
               <div className="mx-auto max-w-[640px] px-4">
                 <button
