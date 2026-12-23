@@ -165,9 +165,9 @@ stateDiagram-v2
     [*] --> Closed
     Closed --> TooLong : Passage > 12.000 chars
     Closed --> Disconnected : Sem UserAiSession
-    Closed --> Connecting : Com UserAiSession (inicia SSE + timer 15s)
-    Connecting --> Streaming : 1º token recebido (cancela timer 15s)
-    Connecting --> ErrorFallback : 401 / 429 / NETWORK / timeout 15s
+    Closed --> Connecting : Com UserAiSession (inicia SSE + timer 60s)
+    Connecting --> Streaming : 1º token recebido (cancela timer 60s)
+    Connecting --> ErrorFallback : 401 / 429 / NETWORK / timeout 60s
     Streaming --> Complete : Evento [DONE] recebido
     Streaming --> ErrorFallback : Queda de stream / erro mid-stream
     TooLong --> Closed : Fechar / trocar capítulo
@@ -195,7 +195,7 @@ stateDiagram-v2
 
 ### Circuit breakers, custos e portões de avaliação
 
-- **Timeout e cancelamento (`OKR-4`):** `AbortController` dedicado cancela a requisição se o primeiro token SSE não chegar em **15.000 ms**; uma vez iniciado o streaming, um timeout de inatividade de **20.000 ms** entre chunks protege contra conexões presas.
+- **Timeout e cancelamento (`OKR-4`):** `AbortController` dedicado cancela a requisição se o primeiro token SSE não chegar em **60.000 ms** (padrão global atualizado em `AD-18`); uma vez iniciado o streaming, um timeout de inatividade de **20.000 ms** entre chunks protege contra conexões presas.
 - **Zero retry automático:** erros `401` (`AUTH_EXPIRED` — limpa sessão local), `429` (`RATE_LIMITED`), `NETWORK`, `UNAVAILABLE` ou timeout nunca disparam retry automático; exibem mensagem clara em `pt-BR`, botão primário **"Copiar prompt e abrir no Gemini ↗"** e ações manuais (**"Reconectar conta"** ou **"Tentar novamente"**).
 - **Custo operacional zero (`INV-2`):** o projeto não possui chave centralizada, limite financeiro próprio ou backend; toda inferência ocorre na conta `:free` do próprio usuário ou na interface web gratuita do Gemini.
 - **Telemetria local (`OKR-4`):** `ai-service.ts` registra `performance.mark` / `performance.measure` locais `ai:first-token` e `ai:complete` (sem logar token nem texto de prompt em `console`).
@@ -217,11 +217,11 @@ stateDiagram-v2
 - **Rule:** `buildExplanationPrompt` injeta o texto literal completo de `Passage` com referência canônica e contexto (`bible` ou `liturgy`), solicita saída em `pt-BR` com cabeçalhos `## Em linguagem simples` e `## Como aplicar hoje`, e rejeita passagens acima de 12.000 caracteres orientando o usuário a selecionar um bloco de versículos.
 - **Why:** Garante aderência estrita em `OKR-2` e `OKR-3` inclusive quando o usuário lê traduções em `es` ou `en`.
 
-### AD-18 — Modelo extensível de seções (`ExplanationSection`) e streaming SSE com timeout de 15s [ADOPTED]
+### AD-18 — Modelo extensível de seções (`ExplanationSection`) e streaming SSE com timeout padrão de 60s [ADOPTED]
 - **Binds:** `E04`
-- **Prevents:** Quebra da UI em respostas malformadas, travamento acima da meta de 15s (`OKR-4`) e refatoração estrutural quando novas seções (ex.: contexto histórico na v1.1) forem adicionadas.
-- **Rule:** `parseExplanation` emite `sections` tipadas (`simple` | `application` | `raw`) com `rawText` preservado; `OpenRouterAiProvider` consome `POST https://openrouter.ai/api/v1/chat/completions` com `stream: true`, `max_tokens: 1000`, modelo lido de `VITE_OPENROUTER_MODEL` (padrão `openrouter/free`), timeout de 15s para o primeiro token via `AbortController` e zero retry automático em erro.
-- **Why:** Viabiliza o nível Excelente de `OKR-4` (primeiro texto em ≤ 3s) mantendo o contrato aberto para evolução de produto a custo zero.
+- **Prevents:** Quebra da UI em respostas malformadas, travamento indefinido em modelos gratuitos mais lentos e refatoração estrutural quando novas seções (ex.: contexto histórico) forem adicionadas.
+- **Rule:** `parseExplanation` emite `sections` tipadas (`simple` | `application` | `raw`) com `rawText` preservado; `OpenRouterAiProvider` consome `POST https://openrouter.ai/api/v1/chat/completions` com `stream: true`, `max_tokens: 1000`, modelo lido de `VITE_OPENROUTER_MODEL` (padrão `openrouter/free`), timeout padrão de **60s** para o primeiro token via `AbortController` (atualizado de 15s em 2026-12-23) e zero retry automático em erro.
+- **Why:** Evita falsos timeouts em modelos `:free` e na chamada de contexto histórico, mantendo o contrato aberto para evolução de produto a custo zero.
 
 ### AD-19 — Fallback determinístico "Abrir no Gemini" com cópia resiliente em 100% das falhas [ADOPTED]
 - **Binds:** `E04`

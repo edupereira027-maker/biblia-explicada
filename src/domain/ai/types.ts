@@ -12,9 +12,12 @@ export type ExplanationSource =
       readonly psalmResponse?: string;
     };
 
+export type ExplanationMode = 'explanation' | 'historical-context';
+
 export interface ExplanationRequest {
   readonly passage: Passage;
   readonly source: ExplanationSource;
+  readonly mode?: ExplanationMode;
 }
 
 export type ExplanationSectionKind = 'simple' | 'application' | 'raw';

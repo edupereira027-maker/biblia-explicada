@@ -327,14 +327,26 @@ describe('LiturgyPage', () => {
     });
     expect(screen.getByText(/CC-BY-4\.0/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Explicar esta leitura' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Explicar leitura' }));
     expect(onExplainReading).toHaveBeenCalledTimes(1);
-    expect(onExplainReading).toHaveBeenCalledWith(sundayDay.readings[0], sundayDay);
+    expect(onExplainReading).toHaveBeenCalledWith(
+      sundayDay.readings[0],
+      sundayDay,
+      'explanation',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Contexto histórico' }));
+    expect(onExplainReading).toHaveBeenCalledTimes(2);
+    expect(onExplainReading).toHaveBeenCalledWith(
+      sundayDay.readings[0],
+      sundayDay,
+      'historical-context',
+    );
 
     // Without onExplainReading callback: remains functional without throwing
     rerender(<LiturgyPage service={service} initialDate="2026-12-20" />);
     expect(() =>
-      fireEvent.click(screen.getByRole('button', { name: 'Explicar esta leitura' })),
+      fireEvent.click(screen.getByRole('button', { name: 'Explicar leitura' })),
     ).not.toThrow();
   });
 
@@ -387,5 +399,39 @@ describe('LiturgyPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Quarta-feira da 4ª semana do Advento')).toBeInTheDocument();
     });
+  });
+
+  it('invokes onContextChange when reading tab or date changes, without firing on initial mount', async () => {
+    const onContextChange = vi.fn();
+    const service: LiturgyService = {
+      loadDay: vi.fn().mockImplementation(async (date: string) => makeWeekdayDay(date)),
+    };
+
+    render(
+      <LiturgyPage
+        service={service}
+        initialDate="2026-12-23"
+        onContextChange={onContextChange}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('tab')).toHaveLength(3);
+    });
+    expect(onContextChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Evangelho' }));
+    expect(onContextChange).toHaveBeenCalledTimes(1);
+
+    onContextChange.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
+    await waitFor(() => {
+      expect(service.loadDay).toHaveBeenCalledWith(
+        '2026-12-24',
+        'bible-api:blivre',
+        expect.objectContaining({ language: 'pt' }),
+      );
+    });
+    expect(onContextChange).toHaveBeenCalled();
   });
 });

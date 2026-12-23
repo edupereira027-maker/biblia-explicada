@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Passage } from '../../../domain/bible/types';
 import { BibleReaderPage } from '../BibleReaderPage';
@@ -49,23 +49,30 @@ describe('BibleReaderPage AI selection and chapter triggers', () => {
     const v5 = screen.getByText('Eu sou a videira.').closest('[data-verse-number="5"]')!;
 
     fireEvent.click(v4);
-    expect(screen.getByTestId('floating-explain-bar')).toHaveTextContent('Explicar 1 versículo');
+    expect(screen.getByTestId('floating-explain-bar')).toHaveTextContent('João 15:4');
+    expect(screen.getByTestId('floating-explain-bar')).toHaveTextContent('1 versículo');
 
     fireEvent.click(v5);
-    expect(screen.getByTestId('floating-explain-bar')).toHaveTextContent('Explicar 2 versículos');
     expect(screen.getByTestId('floating-explain-bar')).toHaveTextContent('João 15:4–5');
+    expect(screen.getByTestId('floating-explain-bar')).toHaveTextContent('2 versículos');
 
-    fireEvent.click(screen.getByRole('button', { name: /Explicar 2 versículos/i }));
+    const floatingBar = screen.getByTestId('floating-explain-bar');
+    fireEvent.click(within(floatingBar).getByRole('button', { name: 'Explicar' }));
     expect(onExplainPassage).toHaveBeenCalledTimes(1);
     const explained = onExplainPassage.mock.calls[0][0] as Passage;
     expect(explained.referenceLabel).toBe('João 15:4–5');
     expect(explained.verses.map((v) => v.number)).toEqual([4, 5]);
+    expect(onExplainPassage.mock.calls[0][1]).toBe('explanation');
+
+    fireEvent.click(within(floatingBar).getByRole('button', { name: 'Contexto histórico' }));
+    expect(onExplainPassage).toHaveBeenCalledTimes(2);
+    expect(onExplainPassage.mock.calls[1][1]).toBe('historical-context');
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpar seleção' }));
     expect(screen.queryByTestId('floating-explain-bar')).not.toBeInTheDocument();
   });
 
-  it('triggers whole chapter explanation from top and footer buttons', async () => {
+  it('triggers whole chapter explanation and historical context from top and footer buttons', async () => {
     const onExplainPassage = vi.fn();
     render(
       <BibleReaderPage
@@ -79,9 +86,15 @@ describe('BibleReaderPage AI selection and chapter triggers', () => {
     });
 
     fireEvent.click(screen.getByTestId('explain-chapter-top'));
+    fireEvent.click(screen.getByTestId('historical-context-chapter-top'));
     fireEvent.click(screen.getByTestId('explain-chapter-footer'));
+    fireEvent.click(screen.getByTestId('historical-context-chapter-footer'));
 
-    expect(onExplainPassage).toHaveBeenCalledTimes(2);
+    expect(onExplainPassage).toHaveBeenCalledTimes(4);
     expect((onExplainPassage.mock.calls[0][0] as Passage).scope.kind).toBe('chapter');
+    expect(onExplainPassage.mock.calls[0][1]).toBe('explanation');
+    expect(onExplainPassage.mock.calls[1][1]).toBe('historical-context');
+    expect(onExplainPassage.mock.calls[2][1]).toBe('explanation');
+    expect(onExplainPassage.mock.calls[3][1]).toBe('historical-context');
   });
 });

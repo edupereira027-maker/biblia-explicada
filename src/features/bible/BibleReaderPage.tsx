@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ExplanationMode } from '../../domain/ai';
 import { getBookById, getBooksForScope } from '../../domain/bible/books';
 import { parseTranslationId, resolveValidReference, slicePassage } from '../../domain/bible/helpers';
 import type { BibleBook, Passage, Translation } from '../../domain/bible/types';
@@ -71,7 +72,7 @@ export interface BibleReaderPageProps {
   readonly onOpenTranslations?: () => void;
   readonly onCloseOverlay?: () => void;
   readonly onHeaderUpdate?: (referenceLabel: string, translationLabel: string) => void;
-  readonly onExplainPassage?: (passage: Passage) => void;
+  readonly onExplainPassage?: (passage: Passage, mode?: ExplanationMode) => void;
   readonly onContextChange?: () => void;
 }
 
@@ -411,19 +412,25 @@ export function BibleReaderPage({
     }
   }, [selectedVerses, state]);
 
-  const handleExplainSelected = useCallback(() => {
-    if (!selectedPassage || !onExplainPassage) {
-      return;
-    }
-    onExplainPassage(selectedPassage);
-  }, [onExplainPassage, selectedPassage]);
+  const handleExplainSelected = useCallback(
+    (mode: ExplanationMode = 'explanation') => {
+      if (!selectedPassage || !onExplainPassage) {
+        return;
+      }
+      onExplainPassage(selectedPassage, mode);
+    },
+    [onExplainPassage, selectedPassage],
+  );
 
-  const handleExplainChapter = useCallback(() => {
-    if (state.status !== 'ready' || !onExplainPassage) {
-      return;
-    }
-    onExplainPassage(state.passage);
-  }, [onExplainPassage, state]);
+  const handleExplainChapter = useCallback(
+    (mode: ExplanationMode = 'explanation') => {
+      if (state.status !== 'ready' || !onExplainPassage) {
+        return;
+      }
+      onExplainPassage(state.passage, mode);
+    },
+    [onExplainPassage, state],
+  );
 
   const availableVerseNumbers =
     state.status === 'ready' &&
@@ -470,29 +477,42 @@ export function BibleReaderPage({
           className="pointer-events-none fixed inset-x-0 bottom-[72px] z-30"
         >
           <div className="mx-auto max-w-[640px] px-4">
-            <div className="pointer-events-auto flex min-h-[48px] items-center overflow-hidden rounded-[16px] bg-[var(--accent)] text-[var(--accent-ink)] shadow-[0_8px_22px_rgba(0,0,0,0.20)]">
-              <button
-                type="button"
-                onClick={handleExplainSelected}
-                className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-between gap-2 border-0 bg-transparent px-4 text-left text-[14px] font-bold text-inherit"
-              >
-                <span>
-                  {selectedPassage.verses.length === 1
-                    ? 'Explicar 1 versículo'
-                    : `Explicar ${selectedPassage.verses.length} versículos`}
-                </span>
-                <span className="text-[12px] font-semibold opacity-90">
+            <div className="pointer-events-auto overflow-hidden rounded-[16px] border border-[var(--border-hairline)] bg-[var(--surface-raised)] shadow-[0_8px_22px_rgba(0,0,0,0.20)]">
+              <div className="flex min-h-[38px] items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] pr-1 pl-3.5">
+                <span className="truncate text-[12.5px] font-bold text-[var(--reading-fg)]">
                   {selectedPassage.referenceLabel}
+                  <span className="ml-1.5 font-semibold text-[var(--ink-secondary)]">
+                    ·{' '}
+                    {selectedPassage.verses.length === 1
+                      ? '1 versículo'
+                      : `${selectedPassage.verses.length} versículos`}
+                  </span>
                 </span>
-              </button>
-              <button
-                type="button"
-                onClick={handleClearSelection}
-                aria-label="Limpar seleção"
-                className="inline-flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center border-0 border-l border-black/15 bg-transparent text-[18px] font-bold text-inherit"
-              >
-                ×
-              </button>
+                <button
+                  type="button"
+                  onClick={handleClearSelection}
+                  aria-label="Limpar seleção"
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent text-[18px] font-bold text-[var(--ink-secondary)]"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 p-2">
+                <button
+                  type="button"
+                  onClick={() => handleExplainSelected('explanation')}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[10px] border-0 bg-[var(--accent)] px-3 text-[13.5px] font-bold text-[var(--accent-ink)]"
+                >
+                  Explicar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExplainSelected('historical-context')}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-hairline)] bg-[var(--reading-bg)] px-3 text-[13.5px] font-bold text-[var(--reading-fg)]"
+                >
+                  Contexto histórico
+                </button>
+              </div>
             </div>
           </div>
         </div>

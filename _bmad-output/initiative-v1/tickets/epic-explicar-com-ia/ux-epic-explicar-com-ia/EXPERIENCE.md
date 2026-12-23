@@ -137,4 +137,29 @@ K0 Acionamento (Barra flutuante / Explicar capítulo / Explicar esta leitura)
 
 ## Mockups and Visual References
 
-- **Protótipo interativo promovido:** [mockups/e04-explicar-com-ia.html](mockups/e04-explicar-com-ia.html) — cobre celular (`390px`), desktop (painel lateral direito), os 3 temas (`Noturno`, `Claro`, `Sépia`), escala de fonte, seleção múltipla, barra flutuante, botão **"Explicar capítulo"** (topo e rodapé), todos os 9 estados da `ExplanationDrawer` e a seção **"Conta gratuita de IA"** no sheet `Aa`. Os contratos `DESIGN.md` e `EXPERIENCE.md` prevalecem em caso de conflito.
+- **Protótipo interativo promovido (E04 base):** [mockups/e04-explicar-com-ia.html](mockups/e04-explicar-com-ia.html) — cobre celular (`390px`), desktop (painel lateral direito), os 3 temas (`Noturno`, `Claro`, `Sépia`), escala de fonte, seleção múltipla, barra flutuante, botão **"Explicar capítulo"** (topo e rodapé), todos os 9 estados da `ExplanationDrawer` e a seção **"Conta gratuita de IA"** no sheet `Aa`. Os contratos `DESIGN.md` e `EXPERIENCE.md` prevalecem em caso de conflito.
+- **Protótipo interativo promovido (Contexto histórico — Story #9):** [mockups/story-contexto-historico.html](mockups/story-contexto-historico.html) — valida a barra flutuante **Opção A**, os pares de acionadores no capítulo e na Liturgia, e a **janela unificada com abas (`Explicação` | `Contexto histórico`)** em todos os estados e temas.
+
+## Addendum — Contexto histórico na mesma janela (Story #9)
+
+A consulta de **Contexto histórico** vive como uma **aba dedicada dentro da mesma `ExplanationDrawer`** (mantendo 1 único overlay `'ai-explanation'` no `AppShell`, sem empilhar nem criar uma segunda gaveta) com chamada de IA independente.
+
+### Acionadores (Opção A — mobile-first, alvos ≥ `44px`)
+- **Bíblia (versículos selecionados):** a barra contextual flutuante passa a usar cartão de 2 linhas (`surface-raised` + borda `border-hairline`):
+  - *Linha superior compacta:* referência + contagem (`João 15:4–5 · 2 versículos`) e botão limpar (`×`).
+  - *Linha inferior (grade 50/50):* botão primário **`Explicar`** (`{colors.accent}`) e botão secundário **`Contexto histórico`** (`{colors.reading-bg}` com borda `{colors.border-hairline}`), ambos com altura mínima `44px`.
+- **Bíblia (capítulo inteiro — topo e rodapé):** par de pílulas lado a lado (`min-height: 44px`): **`Explicar capítulo`** | **`Contexto histórico`**.
+- **Liturgia Diária:** barra contextual inferior com 2 botões lado a lado (`min-height: 44px`): **`Explicar leitura`** | **`Contexto histórico`**.
+
+### Comportamento da janela unificada (`Explicação` | `Contexto histórico`)
+- **Abas segmentadas no cabeçalho da gaveta:** logo abaixo do badge da referência e do botão `×`, duas abas (`Explicação` | `Contexto histórico`) permitem abrir diretamente no modo acionado ou alternar entre os dois modos sem fechar a janela.
+- **Aba `Explicação` inalterada:** preserva integralmente o fluxo de chamada, o parsing e as seções **"Em linguagem simples"** e **"Como aplicar hoje"**.
+- **Aba `Contexto histórico` (chamada independente):**
+  - Exibe a resposta em **texto contínuo** (parágrafos fluidos, sem dividir em caixas/seções rígidas), herdando `--reading-font-size`, `line-height: 1.72` e o tema ativo (`Noturno`, `Claro` ou `Sépia`), sem persistir histórico (`INV-4`).
+  - **Cancelamento:** fechar a gaveta, trocar de aba na gaveta durante o streaming ou mudar de capítulo/leitura dispara `AbortController.abort()`.
+  - **Retomada OAuth PKCE:** `pendingRequest` em `sessionStorage` registra a aba de origem (`explanation` vs. `historical-context`) para reabrir a janela exatamente na aba solicitada após `/auth/callback`.
+
+### Microcopy e estados específicos (timeout 60s)
+- **Conectando (`connecting`):** `"Reunindo o contexto histórico… pode levar até 1 minuto."` (timer de 60s para o primeiro token).
+- **Passagem > 12.000 caracteres (`too-long`):** `"Este trecho passa de 12.000 caracteres. Para manter a resposta fiel ao texto, volte e selecione menos versículos."` + botão **"Voltar e selecionar versículos"**.
+- **Sem conta (`disconnected`), limite (`429`), sessão expirada (`401`) ou timeout 60s / rede:** zero auto-retry, mensagem clara em português (sem códigos técnicos) e botão primário **"Copiar prompt e abrir no Gemini ↗"** copiando o prompt exato de contexto histórico (`INV-5`, `INV-6`).

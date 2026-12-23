@@ -12,6 +12,7 @@ import { OAUTH_CALLBACK_PATH, PKCE_PENDING_KEY } from './config';
 import type {
   AiAuthAdapter,
   AiSessionStore,
+  ExplanationMode,
   ExplanationRequest,
   GeminiFallbackAdapter,
   PendingPkceState,
@@ -47,6 +48,36 @@ import { PreferencesSheet } from '../features/preferences/PreferencesSheet';
 import { AppShell } from '../shared/ui/AppShell';
 import type { ShellOverlay } from '../shared/ui/AppShell';
 import type { AppTab } from '../shared/ui/BottomNav';
+
+type TabPanelState = ExplanationDrawerState | { readonly status: 'idle' };
+
+const INITIAL_TAB_STATES: Record<ExplanationMode, TabPanelState> = {
+  explanation: { status: 'idle' },
+  'historical-context': { status: 'idle' },
+};
+
+function isSamePassageAndSource(
+  a: ExplanationRequest | null,
+  b: ExplanationRequest,
+): boolean {
+  if (!a) {
+    return false;
+  }
+  if (
+    a.passage.translationId !== b.passage.translationId ||
+    a.passage.referenceLabel !== b.passage.referenceLabel ||
+    a.source.kind !== b.source.kind
+  ) {
+    return false;
+  }
+  if (a.source.kind === 'liturgy' && b.source.kind === 'liturgy') {
+    return (
+      a.source.date === b.source.date &&
+      a.source.readingSlot === b.source.readingSlot
+    );
+  }
+  return true;
+}
 
 function resolveInitialTab(): AppTab {
   if (typeof window !== 'undefined' && window.location.pathname.startsWith('/liturgia')) {
@@ -121,7 +152,9 @@ function AppContent({
     formatHeaderTranslation(initialTarget, undefined, catalogService.getSeedTranslations()),
   );
   const [activeRequest, setActiveRequest] = useState<ExplanationRequest | null>(null);
-  const [drawerState, setDrawerState] = useState<ExplanationDrawerState | null>(null);
+  const [drawerTab, setDrawerTab] = useState<ExplanationMode>('explanation');
+  const [tabStates, setTabStates] =
+    useState<Record<ExplanationMode, TabPanelState>>(INITIAL_TAB_STATES);
   const [callbackErrorMessage, setCallbackErrorMessage] = useState<string | null>(null);
 
   const streamAbortRef = useRef<AbortController | null>(null);
@@ -140,50 +173,67 @@ function AppContent({
     };
   }, [abortActiveStream]);
 
-  const startExplanation = useCallback(
-    (request: ExplanationRequest, sessionOverride?: UserAiSession | null) => {
+  const startModeRequest = useCallback(
+    (
+      request: ExplanationRequest,
+      mode: ExplanationMode,
+      sessionOverride?: UserAiSession | null,
+    ) => {
       abortActiveStream();
-      setActiveRequest(request);
-      setActiveOverlay('ai-explanation');
-      setCallbackErrorMessage(null);
+      const modeRequest: ExplanationRequest = { ...request, mode };
 
       let prompt;
       try {
-        prompt = aiService.preparePrompt(request);
+        prompt = aiService.preparePrompt(modeRequest);
       } catch (error) {
         const message = isAppError(error)
           ? error.message
           : 'Este capítulo passa de 12.000 caracteres. Toque nos versículos que deseja estudar e explique em blocos menores.';
-        setDrawerState({ status: 'too-long', message });
+        setTabStates((prev) => ({
+          ...prev,
+          [mode]: { status: 'too-long', message },
+        }));
         return;
       }
 
       const activeSession = sessionOverride === undefined ? session : sessionOverride;
       if (!activeSession) {
-        setDrawerState({ status: 'disconnected', prompt });
+        setTabStates((prev) => ({
+          ...prev,
+          [mode]: { status: 'disconnected', prompt },
+        }));
         return;
       }
 
       const controller = new AbortController();
       streamAbortRef.current = controller;
-      setDrawerState({ status: 'connecting', prompt });
+      setTabStates((prev) => ({
+        ...prev,
+        [mode]: { status: 'connecting', prompt },
+      }));
 
       aiService
         .streamExplanation({
-          request,
+          request: modeRequest,
           prompt,
           session: activeSession,
           signal: controller.signal,
           callbacks: {
             onDelta: (_text, explanation) => {
               if (!controller.signal.aborted) {
-                setDrawerState({ status: 'streaming', prompt, explanation });
+                setTabStates((prev) => ({
+                  ...prev,
+                  [mode]: { status: 'streaming', prompt, explanation },
+                }));
               }
             },
             onComplete: (explanation) => {
               if (!controller.signal.aborted) {
                 streamAbortRef.current = null;
-                setDrawerState({ status: 'complete', prompt, explanation });
+                setTabStates((prev) => ({
+                  ...prev,
+                  [mode]: { status: 'complete', prompt, explanation },
+                }));
               }
             },
           },
@@ -197,24 +247,45 @@ function AppContent({
             if (error.code === 'AUTH_EXPIRED') {
               disconnect();
             }
-            setDrawerState({
-              status: 'error',
-              code: error.code,
-              message: error.message,
-              prompt,
-            });
+            setTabStates((prev) => ({
+              ...prev,
+              [mode]: {
+                status: 'error',
+                code: error.code,
+                message: error.message,
+                prompt,
+              },
+            }));
             return;
           }
-          setDrawerState({
-            status: 'error',
-            code: 'NETWORK',
-            message:
-              'Não foi possível concluir a explicação agora. Você pode abrir o trecho direto no Gemini.',
-            prompt,
-          });
+          setTabStates((prev) => ({
+            ...prev,
+            [mode]: {
+              status: 'error',
+              code: 'NETWORK',
+              message:
+                'Não foi possível concluir a explicação agora. Você pode abrir o trecho direto no Gemini.',
+              prompt,
+            },
+          }));
         });
     },
     [abortActiveStream, aiService, disconnect, session],
+  );
+
+  const startExplanation = useCallback(
+    (request: ExplanationRequest, sessionOverride?: UserAiSession | null) => {
+      const mode: ExplanationMode = request.mode ?? 'explanation';
+      if (!isSamePassageAndSource(activeRequest, request)) {
+        setTabStates(INITIAL_TAB_STATES);
+      }
+      setActiveRequest({ ...request, mode });
+      setDrawerTab(mode);
+      setActiveOverlay('ai-explanation');
+      setCallbackErrorMessage(null);
+      startModeRequest(request, mode, sessionOverride);
+    },
+    [activeRequest, startModeRequest],
   );
 
   useEffect(() => {
@@ -249,20 +320,29 @@ function AppContent({
         window.history?.replaceState?.(null, '', peeked.returnPath);
 
         if (peeked.pendingRequest) {
-          setActiveRequest(peeked.pendingRequest);
+          const mode: ExplanationMode = peeked.pendingRequest.mode ?? 'explanation';
+          const modeRequest: ExplanationRequest = { ...peeked.pendingRequest, mode };
+          setActiveRequest(modeRequest);
+          setDrawerTab(mode);
           setActiveOverlay('ai-explanation');
           try {
-            const prompt = aiService.preparePrompt(peeked.pendingRequest);
-            setDrawerState({
-              status: 'error',
-              code: isAppError(error) ? error.code : 'AUTH_EXPIRED',
-              message,
-              prompt,
+            const prompt = aiService.preparePrompt(modeRequest);
+            setTabStates({
+              ...INITIAL_TAB_STATES,
+              [mode]: {
+                status: 'error',
+                code: isAppError(error) ? error.code : 'AUTH_EXPIRED',
+                message,
+                prompt,
+              },
             });
           } catch (promptError) {
-            setDrawerState({
-              status: 'too-long',
-              message: isAppError(promptError) ? promptError.message : message,
+            setTabStates({
+              ...INITIAL_TAB_STATES,
+              [mode]: {
+                status: 'too-long',
+                message: isAppError(promptError) ? promptError.message : message,
+              },
             });
           }
         } else {
@@ -282,7 +362,8 @@ function AppContent({
       setActiveTab(tab);
       setActiveOverlay('none');
       setActiveRequest(null);
-      setDrawerState(null);
+      setDrawerTab('explanation');
+      setTabStates(INITIAL_TAB_STATES);
       if (typeof window !== 'undefined' && window.history?.replaceState) {
         const nextPath = tab === 'liturgy' ? '/liturgia' : '/';
         window.history.replaceState(null, '', nextPath);
@@ -310,29 +391,36 @@ function AppContent({
   const handleCloseOverlay = useCallback(() => {
     abortActiveStream();
     setActiveOverlay('none');
-    setDrawerState(null);
+    setTabStates(INITIAL_TAB_STATES);
+    setDrawerTab('explanation');
     setActiveRequest(null);
   }, [abortActiveStream]);
 
-  const handleBibleContextChange = useCallback(() => {
+  const handlePassageContextChange = useCallback(() => {
     abortActiveStream();
     setActiveOverlay((current) => (current === 'ai-explanation' ? 'none' : current));
-    setDrawerState(null);
+    setTabStates(INITIAL_TAB_STATES);
+    setDrawerTab('explanation');
     setActiveRequest(null);
   }, [abortActiveStream]);
 
   const handleExplainBiblePassage = useCallback(
-    (passage: Passage) => {
+    (passage: Passage, mode: ExplanationMode = 'explanation') => {
       startExplanation({
         passage,
         source: { kind: 'bible' },
+        mode,
       });
     },
     [startExplanation],
   );
 
   const handleExplainLiturgyReading = useCallback(
-    (reading: LiturgicalReading, day: LiturgicalDay) => {
+    (
+      reading: LiturgicalReading,
+      day: LiturgicalDay,
+      mode: ExplanationMode = 'explanation',
+    ) => {
       startExplanation({
         passage: reading.passage,
         source: {
@@ -343,6 +431,7 @@ function AppContent({
           readingLabel: reading.label,
           psalmResponse: reading.psalmResponse,
         },
+        mode,
       });
     },
     [startExplanation],
@@ -352,9 +441,9 @@ function AppContent({
     const returnPath: ReturnPath = activeTab === 'liturgy' ? '/liturgia' : '/';
     void connect({
       returnPath,
-      pendingRequest: activeRequest ?? undefined,
+      pendingRequest: activeRequest ? { ...activeRequest, mode: drawerTab } : undefined,
     });
-  }, [activeRequest, activeTab, connect]);
+  }, [activeRequest, activeTab, connect, drawerTab]);
 
   const handleConnectFromPrefs = useCallback(() => {
     const returnPath: ReturnPath = activeTab === 'liturgy' ? '/liturgia' : '/';
@@ -363,9 +452,36 @@ function AppContent({
 
   const handleRetryExplanation = useCallback(() => {
     if (activeRequest) {
-      startExplanation(activeRequest);
+      startModeRequest(activeRequest, drawerTab);
     }
-  }, [activeRequest, startExplanation]);
+  }, [activeRequest, drawerTab, startModeRequest]);
+
+  const handleSwitchDrawerTab = useCallback(
+    (nextTab: ExplanationMode) => {
+      if (nextTab === drawerTab || !activeRequest) {
+        return;
+      }
+      abortActiveStream();
+      setTabStates((prev) => {
+        const currentTabState = prev[drawerTab];
+        if (
+          currentTabState.status === 'connecting' ||
+          currentTabState.status === 'streaming'
+        ) {
+          return { ...prev, [drawerTab]: { status: 'idle' } };
+        }
+        return prev;
+      });
+      setDrawerTab(nextTab);
+      setActiveRequest((prev) => (prev ? { ...prev, mode: nextTab } : prev));
+      if (tabStates[nextTab].status === 'idle') {
+        startModeRequest(activeRequest, nextTab);
+      }
+    },
+    [abortActiveStream, activeRequest, drawerTab, startModeRequest, tabStates],
+  );
+
+  const currentDrawerState = tabStates[drawerTab];
 
   return (
     <AppShell
@@ -404,7 +520,7 @@ function AppContent({
           onCloseOverlay={handleCloseOverlay}
           onHeaderUpdate={handleHeaderUpdate}
           onExplainPassage={handleExplainBiblePassage}
-          onContextChange={handleBibleContextChange}
+          onContextChange={handlePassageContextChange}
         />
       ) : (
         <LiturgyPage
@@ -413,6 +529,7 @@ function AppContent({
           language="pt"
           activeOverlay={activeOverlay}
           onExplainReading={handleExplainLiturgyReading}
+          onContextChange={handlePassageContextChange}
         />
       )}
 
@@ -427,15 +544,19 @@ function AppContent({
         />
       ) : null}
 
-      {activeOverlay === 'ai-explanation' && activeRequest && drawerState ? (
+      {activeOverlay === 'ai-explanation' &&
+      activeRequest &&
+      currentDrawerState.status !== 'idle' ? (
         <ExplanationDrawer
           request={activeRequest}
-          state={drawerState}
+          state={currentDrawerState}
           geminiFallback={geminiFallback}
+          activeTab={drawerTab}
           isStartingLogin={isStartingLogin}
           onClose={handleCloseOverlay}
           onConnect={handleConnectFromDrawer}
           onRetry={handleRetryExplanation}
+          onSelectTab={handleSwitchDrawerTab}
         />
       ) : null}
     </AppShell>

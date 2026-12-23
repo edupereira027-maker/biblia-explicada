@@ -171,4 +171,67 @@ describe('ExplanationDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it('renders segmented tabs and switches to historical-context tab', () => {
+    const onSelectTab = vi.fn();
+    render(
+      <ExplanationDrawer
+        request={sampleRequest}
+        state={{ status: 'connecting', prompt: samplePrompt }}
+        geminiFallback={okFallback}
+        activeTab="historical-context"
+        onClose={vi.fn()}
+        onConnect={vi.fn()}
+        onRetry={vi.fn()}
+        onSelectTab={onSelectTab}
+      />,
+    );
+
+    const expTab = screen.getByRole('tab', { name: 'Explicação' });
+    const histTab = screen.getByRole('tab', { name: 'Contexto histórico' });
+    expect(expTab).toHaveAttribute('aria-selected', 'false');
+    expect(histTab).toHaveAttribute('aria-selected', 'true');
+    expect(
+      screen.getByText('Reunindo o contexto histórico… pode levar até 1 minuto.'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(expTab);
+    expect(onSelectTab).toHaveBeenCalledWith('explanation');
+  });
+
+  it('renders historical context in continuous prose inheriting --reading-font-size', () => {
+    render(
+      <ExplanationDrawer
+        request={sampleRequest}
+        state={{
+          status: 'complete',
+          prompt: samplePrompt,
+          explanation: {
+            referenceLabel: 'João 15:4',
+            rawText: 'Primeiro parágrafo histórico.\n\nSegundo parágrafo cultural.',
+            model: 'openrouter/free',
+            generatedAt: '2026-12-23T12:00:00.000Z',
+            sections: [
+              {
+                kind: 'raw',
+                heading: '',
+                content: 'Primeiro parágrafo histórico.\n\nSegundo parágrafo cultural.',
+              },
+            ],
+          },
+        }}
+        geminiFallback={okFallback}
+        activeTab="historical-context"
+        onClose={vi.fn()}
+        onConnect={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    const prose = screen.getByTestId('historical-context-prose');
+    expect(prose).toHaveStyle({ fontSize: 'var(--reading-font-size)' });
+    expect(screen.getByText('Primeiro parágrafo histórico.')).toBeInTheDocument();
+    expect(screen.getByText('Segundo parágrafo cultural.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
 });
