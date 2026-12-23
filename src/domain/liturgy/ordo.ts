@@ -469,6 +469,7 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
     const daysSinceAdvent = diffDays(utcMs, firstAdventThisYear);
     const weekNumber = Math.floor(daysSinceAdvent / 7) + 1;
     const isGaudete = isSunday && weekNumber === 3;
+    const isLateAdventFeria = !isSunday && monthDay >= '12-17' && monthDay <= '12-24';
     const title = isSunday
       ? `${weekNumber}º Domingo do Advento`
       : `${weekdayName} da ${weekNumber}ª semana do Advento`;
@@ -479,7 +480,11 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
       isSolemnity: false,
       hasSecondReading: isSunday,
       weekNumber,
-      lectionaryKey: isSunday ? `advent-${weekNumber}` : `advent-w${weekNumber}-${dayOfWeek}`,
+      lectionaryKey: isSunday
+        ? `advent-${weekNumber}`
+        : isLateAdventFeria
+          ? monthDay
+          : `advent-w${weekNumber}-${dayOfWeek}`,
     });
   }
 
