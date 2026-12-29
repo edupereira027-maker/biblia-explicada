@@ -36,6 +36,14 @@ test('liturgy page on mobile 390×844: weekday/Sunday tabs, carousel sync, date 
     pageErrors.push(err.message);
   });
 
+  await context.route('**/api/bible/translations*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ configured: false, translations: [] }),
+    });
+  });
+
   await context.route('https://bible-api.com/data', async (route) => {
     await route.fulfill({
       status: 200,
@@ -54,6 +62,8 @@ test('liturgy page on mobile 390×844: weekday/Sunday tabs, carousel sync, date 
     });
   });
 
+  const DEUTERO_BOOKS = new Set(['TOB', 'JDT', 'WIS', 'SIR', 'BAR', '1MA', '2MA']);
+
   await context.route('https://bible-api.com/data/blivre/**', async (route) => {
     if (failNextRequest) {
       failNextRequest = false;
@@ -63,6 +73,15 @@ test('liturgy page on mobile 390×844: weekday/Sunday tabs, carousel sync, date 
     const url = route.request().url();
     const match = url.match(/\/data\/blivre\/([^/]+)\/(\d+)$/);
     const bookId = match?.[1] ?? 'GEN';
+    if (DEUTERO_BOOKS.has(bookId.toUpperCase())) {
+      await route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ error: 'not found' }),
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -232,6 +251,16 @@ test('liturgy page on mobile 390×844: weekday/Sunday tabs, carousel sync, date 
   await page.getByRole('button', { name: 'Tentar novamente' }).click();
   await expect(page.getByRole('tablist', { name: 'Leituras do dia' })).toBeVisible();
 
+  // 5b. Navigate to deuterocanonical Sunday (2026-12-27, Sagrada Família, SIR) -> local Pe. Matos Soares fallback
+  await page.getByLabel('Escolher data').fill('2026-12-27');
+  await expect(page.getByRole('heading', { name: 'Eclo 3,2-6.12-14' })).toBeVisible();
+  await expect(page.getByText(/Ouvi, filhos, os preceitos do vosso pai/i)).toBeVisible();
+  await expect(
+    page.getByText(
+      'Fonte aberta: Bíblia Sagrada — Tradução Pe. Matos Soares (Domínio público / CC0, via bibliacatolica/biblia, ortografia AO90)',
+    ),
+  ).toBeVisible();
+
   // 6. Return to today via "Hoje" button
   await page.getByRole('button', { name: 'Hoje' }).click();
   await expect(page.getByRole('button', { name: 'Hoje' })).not.toBeVisible();
@@ -241,5 +270,133 @@ test('liturgy page on mobile 390×844: weekday/Sunday tabs, carousel sync, date 
     (msg) => !msg.includes('Failed to load resource') && !msg.includes('net::ERR_FAILED'),
   );
   expect(unexpectedConsoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test('liturgy page with API.Bible proxy: opens in NTLH with SBB attribution, routes deutero directly to Pe. Matos Soares, and syncs translation selector with Bible tab', async ({
+  page,
+  context,
+}) => {
+  const NTLH_ID = 'acef2bc597c450a1-01';
+  const SBB_COPYRIGHT = '© Sociedade Bíblica do Brasil (NTLH)';
+  const requestedApiBibleBooks: string[] = [];
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      consoleErrors.push(msg.text());
+    }
+  });
+  page.on('pageerror', (err) => {
+    pageErrors.push(err.message);
+  });
+
+  await context.route('https://bible-api.com/data', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(MOCK_CATALOG_BIBLE_API),
+    });
+  });
+
+  await context.route('https://bible.helloao.org/api/available_translations.json', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ translations: [] }),
+    });
+  });
+
+  await context.route('https://bible-api.com/data/blivre/**', async (route) => {
+    const url = route.request().url();
+    const match = url.match(/\/data\/blivre\/([^/]+)\/(\d+)$/);
+    const bookId = match?.[1] ?? 'GEN';
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({
+        translation: { identifier: 'blivre', name: 'Bíblia Livre', language_code: 'por' },
+        verses: buildMockVerses(`BLivre-${bookId}`, 80),
+      }),
+    });
+  });
+
+  await context.route('**/api/bible/translations*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        configured: true,
+        translations: [
+          {
+            id: NTLH_ID,
+            name: 'Nova Tradução na Linguagem de Hoje',
+            shortName: 'NTLH',
+            language: 'pt',
+            scope: 'full',
+            bookCount: 66,
+            copyright: SBB_COPYRIGHT,
+          },
+        ],
+      }),
+    });
+  });
+
+  await context.route('**/api/bible/books*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        books: [
+          { id: 'JHN', name: 'João', testament: 'NT', canon: 'proto', chapters: 21 },
+        ],
+      }),
+    });
+  });
+
+  await context.route('**/api/bible/chapter*', async (route) => {
+    const parsed = new URL(route.request().url());
+    const bookId = parsed.searchParams.get('bookId') ?? 'GEN';
+    requestedApiBibleBooks.push(bookId);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        verses: Array.from({ length: 80 }, (_, idx) => ({
+          number: idx + 1,
+          text: `NTLH ${bookId} versículo ${idx + 1}.`,
+        })),
+        copyright: SBB_COPYRIGHT,
+      }),
+    });
+  });
+
+  // 1. Open /liturgia directly -> promoted to NTLH with SBB attribution
+  await page.goto('/liturgia');
+  await expect(page.getByRole('button', { name: /Tradução atual: NTLH · PT/i })).toBeVisible();
+  await expect(page.getByTestId('liturgy-attribution').first()).toContainText(SBB_COPYRIGHT);
+
+  // 2. Navigate to deuterocanonical Sunday (2026-12-27, SIR) -> Pe. Matos Soares directly without calling /api/bible/chapter for SIR
+  requestedApiBibleBooks.length = 0;
+  await page.getByLabel('Escolher data').fill('2026-12-27');
+  await expect(page.getByRole('heading', { name: 'Eclo 3,2-6.12-14' })).toBeVisible();
+  await expect(page.getByText(/Ouvi, filhos, os preceitos do vosso pai/i)).toBeVisible();
+  expect(requestedApiBibleBooks).not.toContain('SIR');
+
+  // 3. Tap translation pill in Liturgy header -> switch to Bíblia Livre -> syncs to Bible tab
+  await page.getByRole('button', { name: /Tradução atual: NTLH · PT/i }).click();
+  const dialog = page.getByRole('dialog', { name: /Escolher Bíblia/i });
+  await dialog.getByRole('button', { name: /Bíblia Livre.*BLivre/i }).click();
+  await expect(page.getByRole('button', { name: /Tradução atual: BLivre · PT/i })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Bíblia' }).click();
+  await expect(page.getByRole('button', { name: /Tradução atual: BLivre · PT/i })).toBeVisible();
+  await expect(page.getByText(/BLivre-JHN versículo 1:/i)).toBeVisible();
+
+  expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

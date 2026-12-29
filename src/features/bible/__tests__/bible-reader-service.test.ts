@@ -1,11 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BibleProvider, Passage } from '../../../domain/bible/types';
-import { LAST_READING_KEY } from '../../../domain/shared/storage-port';
+import type { BibleProvider, Passage, Translation } from '../../../domain/bible/types';
+import {
+  ACTIVE_TRANSLATION_KEY,
+  LAST_READING_KEY,
+  NTLH_PROMOTED_KEY,
+} from '../../../domain/shared/storage-port';
 import type { LastReadingRecord, StoragePort } from '../../../domain/shared/storage-port';
 import {
   createBibleReaderService,
+  DEFAULT_FALLBACK_TRANSLATION_ID,
+  DEFAULT_NTLH_TRANSLATION_ID,
   DEFAULT_READING_TARGET,
   LOAD_CHAPTER_MEASURE,
+  readActiveTranslation,
+  reconcileActiveTranslationWithCatalog,
+  saveActiveTranslation,
 } from '../bible-reader-service';
 
 function createMemoryStorage(): StoragePort {
@@ -156,5 +165,119 @@ describe('createBibleReaderService', () => {
     await expect(service.loadChapter(DEFAULT_READING_TARGET)).rejects.toThrow('network down');
     expect(performance.getEntriesByType('mark')).toHaveLength(0);
     expect(performance.getEntriesByName(LOAD_CHAPTER_MEASURE)).toHaveLength(0);
+  });
+
+  it('promove padrão para NTLH uma única vez quando disponível, respeita escolhas manuais e volta a blivre se NTLH sumir (E05-REQ-09)', () => {
+    const ntlhCatalog: Translation[] = [
+      {
+        id: DEFAULT_NTLH_TRANSLATION_ID,
+        source: 'api-bible',
+        rawId: 'acef2bc597c450a1-01',
+        language: 'pt',
+        name: 'Nova Tradução na Linguagem de Hoje',
+        shortName: 'NTLH',
+        scope: 'full',
+        bookCount: 66,
+        license: 'Licenciada via API.Bible',
+        requiresAttribution: true,
+        attribution: '© Sociedade Bíblica do Brasil',
+      },
+    ];
+    const openOnlyCatalog: Translation[] = [
+      {
+        id: DEFAULT_FALLBACK_TRANSLATION_ID,
+        source: 'bible-api',
+        rawId: 'blivre',
+        language: 'pt',
+        name: 'Bíblia Livre',
+        shortName: 'BLivre',
+        scope: 'full',
+        bookCount: 66,
+        license: 'CC BY 3.0 BR',
+        requiresAttribution: true,
+        attribution: 'Bíblia Livre',
+      },
+    ];
+
+    // 1. NTLH indisponível: mantém blivre e NÃO grava ntlh-promoted
+    const storageNoNtlh = createMemoryStorage();
+    expect(
+      reconcileActiveTranslationWithCatalog(
+        storageNoNtlh,
+        DEFAULT_FALLBACK_TRANSLATION_ID,
+        openOnlyCatalog,
+      ),
+    ).toEqual({
+      translationId: DEFAULT_FALLBACK_TRANSLATION_ID,
+      promoted: false,
+      fellBack: false,
+    });
+    expect(storageNoNtlh.get(NTLH_PROMOTED_KEY)).toBeNull();
+
+    // 2. Aparelho novo / blivre salvo sem flag + NTLH disponível: promove 1x e grava flag
+    const storagePromote = createMemoryStorage();
+    expect(
+      reconcileActiveTranslationWithCatalog(
+        storagePromote,
+        DEFAULT_FALLBACK_TRANSLATION_ID,
+        ntlhCatalog,
+      ),
+    ).toEqual({
+      translationId: DEFAULT_NTLH_TRANSLATION_ID,
+      promoted: true,
+      fellBack: false,
+    });
+    expect(storagePromote.get(NTLH_PROMOTED_KEY)).toBe(true);
+    expect(storagePromote.get(ACTIVE_TRANSLATION_KEY)).toBe(DEFAULT_NTLH_TRANSLATION_ID);
+
+    // 3. Após promoção, se usuário escolher blivre manualmente, NÃO promove novamente
+    saveActiveTranslation(storagePromote, DEFAULT_FALLBACK_TRANSLATION_ID);
+    expect(
+      reconcileActiveTranslationWithCatalog(
+        storagePromote,
+        DEFAULT_FALLBACK_TRANSLATION_ID,
+        ntlhCatalog,
+      ),
+    ).toEqual({
+      translationId: DEFAULT_FALLBACK_TRANSLATION_ID,
+      promoted: false,
+      fellBack: false,
+    });
+
+    // 4. Tradução manual não-blivre preservada mesmo sem flag
+    const storageCustom = createMemoryStorage();
+    expect(
+      reconcileActiveTranslationWithCatalog(storageCustom, 'bible-api:web', ntlhCatalog),
+    ).toEqual({
+      translationId: 'bible-api:web',
+      promoted: false,
+      fellBack: false,
+    });
+
+    // 5. Se estava em NTLH e API_BIBLE_KEY é removida: volta silenciosamente a blivre e persiste o fallback
+    saveActiveTranslation(storagePromote, DEFAULT_NTLH_TRANSLATION_ID);
+    expect(
+      reconcileActiveTranslationWithCatalog(
+        storagePromote,
+        DEFAULT_NTLH_TRANSLATION_ID,
+        openOnlyCatalog,
+      ),
+    ).toEqual({
+      translationId: DEFAULT_FALLBACK_TRANSLATION_ID,
+      promoted: false,
+      fellBack: true,
+    });
+    expect(storagePromote.get(ACTIVE_TRANSLATION_KEY)).toBe(DEFAULT_FALLBACK_TRANSLATION_ID);
+
+    // 6. readActiveTranslation / saveActiveTranslation persistem local-pd:matos-soares (E05-REQ-15)
+    saveActiveTranslation(storageCustom, 'local-pd:matos-soares');
+    expect(readActiveTranslation(storageCustom)).toBe('local-pd:matos-soares');
+    expect(
+      reconcileActiveTranslationWithCatalog(storageCustom, 'local-pd:matos-soares', ntlhCatalog),
+    ).toEqual({
+      translationId: 'local-pd:matos-soares',
+      promoted: false,
+      fellBack: false,
+    });
   });
 });

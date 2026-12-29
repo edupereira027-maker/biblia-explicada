@@ -73,6 +73,14 @@ test('PWA reader smoke on mobile 390×844: João 1, PT/ES/EN switch, layout and 
     pageErrors.push(err.message);
   });
 
+  await context.route('**/api/bible/translations*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ configured: false, translations: [] }),
+    });
+  });
+
   await context.route('https://bible-api.com/data', async (route) => {
     await route.fulfill({
       status: 200,
@@ -226,5 +234,337 @@ test('PWA reader smoke on mobile 390×844: João 1, PT/ES/EN switch, layout and 
   expect(loadMeasureDuration).toBeLessThanOrEqual(500);
 
   expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test('API.Bible proxy configured: promotes new device to NTLH with SBB attribution, preserves manual choice, and caches chapter <= 500ms', async ({
+  page,
+  context,
+}) => {
+  const NTLH_ID = 'acef2bc597c450a1-01';
+  const SBB_COPYRIGHT = '© Sociedade Bíblica do Brasil (NTLH)';
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  let failApiBibleChapterNetwork = false;
+
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      consoleErrors.push(msg.text());
+    }
+  });
+  page.on('pageerror', (err) => {
+    pageErrors.push(err.message);
+  });
+
+  await context.route('https://bible-api.com/data', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(MOCK_CATALOG_BIBLE_API),
+    });
+  });
+
+  await context.route('https://bible-api.com/data/*/JHN/1', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(MOCK_CHAPTERS.blivre),
+    });
+  });
+
+  await context.route('https://bible.helloao.org/api/available_translations.json', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ translations: [] }),
+    });
+  });
+
+  await context.route('**/api/bible/translations*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        configured: true,
+        translations: [
+          {
+            id: NTLH_ID,
+            name: 'Nova Tradução na Linguagem de Hoje',
+            shortName: 'NTLH',
+            language: 'pt',
+            scope: 'full',
+            bookCount: 66,
+            copyright: SBB_COPYRIGHT,
+          },
+        ],
+      }),
+    });
+  });
+
+  await context.route('**/api/bible/books*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        books: [
+          { id: 'GEN', name: 'Gênesis', testament: 'AT', canon: 'proto', chapters: 50 },
+          { id: 'JHN', name: 'João', testament: 'NT', canon: 'proto', chapters: 21 },
+        ],
+      }),
+    });
+  });
+
+  await context.route('**/api/bible/chapter*', async (route) => {
+    if (failApiBibleChapterNetwork) {
+      await route.abort('failed');
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        verses: [
+          { number: 1, text: 'Texto NTLH simulado para João 1:1.' },
+          { number: 2, text: 'Texto NTLH simulado para João 1:2.' },
+        ],
+        copyright: SBB_COPYRIGHT,
+      }),
+    });
+  });
+
+  await page.goto('/');
+
+  // 1. Automatically promoted to NTLH with SBB attribution in footer
+  await expect(page.getByRole('button', { name: /Tradução atual: NTLH · PT/i })).toBeVisible();
+  await expect(page.getByText('Texto NTLH simulado para João 1:1.')).toBeVisible();
+  await expect(page.getByTestId('chapter-attribution')).toContainText(SBB_COPYRIGHT);
+
+  // 2. Wait for Service Worker to become active and control this client
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect(page.getByText('Texto NTLH simulado para João 1:1.')).toBeVisible();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+
+  // Verify Workbox cached /api/bible/chapter in api-bible-chapters-v1
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const cache = await caches.open('api-bible-chapters-v1');
+        const keys = await cache.keys();
+        return keys.some((req) => req.url.includes('/api/bible/chapter'));
+      }),
+    )
+    .toBe(true);
+
+  // 3. NTLH appears first in Português
+  await page.getByRole('button', { name: /Tradução atual:/i }).click();
+  const dialog = page.getByRole('dialog', { name: /Escolher Bíblia/i });
+  const ptButtons = dialog.getByRole('region', { name: 'Português' }).getByRole('button');
+  await expect(ptButtons.first()).toContainText('Nova Tradução na Linguagem de Hoje');
+
+  // 4. Manual switch back to Bíblia Livre is preserved after reload (no second promotion)
+  await dialog.getByRole('button', { name: /Bíblia Livre.*BLivre/i }).click();
+  await expect(page.getByRole('button', { name: /Tradução atual: BLivre · PT/i })).toBeVisible();
+  await expect(page.getByText('No princípio era o Verbo')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Tradução atual: BLivre · PT/i })).toBeVisible();
+  await expect(page.getByText('No princípio era o Verbo')).toBeVisible();
+
+  // 5. Abort /api/bible/chapter* network and re-select NTLH -> served from api-bible-chapters-v1 <= 500ms
+  failApiBibleChapterNetwork = true;
+  await page.evaluate(() => {
+    performance.clearMeasures('bible:load-chapter');
+  });
+  await page.getByRole('button', { name: /Tradução atual:/i }).click();
+  await page
+    .getByRole('dialog', { name: /Escolher Bíblia/i })
+    .getByRole('button', { name: /Nova Tradução na Linguagem de Hoje/i })
+    .click();
+  await expect(page.getByText('Texto NTLH simulado para João 1:1.')).toBeVisible();
+
+  const duration = await page.evaluate(() => {
+    const entries = performance.getEntriesByName('bible:load-chapter');
+    const last = entries[entries.length - 1];
+    return last ? last.duration : -1;
+  });
+  expect(duration).toBeGreaterThanOrEqual(0);
+  expect(duration).toBeLessThanOrEqual(500);
+
+  const unexpectedConsoleErrors = consoleErrors.filter(
+    (msg) => !msg.includes('Failed to load resource') && !msg.includes('net::ERR_FAILED'),
+  );
+  expect(unexpectedConsoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test('Pe. Matos Soares (1956) in Bible reader: lists in PT after full translations, scopes ReferenceSheet to 7 books, and reads offline from pd-bible-pt-v2 with 0 external calls', async ({
+  page,
+  context,
+}) => {
+  const MATOS_ATTRIBUTION =
+    'Bíblia Sagrada — Tradução Pe. Matos Soares (Domínio público / CC0, via bibliacatolica/biblia, ortografia AO90)';
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  let blockExternal = false;
+  const externalCallsAfterSelect: string[] = [];
+
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      consoleErrors.push(msg.text());
+    }
+  });
+  page.on('pageerror', (err) => {
+    pageErrors.push(err.message);
+  });
+
+  await context.route('https://bible-api.com/**', async (route) => {
+    if (blockExternal) {
+      externalCallsAfterSelect.push(route.request().url());
+      await route.abort('failed');
+      return;
+    }
+    const url = route.request().url();
+    if (url.includes('/data/')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify(MOCK_CHAPTERS.blivre),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(MOCK_CATALOG_BIBLE_API),
+    });
+  });
+
+  await context.route('https://bible.helloao.org/**', async (route) => {
+    if (blockExternal) {
+      externalCallsAfterSelect.push(route.request().url());
+      await route.abort('failed');
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ translations: [] }),
+    });
+  });
+
+  await context.route('**/api/bible/**', async (route) => {
+    if (blockExternal) {
+      externalCallsAfterSelect.push(route.request().url());
+      await route.abort('failed');
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ configured: false, translations: [] }),
+    });
+  });
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'João 1' })).toBeVisible();
+
+  // Wait for Service Worker to control this client so pd-bible-pt-v2 caches /pd-bible/pt/*.json
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'João 1' })).toBeVisible();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+
+  // Open translation selector and verify local-pd:matos-soares details
+  await page.getByRole('button', { name: /Tradução atual:/i }).click();
+  const dialog = page.getByRole('dialog', { name: /Escolher Bíblia/i });
+  const ptSection = dialog.getByRole('region', { name: 'Português' });
+  const matosButton = ptSection.getByRole('button', {
+    name: /Bíblia Pe\. Matos Soares \(1956\)/i,
+  });
+  await expect(ptSection.getByRole('button').last()).toContainText(
+    'Bíblia Pe. Matos Soares (1956)',
+  );
+  await expect(matosButton).toContainText('Domínio público local');
+  await expect(ptSection).toContainText('CC0 1.0');
+  await expect(ptSection).toContainText(MATOS_ATTRIBUTION);
+
+  // Block all external calls before selecting Matos Soares
+  blockExternal = true;
+  await matosButton.click();
+
+  // Reference adjusts JHN 1 -> TOB 1 without NOT_FOUND alert flash
+  await expect(page.getByRole('heading', { name: 'Tobias 1' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Tobias 1');
+  await expect(page.getByTestId('chapter-attribution')).toContainText('CC0 1.0');
+  await expect(page.getByTestId('chapter-attribution')).not.toContainText(
+    'Licenciada via API.Bible',
+  );
+  await expect(page.getByTestId('chapter-attribution')).toContainText(MATOS_ATTRIBUTION);
+
+  // ReferenceSheet lists only the 7 deuterocanonical books
+  await page.getByRole('button', { name: /Referência atual:/i }).click();
+  const refDialog = page.getByRole('dialog', { name: /Selecionar livro/i });
+  for (const name of [
+    'Tobias',
+    'Judite',
+    '1 Macabeus',
+    '2 Macabeus',
+    'Sabedoria',
+    'Eclesiástico',
+    'Baruc',
+  ]) {
+    await expect(refDialog.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
+  }
+  await expect(refDialog.getByRole('button', { name: /^Gênesis/ })).toHaveCount(0);
+  await expect(refDialog.getByRole('button', { name: /^João/ })).toHaveCount(0);
+
+  // Navigate to Sabedoria 1 from local JSON
+  await refDialog.getByRole('button', { name: /^Sabedoria/ }).click();
+  await refDialog.getByRole('button', { name: 'Capítulo 1', exact: true }).click();
+  await refDialog.getByRole('button', { name: 'Abrir capítulo inteiro' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Sabedoria 1' })).toBeVisible();
+  await expect(page.getByTestId('chapter-attribution')).toContainText(MATOS_ATTRIBUTION);
+
+  // Verify Workbox cached /pd-bible/pt/WIS.json in pd-bible-pt-v2
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const cache = await caches.open('pd-bible-pt-v2');
+        const keys = await cache.keys();
+        return keys.some((req) => req.url.includes('/pd-bible/pt/WIS.json'));
+      }),
+    )
+    .toBe(true);
+
+  // Reload with external APIs still blocked -> persists active-translation and renders offline
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Sabedoria 1' })).toBeVisible();
+  await expect(page.getByTestId('chapter-attribution')).toContainText('CC0 1.0');
+  await expect(page.getByTestId('chapter-attribution')).not.toContainText(
+    'Licenciada via API.Bible',
+  );
+  await expect(page.getByTestId('chapter-attribution')).toContainText(MATOS_ATTRIBUTION);
+
+  const unexpectedExternal = externalCallsAfterSelect.filter(
+    (url) => !url.includes('/api/bible/translations') && !url.includes('available_translations') && !url.endsWith('/data'),
+  );
+  expect(unexpectedExternal).toEqual([]);
+  const unexpectedConsoleErrors = consoleErrors.filter(
+    (msg) => !msg.includes('Failed to load resource') && !msg.includes('net::ERR_FAILED'),
+  );
+  expect(unexpectedConsoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

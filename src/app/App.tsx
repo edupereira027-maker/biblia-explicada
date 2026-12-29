@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createApiBibleProvider } from '../adapters/api-bible/api-bible-provider';
 import { createBibleApiProvider } from '../adapters/bible-api/bible-api-provider';
 import { createGeminiFallbackAdapter } from '../adapters/gemini/gemini-fallback-adapter';
 import { createHelloAoProvider } from '../adapters/helloao/helloao-provider';
@@ -19,7 +20,8 @@ import type {
   ReturnPath,
   UserAiSession,
 } from '../domain/ai';
-import type { Passage } from '../domain/bible/types';
+import type { BibleLanguage, Passage, Translation, TranslationId } from '../domain/bible/types';
+import { parseTranslationId } from '../domain/bible/helpers';
 import type { LiturgicalDay, LiturgicalReading } from '../domain/liturgy/types';
 import { isAppError } from '../domain/shared/app-error';
 import type { StoragePort } from '../domain/shared';
@@ -35,12 +37,20 @@ import {
   formatHeaderReference,
   formatHeaderTranslation,
 } from '../features/bible/BibleReaderPage';
-import { createBibleReaderService } from '../features/bible/bible-reader-service';
-import type { BibleReaderService } from '../features/bible/bible-reader-service';
 import {
-  DEFAULT_LITURGY_TRANSLATION_ID,
-  LiturgyPage,
-} from '../features/liturgy/LiturgyPage';
+  createBibleReaderService,
+  DEFAULT_FALLBACK_TRANSLATION_ID,
+  DEFAULT_NTLH_TRANSLATION_ID,
+  markNtlhPromoted,
+  readActiveTranslation,
+  reconcileActiveTranslationWithCatalog,
+  saveActiveTranslation,
+} from '../features/bible/bible-reader-service';
+import type { BibleReaderService } from '../features/bible/bible-reader-service';
+import { ChapterSkeleton } from '../features/bible/ChapterSkeleton';
+import { TranslationSheet } from '../features/bible/TranslationSheet';
+import { LiturgyPage } from '../features/liturgy/LiturgyPage';
+import { LiturgySkeleton } from '../features/liturgy/LiturgySkeleton';
 import { createLiturgyService } from '../features/liturgy/liturgy-service';
 import type { LiturgyService } from '../features/liturgy/liturgy-service';
 import { PreferencesProvider } from '../features/preferences/PreferencesContext';
@@ -116,7 +126,36 @@ export interface AppProps {
   readonly geminiFallback?: GeminiFallbackAdapter;
 }
 
+function inferLanguageFromTranslationId(translationId: TranslationId): BibleLanguage {
+  try {
+    const { rawId } = parseTranslationId(translationId);
+    const lower = rawId.toLowerCase();
+    if (lower.startsWith('spa') || lower === 'rv1909' || lower === 'bes' || lower === 'pddpt' || lower === 'vbl') {
+      return 'es';
+    }
+    if (
+      lower.startsWith('eng') ||
+      lower === 'web' ||
+      lower === 'kjv' ||
+      lower === 'bsb' ||
+      lower === 'asv' ||
+      lower === 'bbe' ||
+      lower === 'darby' ||
+      lower === 'dra' ||
+      lower === 'oeb-cw' ||
+      lower === 'oeb-us' ||
+      lower === 'webbe'
+    ) {
+      return 'en';
+    }
+  } catch {
+    // Fallback to pt.
+  }
+  return 'pt';
+}
+
 interface AppContentProps {
+  readonly storage: StoragePort;
   readonly readerService: BibleReaderService;
   readonly catalogService: BibleCatalogService;
   readonly liturgyService: LiturgyService;
@@ -126,6 +165,7 @@ interface AppContentProps {
 }
 
 function AppContent({
+  storage,
   readerService,
   catalogService,
   liturgyService,
@@ -145,12 +185,23 @@ function AppContent({
   } = useAiSession();
 
   const initialTarget = useMemo(() => readerService.getInitialTarget(), [readerService]);
+  const initialActiveTranslationId = useMemo(
+    () => readActiveTranslation(storage) ?? initialTarget.translationId,
+    [initialTarget.translationId, storage],
+  );
   const [activeTab, setActiveTab] = useState<AppTab>(resolveInitialTab);
   const [activeOverlay, setActiveOverlay] = useState<ShellOverlay>('none');
-  const [headerRef, setHeaderRef] = useState(() => formatHeaderReference(initialTarget));
-  const [headerTranslation, setHeaderTranslation] = useState(() =>
-    formatHeaderTranslation(initialTarget, undefined, catalogService.getSeedTranslations()),
+  const [translations, setTranslations] = useState<readonly Translation[]>(() =>
+    catalogService.getSeedTranslations(),
   );
+  const [activeTranslationId, setActiveTranslationId] = useState<TranslationId>(
+    initialActiveTranslationId,
+  );
+  const [catalogSettled, setCatalogSettled] = useState<boolean>(
+    () => !initialActiveTranslationId.startsWith('api-bible:'),
+  );
+  const [headerRef, setHeaderRef] = useState(() => formatHeaderReference(initialTarget));
+  const [headerTranslationOverride, setHeaderTranslationOverride] = useState<string | null>(null);
   const [activeRequest, setActiveRequest] = useState<ExplanationRequest | null>(null);
   const [drawerTab, setDrawerTab] = useState<ExplanationMode>('explanation');
   const [tabStates, setTabStates] =
@@ -159,6 +210,93 @@ function AppContent({
 
   const streamAbortRef = useRef<AbortController | null>(null);
   const callbackHandledRef = useRef(false);
+  const activeTranslationIdRef = useRef<TranslationId>(activeTranslationId);
+
+  useEffect(() => {
+    activeTranslationIdRef.current = activeTranslationId;
+  }, [activeTranslationId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    catalogService
+      .loadCatalog(controller.signal)
+      .then((merged) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setTranslations(merged);
+        const reconciled = reconcileActiveTranslationWithCatalog(
+          storage,
+          activeTranslationIdRef.current,
+          merged,
+        );
+        if (reconciled.translationId !== activeTranslationIdRef.current) {
+          activeTranslationIdRef.current = reconciled.translationId;
+          setActiveTranslationId(reconciled.translationId);
+          setHeaderTranslationOverride(null);
+        }
+      })
+      .catch(() => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        if (activeTranslationIdRef.current.startsWith('api-bible:')) {
+          saveActiveTranslation(storage, DEFAULT_FALLBACK_TRANSLATION_ID);
+          activeTranslationIdRef.current = DEFAULT_FALLBACK_TRANSLATION_ID;
+          setActiveTranslationId(DEFAULT_FALLBACK_TRANSLATION_ID);
+          setHeaderTranslationOverride(null);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setCatalogSettled(true);
+        }
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [catalogService, storage]);
+
+  const activeTranslation = useMemo(
+    () => translations.find((item) => item.id === activeTranslationId) ?? null,
+    [activeTranslationId, translations],
+  );
+
+  const activeLanguage: BibleLanguage =
+    activeTranslation?.language ?? inferLanguageFromTranslationId(activeTranslationId);
+
+  const defaultFullPtTranslationId: TranslationId = useMemo(
+    () =>
+      translations.some((item) => item.id === DEFAULT_NTLH_TRANSLATION_ID)
+        ? DEFAULT_NTLH_TRANSLATION_ID
+        : DEFAULT_FALLBACK_TRANSLATION_ID,
+    [translations],
+  );
+
+  const computedHeaderTranslation = useMemo(
+    () =>
+      formatHeaderTranslation(
+        {
+          translationId: activeTranslationId,
+          bookId: initialTarget.bookId,
+          chapter: initialTarget.chapter,
+        },
+        activeLanguage,
+        translations,
+      ),
+    [
+      activeLanguage,
+      activeTranslationId,
+      initialTarget.bookId,
+      initialTarget.chapter,
+      translations,
+    ],
+  );
+
+  const headerTranslation =
+    activeTab === 'bible' && headerTranslationOverride
+      ? headerTranslationOverride
+      : computedHeaderTranslation;
 
   const abortActiveStream = useCallback(() => {
     if (streamAbortRef.current) {
@@ -353,8 +491,23 @@ function AppContent({
 
   const handleHeaderUpdate = useCallback((referenceLabel: string, translationLabel: string) => {
     setHeaderRef(referenceLabel);
-    setHeaderTranslation(translationLabel);
+    setHeaderTranslationOverride(translationLabel);
   }, []);
+
+  const handleSelectTranslation = useCallback(
+    (translation: Translation) => {
+      abortActiveStream();
+      setActiveOverlay('none');
+      setHeaderTranslationOverride(null);
+      saveActiveTranslation(storage, translation.id);
+      if (translations.some((item) => item.id === DEFAULT_NTLH_TRANSLATION_ID)) {
+        markNtlhPromoted(storage);
+      }
+      activeTranslationIdRef.current = translation.id;
+      setActiveTranslationId(translation.id);
+    },
+    [abortActiveStream, storage, translations],
+  );
 
   const handleSelectTab = useCallback(
     (tab: AppTab) => {
@@ -491,7 +644,7 @@ function AppContent({
       translationLabel={headerTranslation}
       activeOverlay={activeOverlay}
       onOpenReference={activeTab === 'bible' ? handleOpenReference : undefined}
-      onOpenTranslations={activeTab === 'bible' ? handleOpenTranslations : undefined}
+      onOpenTranslations={handleOpenTranslations}
       onOpenPreferences={handleOpenPreferences}
     >
       {callbackErrorMessage ? (
@@ -511,10 +664,18 @@ function AppContent({
         </div>
       ) : null}
 
-      {activeTab === 'bible' ? (
+      {!catalogSettled ? (
+        activeTab === 'bible' ? (
+          <ChapterSkeleton />
+        ) : (
+          <LiturgySkeleton />
+        )
+      ) : activeTab === 'bible' ? (
         <BibleReaderPage
           service={readerService}
           catalogService={catalogService}
+          activeTranslationId={activeTranslationId}
+          translations={translations}
           activeOverlay={activeOverlay}
           onOpenTranslations={handleOpenTranslations}
           onCloseOverlay={handleCloseOverlay}
@@ -525,13 +686,24 @@ function AppContent({
       ) : (
         <LiturgyPage
           service={liturgyService}
-          translationId={DEFAULT_LITURGY_TRANSLATION_ID}
-          language="pt"
+          translationId={activeTranslationId}
+          language={activeLanguage}
+          translationScope={activeTranslation?.scope}
+          defaultFullPtTranslationId={defaultFullPtTranslationId}
           activeOverlay={activeOverlay}
           onExplainReading={handleExplainLiturgyReading}
           onContextChange={handlePassageContextChange}
         />
       )}
+
+      {activeOverlay === 'translation' ? (
+        <TranslationSheet
+          translations={translations}
+          activeTranslationId={activeTranslationId}
+          onSelect={handleSelectTranslation}
+          onClose={handleCloseOverlay}
+        />
+      ) : null}
 
       {activeOverlay === 'preferences' ? (
         <PreferencesSheet
@@ -578,12 +750,16 @@ export function App({
     [injectedStorage],
   );
 
+  const defaultLocalPdProvider = useMemo(() => new LocalPdBibleProvider(), []);
+
   const defaultProviders = useMemo(
     () => ({
+      'api-bible': createApiBibleProvider(),
       'bible-api': createBibleApiProvider(),
       helloao: createHelloAoProvider(),
+      'local-pd': defaultLocalPdProvider,
     }),
-    [],
+    [defaultLocalPdProvider],
   );
 
   const defaultService = useMemo(() => {
@@ -612,9 +788,9 @@ export function App({
     return createLiturgyService({
       liturgyProvider: new LocalOrdoLiturgyProvider(),
       bibleProviders: defaultProviders,
-      localPdProvider: new LocalPdBibleProvider(),
+      localPdProvider: defaultLocalPdProvider,
     });
-  }, [defaultProviders, injectedLiturgyService]);
+  }, [defaultLocalPdProvider, defaultProviders, injectedLiturgyService]);
 
   const defaultAiSessionStore = useMemo(
     () => injectedAiSessionStore ?? createLocalAiSessionStore(defaultStorage),
@@ -647,6 +823,7 @@ export function App({
         authAdapter={defaultAiAuthAdapter}
       >
         <AppContent
+          storage={defaultStorage}
           readerService={defaultService}
           catalogService={defaultCatalogService}
           liturgyService={defaultLiturgyService}

@@ -1,16 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CANONICAL_BIBLE_BOOKS } from '../../../domain/bible/books';
-import { evaluateTranslationLicense } from '../../../domain/bible/helpers';
-import type { BibleProvider, Translation, TranslationId } from '../../../domain/bible/types';
+import {
+  API_BIBLE_LICENSE_LABEL,
+  API_BIBLE_NTLH_TRANSLATION_ID,
+  evaluateTranslationLicense,
+} from '../../../domain/bible/helpers';
+import type { BibleProvider, BibleSource, Translation, TranslationId } from '../../../domain/bible/types';
 import { AppError } from '../../../domain/shared/app-error';
 import {
   createBibleCatalogService,
   groupTranslationsByLanguage,
+  mergeTranslations,
   STATIC_TRANSLATIONS_SEED,
 } from '../bible-catalog-service';
 
 function makeProvider(
-  source: 'bible-api' | 'helloao',
+  source: BibleSource,
   overrides: Partial<BibleProvider> = {},
 ): BibleProvider {
   return {
@@ -325,5 +330,225 @@ describe('bible-catalog-service', () => {
       scope: 'partial',
       bookCount: 30,
     });
+  });
+
+  it('ordena NTLH primeiro em Português, seguido por outras traduções API.Bible e fontes abertas, excluindo api-bible sem copyright e local-pd injetada por api-bible (E05-REQ-07, E05-REQ-08)', async () => {
+    const apiBibleEntries: Translation[] = [
+      {
+        id: 'api-bible:75a75f8742d7f40f-01',
+        source: 'api-bible',
+        rawId: '75a75f8742d7f40f-01',
+        language: 'pt',
+        name: 'Tradução Brasileira',
+        shortName: 'TB',
+        scope: 'full',
+        bookCount: 66,
+        license: API_BIBLE_LICENSE_LABEL,
+        requiresAttribution: true,
+        attribution: '© Sociedade Bíblica do Brasil (TB)',
+      },
+      {
+        id: API_BIBLE_NTLH_TRANSLATION_ID,
+        source: 'api-bible',
+        rawId: 'acef2bc597c450a1-01',
+        language: 'pt',
+        name: 'Nova Tradução na Linguagem de Hoje',
+        shortName: 'NTLH',
+        scope: 'full',
+        bookCount: 66,
+        license: API_BIBLE_LICENSE_LABEL,
+        requiresAttribution: true,
+        attribution: '© Sociedade Bíblica do Brasil',
+      },
+      {
+        id: 'api-bible:no-copyright',
+        source: 'api-bible',
+        rawId: 'no-copyright',
+        language: 'pt',
+        name: 'Sem Copyright',
+        shortName: 'SC',
+        scope: 'full',
+        bookCount: 66,
+        license: API_BIBLE_LICENSE_LABEL,
+        requiresAttribution: true,
+        attribution: '',
+      },
+      {
+        id: 'local-pd:matos-soares',
+        source: 'local-pd',
+        rawId: 'matos-soares',
+        language: 'pt',
+        name: 'Bíblia Pe. Matos Soares (1956)',
+        shortName: 'Matos Soares',
+        scope: 'full',
+        bookCount: 66,
+        license: 'CC0-1.0',
+        requiresAttribution: false,
+      },
+    ];
+
+    const service = createBibleCatalogService({
+      providers: {
+        'api-bible': makeProvider('api-bible', {
+          listTranslations: vi.fn().mockResolvedValue(apiBibleEntries),
+        }),
+        'bible-api': makeProvider('bible-api', {
+          listTranslations: vi.fn().mockResolvedValue([]),
+        }),
+      },
+    });
+
+    const catalog = await service.loadCatalog();
+    const ptItems = catalog.filter((item) => item.language === 'pt');
+
+    expect(ptItems[0].id).toBe(API_BIBLE_NTLH_TRANSLATION_ID);
+    expect(ptItems[1].id).toBe('api-bible:75a75f8742d7f40f-01');
+    expect(ptItems[2].id).toBe('bible-api:blivre');
+    expect(catalog.some((item) => item.id === 'api-bible:no-copyright')).toBe(false);
+    expect(catalog.some((item) => item.id === 'local-pd:matos-soares')).toBe(false);
+
+    // Sem API.Bible configurada (retorna vazio ou erro), mantém catálogo idêntico ao seed
+    const unconfiguredService = createBibleCatalogService({
+      providers: {
+        'api-bible': makeProvider('api-bible', {
+          listTranslations: vi.fn().mockRejectedValue(new Error('503')),
+        }),
+      },
+    });
+    expect(await unconfiguredService.loadCatalog()).toEqual(STATIC_TRANSLATIONS_SEED);
+  });
+
+  it('lista local-pd:matos-soares após traduções PT completas mesmo offline, validando licença fail-closed e bloqueando spoofing remoto (E05-REQ-13, INV-1)', async () => {
+    const validLocalPd: Translation = {
+      id: 'local-pd:matos-soares',
+      source: 'local-pd',
+      rawId: 'matos-soares',
+      language: 'pt',
+      name: 'Bíblia Pe. Matos Soares (1956)',
+      shortName: 'Matos Soares (PD)',
+      scope: 'partial',
+      bookCount: 7,
+      license: 'CC0-1.0',
+      licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      requiresAttribution: false,
+      attribution:
+        'Bíblia Sagrada — Tradução Pe. Matos Soares (Domínio público / CC0, via bibliacatolica/biblia, ortografia AO90)',
+    };
+    const restrictiveLocalPd: Translation = {
+      ...validLocalPd,
+      id: 'local-pd:restrictive',
+      rawId: 'restrictive',
+      license: 'CC BY-NC 4.0',
+    };
+    const emptyLocalPd: Translation = {
+      ...validLocalPd,
+      id: 'local-pd:empty',
+      rawId: 'empty',
+      bookCount: 0,
+    };
+    const spoofedLocalPd: Translation = {
+      ...validLocalPd,
+      id: 'local-pd:spoofed',
+      rawId: 'spoofed',
+      name: 'Spoofed Local PD',
+    };
+    const mismatchedIdSource: Translation = {
+      ...validLocalPd,
+      id: 'local-pd:spoofed-id',
+      source: 'bible-api',
+      rawId: 'spoofed-id',
+      bookCount: 66,
+      name: 'Mismatched ID/Source',
+    };
+    const partialExternal: Translation = {
+      id: 'bible-api:small-external',
+      source: 'bible-api',
+      rawId: 'small-external',
+      language: 'pt',
+      name: 'External 7 Books',
+      shortName: 'EXT7',
+      scope: 'partial',
+      bookCount: 7,
+      license: 'CC0-1.0',
+      requiresAttribution: false,
+    };
+    const ntlhEntry: Translation = {
+      id: API_BIBLE_NTLH_TRANSLATION_ID,
+      source: 'api-bible',
+      rawId: 'acef2bc597c450a1-01',
+      language: 'pt',
+      name: 'Nova Tradução na Linguagem de Hoje',
+      shortName: 'NTLH',
+      scope: 'full',
+      bookCount: 66,
+      license: API_BIBLE_LICENSE_LABEL,
+      requiresAttribution: true,
+      attribution: '© Sociedade Bíblica do Brasil',
+    };
+
+    // Offline remote providers + local-pd disponível
+    const offlineService = createBibleCatalogService({
+      providers: {
+        'api-bible': makeProvider('api-bible', {
+          listTranslations: vi.fn().mockRejectedValue(new Error('offline')),
+        }),
+        'bible-api': makeProvider('bible-api', {
+          listTranslations: vi.fn().mockRejectedValue(new Error('offline')),
+        }),
+        helloao: makeProvider('helloao', {
+          listTranslations: vi.fn().mockRejectedValue(new Error('offline')),
+        }),
+        'local-pd': makeProvider('local-pd', {
+          listTranslations: vi.fn().mockResolvedValue([validLocalPd, restrictiveLocalPd, emptyLocalPd]),
+        }),
+      },
+    });
+
+    const offlineCatalog = await offlineService.loadCatalog();
+    const offlinePt = offlineCatalog.filter((item) => item.language === 'pt');
+    expect(offlinePt[offlinePt.length - 1]).toMatchObject({
+      id: 'local-pd:matos-soares',
+      source: 'local-pd',
+      bookCount: 7,
+      license: 'CC0 1.0',
+      requiresAttribution: false,
+      attribution: validLocalPd.attribution,
+    });
+    expect(offlineCatalog.some((item) => item.id === 'local-pd:restrictive')).toBe(false);
+    expect(offlineCatalog.some((item) => item.id === 'local-pd:empty')).toBe(false);
+    expect(STATIC_TRANSLATIONS_SEED.some((item) => item.source === 'local-pd')).toBe(false);
+
+    // Online com NTLH e tentativa de spoofing/external < 27 livros
+    const onlineService = createBibleCatalogService({
+      providers: {
+        'api-bible': makeProvider('api-bible', {
+          listTranslations: vi.fn().mockResolvedValue([ntlhEntry, spoofedLocalPd]),
+        }),
+        'bible-api': makeProvider('bible-api', {
+          listTranslations: vi.fn().mockResolvedValue([partialExternal, spoofedLocalPd, mismatchedIdSource]),
+        }),
+        helloao: makeProvider('helloao', {
+          listTranslations: vi.fn().mockResolvedValue([spoofedLocalPd]),
+        }),
+        'local-pd': makeProvider('local-pd', {
+          listTranslations: vi.fn().mockResolvedValue([validLocalPd]),
+        }),
+      },
+    });
+
+    const onlineCatalog = await onlineService.loadCatalog();
+    const onlinePt = onlineCatalog.filter((item) => item.language === 'pt');
+    expect(onlinePt[0].id).toBe(API_BIBLE_NTLH_TRANSLATION_ID);
+    expect(onlinePt[onlinePt.length - 1].id).toBe('local-pd:matos-soares');
+    expect(onlineCatalog.some((item) => item.id === 'local-pd:spoofed')).toBe(false);
+    expect(onlineCatalog.some((item) => item.id === 'local-pd:spoofed-id')).toBe(false);
+    expect(
+      mergeTranslations(STATIC_TRANSLATIONS_SEED, [[mismatchedIdSource]]).some(
+        (item) => item.id === 'local-pd:spoofed-id',
+      ),
+    ).toBe(false);
+    expect(onlineCatalog.some((item) => item.id === 'bible-api:small-external')).toBe(false);
+    // Traduções PD de fontes externas mantêm attribution undefined
+    expect(onlineCatalog.find((item) => item.id === 'bible-api:arc1911')?.attribution).toBeUndefined();
   });
 });

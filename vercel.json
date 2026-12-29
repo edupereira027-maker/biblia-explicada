@@ -9,7 +9,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/((?!assets/|icons/|pd-bible/|sw\\.js$|manifest\\.webmanifest$|workbox-.*\\.js$).*)",
+      "source": "/((?!api/|assets/|icons/|pd-bible/|sw\\.js$|manifest\\.webmanifest$|workbox-.*\\.js$).*)",
       "destination": "/index.html"
     }
   ],

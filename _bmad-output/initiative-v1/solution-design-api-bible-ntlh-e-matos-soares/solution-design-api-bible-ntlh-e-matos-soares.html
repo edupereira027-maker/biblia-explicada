@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solution Design — Integração API.Bible (NTLH) e Acervo Pe. Matos Soares</title>
+  <style>
+    :root {
+      --bg: #111317;
+      --surface: #181c22;
+      --surface-2: #1f252e;
+      --border: #2c3440;
+      --fg: #edf1f7;
+      --fg-muted: #9aa6b8;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.14);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --radius: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    [data-theme="light"] {
+      --bg: #f7f5f0;
+      --surface: #ffffff;
+      --surface-2: #f1ede4;
+      --border: #dfd9cc;
+      --fg: #1c1f24;
+      --fg-muted: #586272;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.1);
+      --warn: #b45309;
+      --warn-soft: rgba(180, 83, 9, 0.1);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --purple: #7e22ce;
+      --purple-soft: rgba(126, 34, 206, 0.1);
+      --shadow: 0 10px 28px rgba(28, 31, 36, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.12em 0.42em;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.22rem 0.62rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg-muted);
+    }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+    .pill.accent { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+    .pill.danger { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+    .pill.purple { background: var(--purple-soft); color: var(--purple); border-color: color-mix(in srgb, var(--purple) 35%, transparent); }
+
+    .top-actions { display: flex; align-items: center; gap: 0.5rem; }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      border-radius: 10px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .btn:hover { border-color: var(--accent); background: var(--surface-2); }
+    .btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .layout {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 4rem;
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 2rem;
+      align-items: start;
+    }
+
+    .toc {
+      position: sticky;
+      top: 4.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    .toc-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--fg-muted);
+      font-weight: 700;
+      margin: 0 0 0.65rem;
+    }
+    .toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+    .toc a {
+      display: block;
+      padding: 0.36rem 0.55rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      color: var(--fg-muted);
+      font-weight: 500;
+    }
+    .toc a:hover, .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    main { display: flex; flex-direction: column; gap: 1.6rem; min-width: 0; }
+
+    .hero {
+      background: linear-gradient(140deg, var(--surface) 0%, color-mix(in srgb, var(--accent) 9%, var(--surface)) 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+    }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.85rem; }
+    .hero h1 {
+      margin: 0 0 0.65rem;
+      font-size: clamp(1.45rem, 2.6vw, 2.05rem);
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+    }
+    .hero-sub {
+      margin: 0 0 1.25rem;
+      color: var(--fg-muted);
+      font-size: 0.98rem;
+      max-width: 72ch;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 0.95rem;
+    }
+    .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); font-weight: 700; }
+    .kpi-val { font-size: 1.15rem; font-weight: 800; margin-top: 0.2rem; }
+    .kpi-note { font-size: 0.78rem; color: var(--fg-muted); margin-top: 0.15rem; }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.45rem 1.55rem;
+      scroll-margin-top: 4.8rem;
+    }
+    section.card h2 {
+      margin: 0 0 0.85rem;
+      font-size: 1.22rem;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    section.card h3 {
+      margin: 1.15rem 0 0.45rem;
+      font-size: 0.98rem;
+      color: var(--fg);
+    }
+    section.card p { margin: 0 0 0.75rem; color: var(--fg); font-size: 0.94rem; }
+    section.card ul, section.card ol { margin: 0.25rem 0 0.85rem; padding-left: 1.25rem; font-size: 0.92rem; }
+    section.card li { margin-bottom: 0.42rem; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+
+    .subcard {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+    .subcard h4 { margin: 0 0 0.45rem; font-size: 0.92rem; display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+    .subcard p, .subcard li { font-size: 0.87rem; color: var(--fg-muted); }
+    .subcard strong { color: var(--fg); }
+
+    .table-wrap { overflow-x: auto; margin: 0.65rem 0 0.85rem; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; min-width: 580px; }
+    th, td { text-align: left; padding: 0.72rem 0.85rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-2); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); font-weight: 700; }
+    tr:last-child td { border-bottom: none; }
+    tr.recommended { background: color-mix(in srgb, var(--ok) 7%, transparent); }
+    tr.rejected { background: color-mix(in srgb, var(--danger) 5%, transparent); }
+
+    .diagram-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      overflow-x: auto;
+      margin: 0.85rem 0;
+    }
+    .diagram-box svg { display: block; width: 100%; height: auto; min-width: 640px; }
+    .diagram-caption { font-size: 0.78rem; color: var(--fg-muted); margin-top: 0.55rem; text-align: center; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.75rem 0; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 0.8rem 1rem;
+      margin: 0.75rem 0;
+      font-size: 0.89rem;
+    }
+    .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+    .callout.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+
+    .mock-header {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.7rem 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 420px;
+      margin: 0.65rem 0;
+    }
+    .mock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .mock-btn.accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+    .endpoint-list { display: flex; flex-direction: column; gap: 0.55rem; margin: 0.65rem 0; }
+    .endpoint {
+      display: flex;
+      align-items: baseline;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.85rem;
+    }
+    .method {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 800;
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--fg-muted);
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc { position: static; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🏗️ Bíblia Explicada · Solution Design</span>
+        <span class="pill ok">FINAL</span>
+        <span class="pill accent">initiative-v1</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="themeToggle" type="button" aria-label="Alternar tema claro e escuro">☀️ Modo claro</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Índice do documento">
+      <p class="toc-title">Navegação</p>
+      <ul>
+        <li><a href="#executive-summary">1. Resumo Executivo</a></li>
+        <li><a href="#problem-and-constraints">2. Problema e Restrições</a></li>
+        <li><a href="#options-considered">3. Opções Avaliadas</a></li>
+        <li><a href="#proposed-solution">4. Solução Proposta</a></li>
+        <li><a href="#integration-and-data-flows">5. Fluxos e Contratos</a></li>
+        <li><a href="#operational-and-security-posture">6. Operação e Segurança</a></li>
+        <li><a href="#rollout-and-risks">7. Rollout e Riscos</a></li>
+        <li><a href="#cost-and-effort">8. Custo e Esforço</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <div class="hero" id="executive-summary">
+        <div class="hero-meta">
+          <span class="pill ok">Aprovado · 2026-12-29</span>
+          <span class="pill accent">Uso Pessoal / Familiar (Não Comercial)</span>
+          <span class="pill purple">Emenda controlada ao AD-1</span>
+        </div>
+        <h1>Integração API.Bible (NTLH) + Acervo Deuterocanônico Pe. Matos Soares</h1>
+        <p class="hero-sub">
+          Leva a linguagem atual da <strong>NTLH</strong> (66 livros) como tradução padrão na Bíblia e na Liturgia Diária para toda a família via proxy serverless fino na Vercel (com espelho no Vite em dev), libera o seletor de tradução também no cabeçalho da Liturgia Diária e substitui a <strong>Figueiredo (séc. XVIII)</strong> nos 7 deuterocanônicos por <strong>Pe. Matos Soares (1956, Novo Acordo Ortográfico)</strong>.
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Tradução Padrão</div>
+            <div class="kpi-val" style="color: var(--accent);">NTLH</div>
+            <div class="kpi-note">66 livros · acef2bc597c450a1-01</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Deuterocanônicos (PT)</div>
+            <div class="kpi-val" style="color: var(--ok);">Matos Soares</div>
+            <div class="kpi-note">7 livros · Ed. 1956 (CC0 / PD)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Configuração na Casa</div>
+            <div class="kpi-val">Zero</div>
+            <div class="kpi-note">1 chave no servidor Vercel</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Custo Mensal</div>
+            <div class="kpi-val" style="color: var(--ok);">R$ 0</div>
+            <div class="kpi-note">Vercel Hobby + API.Bible Free</div>
+          </div>
+        </div>
+      </div>
+
+      <section class="card" id="problem-and-constraints">
+        <h2>2. Problema, Escopo e Invariantes</h2>
+        <p>
+          Hoje o leitor bíblico e a Liturgia Diária usam <strong>Bíblia Livre</strong> (<code>bible-api:blivre</code>) para os 66 livros protocanônicos e <strong>Bíblia Figueiredo</strong> (séc. XVIII) em <code>public/pd-bible/pt/</code> para os 7 deuterocanônicos. Além da linguagem formal/arcaica, o seletor de tradução só aparece na aba <strong>Bíblia</strong> (<code>AppShell.tsx</code>), deixando a <strong>Liturgia Diária</strong> travada em <code>DEFAULT_LITURGY_TRANSLATION_ID</code>.
+        </p>
+
+        <div class="grid-2">
+          <div class="subcard">
+            <h4>✅ Verificado na conta API.Bible (<code>rest.api.bible</code>)</h4>
+            <ul>
+              <li><strong>NTLH</strong> (<code>acef2bc597c450a1-01</code>) — 66 livros completos em USFM</li>
+              <li><strong>BLT</strong> (<code>d63894c8d9a7a503-01</code>) — Bíblia Livre Para Todos (NT)</li>
+              <li><strong>TB</strong> (<code>75a75f8742d7f40f-01</code>) — Tradução Brasileira (66 livros)</li>
+              <li><strong>TfTP</strong> (<code>90799bb5b996fddc-01</code>) — Translation for Translators</li>
+            </ul>
+          </div>
+          <div class="subcard">
+            <h4>🚫 Não-objetivos (fora de escopo)</h4>
+            <ul>
+              <li>Sem <em>scraping</em> da Canção Nova / CNBB nem textos com copyright no Git.</li>
+              <li>Sem contas de usuário, login próprio ou banco de dados no servidor.</li>
+              <li>Sem monetização ou uso comercial sobre o plano gratuito da API.Bible.</li>
+              <li>Sem alterar as regras de calendário em <code>local-ordo-liturgy-provider.ts</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Invariantes e decisões herdadas (Architecture Spine v1 &amp; AGENTS.md)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Regra herdada</th>
+                <th>Como este desenho cumpre</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>INV-1</code></td>
+                <td>Licenciamento aberto ou API oficialmente licenciada</td>
+                <td>Deuterocanônicos locais em domínio público/CC0 (Matos Soares 1956); NTLH consumida exclusivamente via API licenciada <code>rest.api.bible</code> com atribuição SBB.</td>
+              </tr>
+              <tr>
+                <td><code>INV-3</code></td>
+                <td>Zero segredos no repositório</td>
+                <td><code>API_BIBLE_KEY</code> existe apenas em <code>.env.local</code> e nas variáveis server-side da Vercel (sem prefixo <code>VITE_</code>).</td>
+              </tr>
+              <tr>
+                <td><code>INV-4</code></td>
+                <td>Dados apenas no aparelho</td>
+                <td>Proxy 100% <em>stateless</em>; nenhuma preferência, histórico ou cookie gravado no servidor.</td>
+              </tr>
+              <tr>
+                <td><code>OKR-4</code></td>
+                <td>Leitura ≤ 3s (Aceitável), ≤ 1,5s (Bom), cache ≤ 500ms (Excelente)</td>
+                <td>Cache curto (1h CDN / 24h SW <code>NetworkFirst</code>) para capítulos NTLH e <code>CacheFirst</code> para <code>pd-bible-pt-v2</code>.</td>
+              </tr>
+              <tr>
+                <td><code>AD-1</code></td>
+                <td>SPA estática sem backend (com válvula de escape pontual)</td>
+                <td><strong>Emenda controlada:</strong> 1 função serverless opcional <code>/api/bible/*</code>; degrada para 100% estático quando <code>API_BIBLE_KEY</code> está ausente.</td>
+              </tr>
+              <tr>
+                <td><code>AD-2</code> · <code>AD-3</code> · <code>AD-6</code></td>
+                <td>USFM 73 livros · JSON lazy-load · Storage versionado</td>
+                <td>Mantém os 73 códigos USFM, 7 JSONs em <code>public/pd-bible/pt/</code> e flag <code>biblia_explicada:v1:ntlh-promoted</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="options-considered">
+        <h2>3. Opções Avaliadas</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Opção</th>
+                <th>Pontos fortes</th>
+                <th>Custos e riscos</th>
+                <th>Aderência OKR / INV</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Status quo</strong><br><span class="pill">blivre + Figueiredo</span></td>
+                <td>Zero código novo; <code>AD-1</code> intacto; zero dependência de chave externa.</td>
+                <td>Mantém linguagem formal/arcaica (especialmente Figueiredo séc. XVIII); não resolve a dor do usuário.</td>
+                <td>Atende <code>INV-1</code>–<code>INV-4</code>; falha no objetivo de clareza.</td>
+              </tr>
+              <tr class="rejected">
+                <td><strong>2. Scraping Canção Nova / CNBB</strong><br><span class="pill danger">Rejeitada</span></td>
+                <td>Texto idêntico ao Lecionário da Missa no Brasil, incluindo deuterocanônicos.</td>
+                <td>Viola direitos autorais (CNBB/Canção Nova); scraping quebra sem aviso; APIs comunitárias saem do ar.</td>
+                <td><strong>Viola <code>INV-1</code></strong> e <code>AGENTS.md</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>3. API.Bible no cliente</strong><br><span class="pill warn">Chave no aparelho</span></td>
+                <td>Mantém 100% estático (<code>AD-1</code> intacto); sem função serverless na Vercel.</td>
+                <td>Cada aparelho da casa precisa colar a chave manualmente; usar <code>VITE_*</code> exporia a chave no bundle público.</td>
+                <td>Atende <code>INV-1</code>/<code>INV-3</code>; alta fricção familiar.</td>
+              </tr>
+              <tr class="recommended">
+                <td><strong>4. Proxy Vercel + <code>ApiBibleProvider</code> + Matos Soares 1956</strong><br><span class="pill ok">Recomendada</span></td>
+                <td>Zero config para a família; chave protegida no servidor; NTLH padrão + demais opções + seletor na Liturgia; fallback silencioso sem chave.</td>
+                <td>Emenda pontual ao <code>AD-1</code> (1 Function + middleware Vite dev); ajuste de exclusão <code>/api/</code> em <code>vercel.json</code> e Workbox.</td>
+                <td><strong>Atende todos os <code>INV</code>, <code>AD</code> e <code>OKR-4</code>.</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="proposed-solution">
+        <h2>4. Solução Proposta</h2>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Arquitetura de componentes com proxy Vercel, API.Bible, fontes abertas e acervo local Pe. Matos Soares">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa" />
+              </marker>
+              <marker id="arrow-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+              </marker>
+              <marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#9aa6b8" />
+              </marker>
+            </defs>
+
+            <!-- Trust boundary: Browser -->
+            <rect x="14" y="16" width="375" height="278" rx="14" fill="rgba(96,165,250,0.06)" stroke="#2c3440" stroke-dasharray="6 4" />
+            <text x="28" y="38" fill="#9aa6b8" font-size="11" font-weight="700" font-family="sans-serif">NAVEGADOR (CLIENT-SIDE PWA)</text>
+
+            <!-- Trust boundary: Server -->
+            <rect x="415" y="16" width="215" height="122" rx="14" fill="rgba(52,211,153,0.07)" stroke="#34d399" stroke-dasharray="6 4" />
+            <text x="429" y="38" fill="#34d399" font-size="11" font-weight="700" font-family="sans-serif">SERVIDOR (VERCEL / VITE DEV)</text>
+
+            <!-- Nodes -->
+            <rect x="34" y="58" width="160" height="72" rx="10" fill="#181c22" stroke="#60a5fa" stroke-width="1.6" />
+            <text x="114" y="84" text-anchor="middle" fill="#edf1f7" font-size="13" font-weight="700" font-family="sans-serif">PWA React</text>
+            <text x="114" y="103" text-anchor="middle" fill="#9aa6b8" font-size="10.5" font-family="sans-serif">Bíblia + Liturgia</text>
+            <text x="114" y="118" text-anchor="middle" fill="#60a5fa" font-size="10" font-family="sans-serif">Seletor NTLH ▾ unificado</text>
+
+            <rect x="224" y="58" width="146" height="72" rx="10" fill="#181c22" stroke="#2c3440" stroke-width="1.5" />
+            <text x="297" y="84" text-anchor="middle" fill="#edf1f7" font-size="12.5" font-weight="700" font-family="sans-serif">Service Worker</text>
+            <text x="297" y="102" text-anchor="middle" fill="#9aa6b8" font-size="10.5" font-family="sans-serif">Workbox Cache</text>
+            <text x="297" y="118" text-anchor="middle" fill="#fbbf24" font-size="10" font-family="sans-serif">Denylist /api/*</text>
+
+            <rect x="34" y="190" width="160" height="74" rx="10" fill="#181c22" stroke="#2c3440" stroke-width="1.5" />
+            <text x="114" y="216" text-anchor="middle" fill="#edf1f7" font-size="12" font-weight="700" font-family="sans-serif">LocalOrdoLiturgy</text>
+            <text x="114" y="234" text-anchor="middle" fill="#9aa6b8" font-size="10.5" font-family="sans-serif">Calendário BR local</text>
+            <text x="114" y="250" text-anchor="middle" fill="#9aa6b8" font-size="10" font-family="sans-serif">(sem scraping)</text>
+
+            <rect x="434" y="54" width="176" height="68" rx="10" fill="#181c22" stroke="#34d399" stroke-width="1.8" />
+            <text x="522" y="79" text-anchor="middle" fill="#edf1f7" font-size="12.5" font-weight="700" font-family="sans-serif">Proxy /api/bible/*</text>
+            <text x="522" y="97" text-anchor="middle" fill="#34d399" font-size="10.5" font-family="sans-serif">Stateless · env API_BIBLE_KEY</text>
+            <text x="522" y="112" text-anchor="middle" fill="#9aa6b8" font-size="10" font-family="sans-serif">Validação USFM / anti-SSRF</text>
+
+            <rect x="664" y="54" width="200" height="68" rx="10" fill="#181c22" stroke="#60a5fa" stroke-width="1.6" />
+            <text x="764" y="79" text-anchor="middle" fill="#edf1f7" font-size="12.5" font-weight="700" font-family="sans-serif">rest.api.bible/v1</text>
+            <text x="764" y="97" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-family="sans-serif">NTLH (66) · BLT · TB · TfTP</text>
+            <text x="764" y="112" text-anchor="middle" fill="#9aa6b8" font-size="10" font-family="sans-serif">Header api-key + Copyright SBB</text>
+
+            <rect x="434" y="156" width="200" height="58" rx="10" fill="#181c22" stroke="#2c3440" stroke-width="1.5" />
+            <text x="534" y="181" text-anchor="middle" fill="#edf1f7" font-size="12" font-weight="700" font-family="sans-serif">Fontes Abertas</text>
+            <text x="534" y="199" text-anchor="middle" fill="#9aa6b8" font-size="10.5" font-family="sans-serif">Bible-API.com · helloao.org</text>
+
+            <rect x="434" y="232" width="265" height="60" rx="10" fill="#181c22" stroke="#c084fc" stroke-width="1.5" />
+            <text x="566" y="256" text-anchor="middle" fill="#edf1f7" font-size="12" font-weight="700" font-family="sans-serif">/pd-bible/pt/*.json (pd-bible-pt-v2)</text>
+            <text x="566" y="274" text-anchor="middle" fill="#c084fc" font-size="10.5" font-family="sans-serif">Pe. Matos Soares (1956) · 7 deuterocanônicos</text>
+
+            <!-- Arrows -->
+            <line x1="194" y1="94" x2="221" y2="94" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arrow)" />
+            <line x1="114" y1="130" x2="114" y2="187" stroke="#9aa6b8" stroke-width="1.5" marker-end="url(#arrow-muted)" />
+            <line x1="370" y1="88" x2="431" y2="88" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrow-ok)" />
+            <line x1="610" y1="88" x2="661" y2="88" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrow-ok)" />
+            <path d="M 330 130 L 330 185 L 431 185" fill="none" stroke="#9aa6b8" stroke-width="1.5" marker-end="url(#arrow-muted)" />
+            <path d="M 297 130 L 297 262 L 431 262" fill="none" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arrow)" />
+          </svg>
+          <div class="diagram-caption">Fronteiras de confiança: a chave <code>API_BIBLE_KEY</code> nunca sai da camada serverless (Vercel em produção / middleware Vite em dev).</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="subcard">
+            <h4>1. Domínio (<code>src/domain/bible/</code>) <span class="pill">Contrato</span></h4>
+            <p>Estende <code>BibleSource</code> com <code>'api-bible'</code> e atualiza <code>TRANSLATION_ID_PATTERN</code>. Mantém filtro estrito de licenças abertas em <code>bible-api</code> e <code>helloao</code>; aceita <code>api-licensed</code> exclusivamente para <code>api-bible</code> com atribuição obrigatória (SBB).</p>
+          </div>
+          <div class="subcard">
+            <h4>2. Proxy Vercel + Vite Dev <span class="pill ok">Compartilhado</span></h4>
+            <p>Handler puro em <code>server/api-bible-proxy.ts</code>, servido por <code>api/bible/[route].ts</code> na Vercel e por middleware em <code>vite.config.ts</code> no <code>npm run dev</code> (lendo <code>.env.local</code>). Degrada silenciosamente se <code>API_BIBLE_KEY</code> não existir.</p>
+          </div>
+          <div class="subcard">
+            <h4>3. Adaptador &amp; Promoção NTLH <span class="pill accent">UX</span></h4>
+            <p><code>ApiBibleProvider</code> lista NTLH em primeiro e mantém BLT, TB e TfTP + fontes abertas. Aparelhos novos abrem em NTLH; aparelhos com <code>blivre</code> salvo promovem 1x para NTLH via flag <code>biblia_explicada:v1:ntlh-promoted</code>.</p>
+          </div>
+          <div class="subcard">
+            <h4>4. Seletor na Liturgia Diária <span class="pill accent">Novo</span></h4>
+            <p><code>AppShell.tsx</code> ganha o botão <code>NTLH ▾</code> no cabeçalho da Liturgia Diária e <code>App.tsx</code> sincroniza a tradução entre as duas abas. Em traduções <code>nt-only</code> (ex.: BLT), leituras do AT caem na tradução completa padrão.</p>
+            <div class="mock-header" aria-label="Prévia do cabeçalho da Liturgia Diária">
+              <strong style="font-size: 0.88rem;">Liturgia Diária</strong>
+              <span style="display:flex; gap:0.35rem; align-items:center;">
+                <span class="mock-btn accent">NTLH ▾</span>
+                <span class="mock-btn">Aa</span>
+              </span>
+            </div>
+          </div>
+          <div class="subcard">
+            <h4>5. Pe. Matos Soares (1956) <span class="pill purple">7 Deuterocanônicos</span></h4>
+            <p><code>scripts/fetch-pd-deutero.mjs</code> baixa e normaliza <code>TOB</code>, <code>JDT</code>, <code>WIS</code>, <code>SIR</code>, <code>BAR</code>, <code>1MA</code>, <code>2MA</code> em <code>public/pd-bible/pt/</code> (schema v1). <code>LocalPdBibleProvider</code> e <code>LiturgyService</code> atualizam para <code>local-pd:matos-soares</code>.</p>
+          </div>
+          <div class="subcard">
+            <h4>6. Vercel &amp; PWA Workbox <span class="pill warn">Infra</span></h4>
+            <p>Exclui <code>api/</code> do rewrite SPA em <code>vercel.json</code>; adiciona <code>/^\/api\//</code> em <code>navigateFallbackDenylist</code> no <code>pwa-config.ts</code>; sobe o cache deuterocanônico para <code>pd-bible-pt-v2</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="integration-and-data-flows">
+        <h2>5. Fluxos e Contratos do Proxy</h2>
+
+        <h3>Endpoints whitelisted (<code>/api/bible/*</code>)</h3>
+        <div class="endpoint-list">
+          <div class="endpoint">
+            <span class="method">GET</span>
+            <code>/api/bible/translations?lang=por</code>
+            <span style="color:var(--fg-muted);">→ <code>200 { configured, translations[] }</code> (retorna vazio se sem chave)</span>
+          </div>
+          <div class="endpoint">
+            <span class="method">GET</span>
+            <code>/api/bible/books?bibleId=&lt;id&gt;</code>
+            <span style="color:var(--fg-muted);">→ <code>200 { books: BibleBook[] }</code> (valida <code>^[a-zA-Z0-9-]+$</code>)</span>
+          </div>
+          <div class="endpoint">
+            <span class="method">GET</span>
+            <code>/api/bible/chapter?bibleId=&lt;id&gt;&amp;bookId=&lt;USFM&gt;&amp;chapter=&lt;1..150&gt;</code>
+            <span style="color:var(--fg-muted);">→ <code>200 { verses: Verse[], copyright }</code> (ou <code>404/429/503</code>)</span>
+          </div>
+        </div>
+
+        <h3>Simulador de cenários ponta a ponta</h3>
+        <div class="tabs" role="tablist" aria-label="Cenários de fluxo">
+          <button class="btn active" type="button" role="tab" aria-selected="true" data-tab="flow-ntlh">1. NTLH (66 livros)</button>
+          <button class="btn" type="button" role="tab" aria-selected="false" data-tab="flow-deutero">2. Deuterocanônico (Liturgia)</button>
+          <button class="btn" type="button" role="tab" aria-selected="false" data-tab="flow-ntonly">3. Tradução NT-only (ex.: BLT)</button>
+          <button class="btn" type="button" role="tab" aria-selected="false" data-tab="flow-fallback">4. Sem chave / Erro 429</button>
+        </div>
+
+        <div class="tab-panel active" id="flow-ntlh">
+          <div class="callout ok">
+            <strong>Caminho feliz (padrão da casa):</strong> PWA chama <code>/api/bible/translations</code> → recebe <code>configured: true</code> com NTLH no topo → promove <code>blivre → NTLH</code> 1x (flag <code>ntlh-promoted</code>) → busca capítulos em <code>/api/bible/chapter</code> → proxy injeta <code>api-key</code> server-side e devolve versículos + atribuição SBB.
+          </div>
+        </div>
+        <div class="tab-panel" id="flow-deutero">
+          <div class="callout">
+            <strong>Otimização deuterocanônica:</strong> Na Liturgia Diária, quando a leitura cai em <code>TOB</code>, <code>JDT</code>, <code>WIS</code>, <code>SIR</code>, <code>BAR</code>, <code>1MA</code> ou <code>2MA</code> e a tradução ativa tem 66 livros (como NTLH), <code>LiturgyService</code> lê direto de <code>LocalPdBibleProvider</code> (<strong>Pe. Matos Soares 1956</strong>) sem gastar requisição na API.Bible.
+          </div>
+        </div>
+        <div class="tab-panel" id="flow-ntonly">
+          <div class="callout">
+            <strong>Proteção para traduções parciais:</strong> Se o usuário escolher <code>BLT</code> (27 livros do NT) pelo novo seletor na Liturgia Diária, Evangelho/Cartas usam <code>BLT</code> e leituras do Antigo Testamento fazem fallback automático para a tradução completa padrão (NTLH ou <code>blivre</code>).
+          </div>
+        </div>
+        <div class="tab-panel" id="flow-fallback">
+          <div class="callout warn">
+            <strong>Degradação graciosa:</strong> Se <code>API_BIBLE_KEY</code> não estiver configurada (ex.: fork de terceiros) ou a API.Bible retornar <code>429/5xx</code>, o app mantém <code>bible-api:blivre</code> e demais fontes abertas sem erro bloqueante.
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="operational-and-security-posture">
+        <h2>6. Postura Operacional e Segurança</h2>
+        <div class="grid-3">
+          <div class="subcard">
+            <h4>🔐 Segredos (<code>INV-3</code>)</h4>
+            <p><code>API_BIBLE_KEY</code> apenas server-side (<code>.env.local</code> + Vercel Env Vars). <strong>Ação obrigatória:</strong> rotacionar a chave compartilhada durante a pesquisa antes do deploy em produção.</p>
+          </div>
+          <div class="subcard">
+            <h4>🛡️ Proteção do Proxy</h4>
+            <p>Zero URL arbitrária (anti-SSRF); validação estrita de <code>bibleId</code>, enum de 73 USFM e capítulo <code>1..150</code>. Checagem opcional de <code>Origin</code>/<code>Referer</code> para o domínio Vercel + <code>localhost</code>.</p>
+          </div>
+          <div class="subcard">
+            <h4>⚡ Cache &amp; Termos</h4>
+            <p>Metadados: <code>s-maxage=86400</code>. Capítulos NTLH: <code>s-maxage=3600</code> + Workbox <code>NetworkFirst</code> (24h, teto 60 itens) sem armazenamento permanente. Copyright SBB sempre visível.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="rollout-and-risks">
+        <h2>7. Rollout, Rollback e Riscos</h2>
+
+        <div class="grid-3">
+          <div class="subcard">
+            <h4>Passo 1 · Deuterocanônicos</h4>
+            <p>Atualizar <code>fetch-pd-deutero.mjs</code> para Pe. Matos Soares (1956), validar os 7 JSONs em <code>public/pd-bible/pt/</code>, atualizar provider/liturgia e cache <code>pd-bible-pt-v2</code>.</p>
+          </div>
+          <div class="subcard">
+            <h4>Passo 2 · Proxy + NTLH + UI</h4>
+            <p>Criar <code>server/api-bible-proxy.ts</code>, <code>api/bible/[route].ts</code>, middleware Vite, <code>ApiBibleProvider</code>, promoção única NTLH, seletor na Liturgia (<code>AppShell</code> + <code>App</code>) e ajustes <code>vercel.json</code>/Workbox.</p>
+          </div>
+          <div class="subcard">
+            <h4>Passo 3 · Verificação &amp; Deploy</h4>
+            <p>Rodar <code>typecheck</code>, <code>lint</code>, <code>vitest run</code> (fixtures reais da NTLH) e E2E; rotacionar <code>API_BIBLE_KEY</code>, cadastrar na Vercel e validar no celular da família.</p>
+          </div>
+        </div>
+
+        <div class="callout ok">
+          <strong>Rollback instantâneo (0 deploy):</strong> remover <code>API_BIBLE_KEY</code> na Vercel reverte o app imediatamente para as fontes abertas (<code>bible-api:blivre</code>). Rollback completo de código via <code>git revert</code>.
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Risco</th>
+                <th>Impacto</th>
+                <th>Mitigação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Chave exibida no chat</td>
+                <td>Uso indevido da cota da conta</td>
+                <td>Revogar e gerar nova chave no painel da API.Bible antes do deploy.</td>
+              </tr>
+              <tr>
+                <td>Formatação da API.Bible (subtítulos, Salmos, versículos combinados)</td>
+                <td>Numeração incorreta ou texto faltando (<code>INV-6</code>)</td>
+                <td>Usar resposta estruturada com <code>include-verse-numbers=true</code> e <code>include-titles=false</code> + testes unitários com capítulos reais da NTLH.</td>
+              </tr>
+              <tr>
+                <td>OCR ou lacuna de versículos nos JSONs de Pe. Matos Soares</td>
+                <td>Recorte litúrgico incompleto</td>
+                <td>Validar contagem de capítulos/versículos no script <code>fetch-pd-deutero.mjs</code> e testar recortes litúrgicos nos 7 livros.</td>
+              </tr>
+              <tr>
+                <td>Estouro de cota gratuita (<code>429</code>)</td>
+                <td>Indisponibilidade temporária da NTLH</td>
+                <td>Cache curto (1h/24h), bypass direto de deuterocanônicos para <code>local-pd</code> e fallback imediato para <code>blivre</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="cost-and-effort">
+        <h2>8. Custo, Esforço e Aprovação</h2>
+        <div class="grid-2">
+          <div class="subcard">
+            <h4>💰 Custo &amp; Esforço</h4>
+            <ul>
+              <li><strong>Infraestrutura e APIs:</strong> <strong>R$ 0/mês</strong> (Vercel Hobby + API.Bible plano gratuito não comercial).</li>
+              <li><strong>Esforço estimado:</strong> ~1 sessão focada (1 a 2 stories cobrindo Matos Soares + proxy/NTLH + seletor na Liturgia + testes).</li>
+              <li><strong>Dependências:</strong> nova <code>API_BIBLE_KEY</code> na Vercel e validação da fonte JSON limpa de Pe. Matos Soares (1956).</li>
+            </ul>
+          </div>
+          <div class="subcard">
+            <h4>✍️ Aprovação</h4>
+            <ul>
+              <li><strong>Aprovador:</strong> Autor do projeto</li>
+              <li><strong>Área:</strong> Produto &amp; Arquitetura (uso pessoal/familiar)</li>
+              <li><strong>Status:</strong> <span class="pill ok">Aprovado</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <p class="footer-note">
+        Documento canônico em Markdown: <code>solution-design-api-bible-ntlh-e-matos-soares.md</code> · Gerado em 2026-12-29 · Zero requisições externas.
+      </p>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      toggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        toggle.textContent = next === 'dark' ? '☀️ Modo claro' : '🌙 Modo escuro';
+      });
+
+      const tabButtons = document.querySelectorAll('[data-tab]');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const targetId = btn.getAttribute('data-tab');
+          tabButtons.forEach(function (b) {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', String(active));
+          });
+          tabPanels.forEach(function (panel) {
+            panel.classList.toggle('active', panel.id === targetId);
+          });
+        });
+      });
+
+      const links = Array.from(document.querySelectorAll('.toc a'));
+      const sections = links
+        .map(function (a) { return document.querySelector(a.getAttribute('href')); })
+        .filter(Boolean);
+
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const id = '#' + entry.target.id;
+              links.forEach(function (l) {
+                l.classList.toggle('active', l.getAttribute('href') === id);
+              });
+            }
+          });
+        }, { rootMargin: '-20% 0px -70% 0px' });
+        sections.forEach(function (s) { observer.observe(s); });
+      }
+    })();
+  </script>
+</body>
+</html>

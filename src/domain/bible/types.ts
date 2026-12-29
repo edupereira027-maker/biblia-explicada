@@ -1,5 +1,5 @@
 export type BibleLanguage = 'pt' | 'es' | 'en';
-export type BibleSource = 'bible-api' | 'helloao' | 'local-pd';
+export type BibleSource = 'bible-api' | 'helloao' | 'local-pd' | 'api-bible';
 export type Testament = 'AT' | 'NT';
 export type BookCanon = 'proto' | 'deutero';
 
@@ -28,7 +28,12 @@ export interface BibleBook {
 export type TranslationId = `${BibleSource}:${string}`;
 export type TranslationScope = 'full' | 'nt-only' | 'with-deutero' | 'partial';
 
-export type OpenLicenseKind = 'public-domain' | 'cc0' | 'cc-by' | 'cc-by-sa';
+export type OpenLicenseKind =
+  | 'public-domain'
+  | 'cc0'
+  | 'cc-by'
+  | 'cc-by-sa'
+  | 'api-licensed';
 
 export interface LicenseEvaluation {
   readonly eligible: boolean;
@@ -72,6 +77,7 @@ export interface Passage {
   readonly verses: readonly Verse[];
   readonly scope: PassageScope;
   readonly referenceLabel: string;
+  readonly attribution?: string;
 }
 
 export interface BibleProvider {

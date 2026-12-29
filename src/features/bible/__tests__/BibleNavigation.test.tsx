@@ -1,10 +1,23 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  LOCAL_PD_DEUTERO_BOOK_IDS,
+  MATOS_SOARES_ATTRIBUTION,
+  MATOS_SOARES_LICENSE,
+  MATOS_SOARES_LICENSE_URL,
+  MATOS_SOARES_RAW_ID,
+  MATOS_SOARES_TRANSLATION_ID,
+  MATOS_SOARES_TRANSLATION_NAME,
+} from '../../../adapters/pd-local/local-pd-bible-provider';
 import { App } from '../../../app/App';
 import { getBookById, getBooksForScope } from '../../../domain/bible/books';
 import type { Passage, Translation, TranslationId, UsfmBookId } from '../../../domain/bible/types';
 import { AppError } from '../../../domain/shared/app-error';
-import { LAST_READING_KEY } from '../../../domain/shared/storage-port';
+import {
+  ACTIVE_TRANSLATION_KEY,
+  LAST_READING_KEY,
+  STORAGE_NAMESPACE,
+} from '../../../domain/shared/storage-port';
 import {
   STATIC_TRANSLATIONS_SEED,
   type BibleCatalogService,
@@ -895,5 +908,166 @@ describe('Bible navigation, translations & edge cases', () => {
     for (const nextBtn of screen.getAllByRole('button', { name: 'Próximo capítulo' })) {
       expect(nextBtn).toBeDisabled();
     }
+  });
+
+  it('exibe local-pd:matos-soares em PT, restringe ReferenceSheet aos 7 deuterocanônicos, ajusta JHN 1 -> TOB 1 sem flash de erro e mostra atribuição (E05-REQ-13, E05-REQ-14, E05-REQ-15)', async () => {
+    const deuteroBooks = LOCAL_PD_DEUTERO_BOOK_IDS.map((id) => getBookById(id)!);
+    const matosSoaresTranslation: Translation = {
+      id: MATOS_SOARES_TRANSLATION_ID,
+      source: 'local-pd',
+      rawId: MATOS_SOARES_RAW_ID,
+      language: 'pt',
+      name: MATOS_SOARES_TRANSLATION_NAME,
+      shortName: 'Matos Soares (PD)',
+      scope: 'partial',
+      bookCount: 7,
+      license: MATOS_SOARES_LICENSE,
+      licenseUrl: MATOS_SOARES_LICENSE_URL,
+      requiresAttribution: false,
+      attribution: MATOS_SOARES_ATTRIBUTION,
+    };
+    const fullCatalog = [...STATIC_TRANSLATIONS_SEED, matosSoaresTranslation];
+
+    const catalogService: BibleCatalogService = {
+      getSeedTranslations: () => STATIC_TRANSLATIONS_SEED,
+      loadCatalog: vi.fn().mockResolvedValue(fullCatalog),
+      getBooksForTranslation: vi.fn().mockImplementation(async (translationId: TranslationId) => {
+        if (translationId === MATOS_SOARES_TRANSLATION_ID) {
+          return deuteroBooks;
+        }
+        return getBooksForScope('full');
+      }),
+    };
+
+    const loadChapter = vi.fn().mockImplementation(async (target: ReadingTarget) => {
+      if (target.translationId === MATOS_SOARES_TRANSLATION_ID && target.bookId === 'JHN') {
+        throw new AppError({
+          code: 'NOT_FOUND',
+          message: 'Livro não faz parte do acervo deuterocanônico local.',
+          retryable: false,
+        });
+      }
+      const passage = makePassage(target.translationId, target.bookId, target.chapter);
+      if (target.translationId === MATOS_SOARES_TRANSLATION_ID) {
+        return {
+          ...passage,
+          translationName: MATOS_SOARES_TRANSLATION_NAME,
+          attribution: MATOS_SOARES_ATTRIBUTION,
+        };
+      }
+      return passage;
+    });
+
+    const readerService: BibleReaderService = {
+      getInitialTarget: () => ({
+        translationId: 'bible-api:blivre',
+        bookId: 'JHN',
+        chapter: 1,
+      }),
+      loadChapter,
+    };
+
+    const { unmount } = render(
+      <App readerService={readerService} catalogService={catalogService} />,
+    );
+    expect(await screen.findByRole('heading', { name: 'João 1' })).toBeInTheDocument();
+
+    // Abre TranslationSheet e confirma ordem em PT, badge, CC0 1.0 e atribuição
+    fireEvent.click(screen.getByRole('button', { name: /Tradução atual/i }));
+    const dialog = screen.getByRole('dialog', { name: /Escolher Bíblia/i });
+    const ptSection = within(dialog).getByRole('region', { name: 'Português' });
+    const ptButtons = within(ptSection).getAllByRole('button');
+    expect(ptButtons[ptButtons.length - 1]).toHaveTextContent(MATOS_SOARES_TRANSLATION_NAME);
+    expect(ptButtons[ptButtons.length - 1]).toHaveTextContent('Domínio público local');
+    expect(within(ptSection).getByText(MATOS_SOARES_ATTRIBUTION)).toBeInTheDocument();
+    expect(within(ptSection).getByRole('link', { name: 'CC0 1.0' })).toHaveAttribute(
+      'href',
+      MATOS_SOARES_LICENSE_URL,
+    );
+
+    // Seleciona Pe. Matos Soares estando em JHN 1 -> ajusta para TOB 1 sem flash de NOT_FOUND
+    fireEvent.click(ptButtons[ptButtons.length - 1]);
+    expect(await screen.findByRole('heading', { name: 'Tobias 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Tobias 1/i);
+    expect(screen.getByTestId('chapter-attribution')).toHaveTextContent(MATOS_SOARES_ATTRIBUTION);
+    expect(window.localStorage.getItem(`${STORAGE_NAMESPACE}${ACTIVE_TRANSLATION_KEY}`)).toBe(
+      JSON.stringify(MATOS_SOARES_TRANSLATION_ID),
+    );
+    expect(loadChapter).not.toHaveBeenCalledWith(
+      expect.objectContaining({ translationId: MATOS_SOARES_TRANSLATION_ID, bookId: 'JHN' }),
+      expect.anything(),
+    );
+
+    // ReferenceSheet exibe exclusivamente os 7 livros deuterocanônicos
+    fireEvent.click(screen.getByRole('button', { name: /Referência atual/i }));
+    const refDialog = screen.getByRole('dialog', { name: /Selecionar livro/i });
+    const bookNames = deuteroBooks.map((book) => book.name);
+    for (const name of bookNames) {
+      expect(within(refDialog).getByRole('button', { name: new RegExp(`^${name}`) })).toBeInTheDocument();
+    }
+    expect(within(refDialog).queryByRole('button', { name: /^Gênesis/ })).not.toBeInTheDocument();
+    expect(within(refDialog).queryByRole('button', { name: /^João/ })).not.toBeInTheDocument();
+    unmount();
+
+    // Remontagem (simulando reload ou vinda da Liturgia) com local-pd:matos-soares salvo e JHN 1 inicial
+    loadChapter.mockClear();
+    const { formatHeaderTranslation } = await import('../BibleReaderPage');
+    expect(
+      formatHeaderTranslation({
+        translationId: MATOS_SOARES_TRANSLATION_ID,
+        bookId: 'TOB',
+        chapter: 1,
+      }),
+    ).toBe('Matos Soares (PD) · PT');
+
+    let resolveCatalog!: (list: readonly Translation[]) => void;
+    let resolveDeuteroBooks!: (books: ReturnType<typeof getBookById>[]) => void;
+    const deferredCatalogService: BibleCatalogService = {
+      getSeedTranslations: () => STATIC_TRANSLATIONS_SEED,
+      loadCatalog: vi.fn().mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveCatalog = resolve;
+          }),
+      ),
+      getBooksForTranslation: vi.fn().mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveDeuteroBooks = resolve;
+          }),
+      ),
+    };
+
+    render(
+      <App
+        readerService={{
+          getInitialTarget: () => ({
+            translationId: MATOS_SOARES_TRANSLATION_ID,
+            bookId: 'JHN',
+            chapter: 1,
+          }),
+          loadChapter,
+        }}
+        catalogService={deferredCatalogService}
+      />,
+    );
+
+    // Enquanto getBooksForTranslation não resolve, loadChapter NÃO dispara (evita flash NOT_FOUND)
+    expect(loadChapter).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    resolveDeuteroBooks(deuteroBooks);
+    expect(await screen.findByRole('heading', { name: 'Tobias 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    // Antes de loadCatalog() resolver (translation === null), rodapé exibe 'CC0 1.0' e não 'Licenciada via API.Bible'
+    const coldFooter = screen.getByTestId('chapter-attribution');
+    expect(coldFooter).toHaveTextContent('CC0 1.0');
+    expect(coldFooter).not.toHaveTextContent('Licenciada via API.Bible');
+    resolveCatalog(fullCatalog);
+    expect(loadChapter).not.toHaveBeenCalledWith(
+      expect.objectContaining({ translationId: MATOS_SOARES_TRANSLATION_ID, bookId: 'JHN' }),
+      expect.anything(),
+    );
   });
 });

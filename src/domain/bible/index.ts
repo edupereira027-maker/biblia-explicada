@@ -6,8 +6,13 @@ export {
   isUsfmBookId,
 } from './books';
 export {
+  API_BIBLE_LICENSE_LABEL,
+  API_BIBLE_NTLH_RAW_ID,
+  API_BIBLE_NTLH_TRANSLATION_ID,
   deriveTranslationScope,
+  evaluateApiBibleLicense,
   evaluateTranslationLicense,
+  evaluateTranslationLicenseForSource,
   getAdjacentChapter,
   isValidTranslationId,
   parseTranslationId,

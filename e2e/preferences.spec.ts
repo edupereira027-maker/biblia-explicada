@@ -32,6 +32,14 @@ test('reading preferences on mobile 390×844: font 14px–26px, themes, reload p
   page,
   context,
 }) => {
+  await context.route('**/api/bible/translations*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ configured: false, translations: [] }),
+    });
+  });
+
   await context.route('https://bible-api.com/data', async (route) => {
     await route.fulfill({
       status: 200,

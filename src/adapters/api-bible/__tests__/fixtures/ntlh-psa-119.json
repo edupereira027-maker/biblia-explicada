@@ -1,0 +1,114 @@
+{
+  "_fixture": "synthetic-api-bible-v1",
+  "data": {
+    "id": "PSA.119",
+    "bibleId": "acef2bc597c450a1-01",
+    "number": "119",
+    "bookId": "PSA",
+    "reference": "Salmos 119",
+    "copyright": "© Sociedade Bíblica do Brasil (NTLH — fixture sintético)",
+    "content": [
+      {
+        "name": "para",
+        "type": "tag",
+        "attrs": { "style": "s1" },
+        "items": [{ "text": "A lei do Senhor (título que não deve entrar)", "type": "text" }]
+      },
+      {
+        "name": "para",
+        "type": "tag",
+        "attrs": { "style": "qa" },
+        "items": [{ "text": "Álefe", "type": "text" }]
+      },
+      {
+        "name": "para",
+        "type": "tag",
+        "attrs": { "style": "q1" },
+        "items": [
+          {
+            "name": "verse",
+            "type": "tag",
+            "attrs": { "number": "1", "style": "v", "sid": "PSA 119:1" },
+            "items": [{ "text": "1", "type": "text" }]
+          },
+          {
+            "text": "Linha poética inicial do salmo sintético,",
+            "type": "text",
+            "attrs": { "verseId": "PSA.119.1" }
+          }
+        ]
+      },
+      {
+        "name": "para",
+        "type": "tag",
+        "attrs": { "style": "q2" },
+        "items": [
+          {
+            "text": "continuação poética na segunda estrofe com ",
+            "type": "text",
+            "attrs": { "verseId": "PSA.119.1" }
+          },
+          {
+            "name": "char",
+            "type": "tag",
+            "attrs": { "style": "nd" },
+            "items": [{ "text": "Senhor", "type": "text" }]
+          },
+          {
+            "name": "note",
+            "type": "tag",
+            "attrs": { "caller": "+", "style": "f" },
+            "items": [{ "text": "Nota de rodapé que deve ser ignorada", "type": "text" }]
+          },
+          {
+            "text": ".",
+            "type": "text",
+            "attrs": { "verseId": "PSA.119.1" }
+          }
+        ]
+      },
+      {
+        "name": "para",
+        "type": "tag",
+        "attrs": { "style": "q1" },
+        "items": [
+          {
+            "name": "verse",
+            "type": "tag",
+            "attrs": { "number": "2", "style": "v", "sid": "PSA 119:2" },
+            "items": [{ "text": "2", "type": "text" }]
+          },
+          {
+            "text": "Segundo versículo poético do salmo sintético.",
+            "type": "text",
+            "attrs": { "verseId": "PSA.119.2" }
+          }
+        ]
+      },
+      {
+        "name": "para",
+        "type": "tag",
+        "attrs": { "style": "qa" },
+        "items": [{ "text": "Tav", "type": "text" }]
+      },
+      {
+        "name": "para",
+        "type": "tag",
+        "attrs": { "style": "q1" },
+        "items": [
+          {
+            "name": "verse",
+            "type": "tag",
+            "attrs": { "number": "176", "style": "v", "sid": "PSA 119:176" },
+            "items": [{ "text": "176", "type": "text" }]
+          },
+          {
+            "text": "Último versículo do Salmo 119 sintético.",
+            "type": "text",
+            "attrs": { "verseId": "PSA.119.176" }
+          }
+        ]
+      }
+    ]
+  }
+}

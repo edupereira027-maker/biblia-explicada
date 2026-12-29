@@ -1,0 +1,92 @@
+# E05: Traduções em português atual (API.Bible NTLH e Pe. Matos Soares)
+# Trilha única sequencial aprovada em 2026-12-29: 5.1 -> 5.2 -> 5.3.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Substituir o acervo deuterocanônico local por Pe. Matos Soares (1956)"
+description = "Substitui os 7 livros deuterocanônicos estáticos de Figueiredo (séc. XVIII) por Pe. Matos Soares (1956, Novo Acordo Ortográfico) em domínio público/CC0 com atribuição, lazy-load e cache pd-bible-pt-v2 na Liturgia Diária. Entrega o provedor local Pe. Matos Soares e a base de cache/liturgia consumidos por 5.2 e 5.3."
+verify = "Abrir uma data litúrgica com leitura deuterocanônica (ex.: Sabedoria, Eclesiástico ou Tobias) e confirmar o texto em Pe. Matos Soares (1956), a atribuição visível e o cache pd-bible-pt-v2 sem regressão nos 7 livros."
+covers = ["E05-REQ-01", "E05-REQ-02", "E05-REQ-03", "E05-REQ-04"]
+okrs = ["OKR-1", "OKR-3", "OKR-4"]
+invariants = ["INV-1"]
+context = [
+  "_bmad-output/initiative-v1/solution-design-api-bible-ntlh-e-matos-soares/solution-design-api-bible-ntlh-e-matos-soares.md",
+  "_bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+  "_bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml",
+]
+after = ["epic-liturgia-diaria"]
+hitl = false
+risk = "medium"
+references = [
+  "solution-design — _bmad-output/initiative-v1/solution-design-api-bible-ntlh-e-matos-soares/solution-design-api-bible-ntlh-e-matos-soares.md, sections Proposed solution, Rollout and risks",
+  "architecture — _bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md, sections Invariants and decisions (AD-2, AD-3, AD-5)",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml",
+]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Integrar API.Bible (NTLH padrão) via proxy na Vercel e compartilhar o seletor de tradução na Liturgia Diária"
+description = "Sobre o provedor local e cache de 5.1, adiciona o proxy stateless /api/bible/* na Vercel (e middleware Vite em dev), NTLH padrão com promoção única e atribuição SBB, e o seletor compartilhado na Liturgia Diária (base do catálogo usada por 5.3). Uma pessoa rotaciona API_BIBLE_KEY, configura a variável na Vercel e valida no celular."
+verify = "Com API_BIBLE_KEY configurada na Vercel, Bíblia e Liturgia abrem em NTLH com atribuição SBB, o seletor funciona nas duas abas (com fallback para tradução PT completa em fontes parciais/NT-only e Pe. Matos Soares nos deuterocanônicos) e remover a chave reverte silenciosamente para bible-api:blivre."
+covers = ["E05-REQ-05", "E05-REQ-06", "E05-REQ-07", "E05-REQ-08", "E05-REQ-09", "E05-REQ-10", "E05-REQ-11", "E05-REQ-12"]
+okrs = ["OKR-1", "OKR-3", "OKR-4"]
+invariants = ["INV-1", "INV-3", "INV-4"]
+context = [
+  "_bmad-output/initiative-v1/solution-design-api-bible-ntlh-e-matos-soares/solution-design-api-bible-ntlh-e-matos-soares.md",
+  "_bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+  "_bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml",
+]
+after = [1, "epic-leitor-biblia-pwa", "epic-liturgia-diaria"]
+hitl = true
+risk = "high"
+plan_checkpoint = true
+references = [
+  "solution-design — _bmad-output/initiative-v1/solution-design-api-bible-ntlh-e-matos-soares/solution-design-api-bible-ntlh-e-matos-soares.md, sections Proposed solution, Integration and data flows, Operational and security posture, Rollout and risks",
+  "architecture — _bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md, sections Invariants and decisions (AD-1, AD-2, AD-5, AD-6, AD-7)",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md, section Components",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#component-patterns",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#state-patterns",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-liturgia-diaria/arch-epic-liturgia-diaria/contract.yaml",
+]
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Expor o acervo deuterocanônico Pe. Matos Soares (1956) no leitor da Bíblia"
+description = "Sobre o provedor local de 5.1 e o catálogo compartilhado de 5.2, expõe o acervo deuterocanônico Pe. Matos Soares (1956) como fonte selecionável no leitor da Bíblia exibindo somente os 7 livros com leitura local sem requisições externas."
+verify = "Selecionar Pe. Matos Soares (1956) no seletor de traduções da Bíblia, confirmar que apenas os 7 livros deuterocanônicos aparecem no seletor de referência e abrir um capítulo com a rede desabilitada sem chamadas externas."
+covers = ["E05-REQ-13", "E05-REQ-14", "E05-REQ-15"]
+okrs = ["OKR-1"]
+invariants = ["INV-1"]
+context = [
+  "_bmad-output/initiative-v1/solution-design-api-bible-ntlh-e-matos-soares/solution-design-api-bible-ntlh-e-matos-soares.md",
+  "_bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md",
+  "_bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "_bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+]
+after = [1, 2, "epic-leitor-biblia-pwa"]
+hitl = false
+risk = "low"
+references = [
+  "solution-design — _bmad-output/initiative-v1/solution-design-api-bible-ntlh-e-matos-soares/solution-design-api-bible-ntlh-e-matos-soares.md, section Proposed solution",
+  "architecture — _bmad-output/initiative-v1/arch-spine-biblia-explicada-v1/arch-spine-biblia-explicada-v1.md, sections Invariants and decisions (AD-2, AD-3)",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/DESIGN.md, section Components",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/EXPERIENCE.md#component-patterns",
+  "design — _bmad-output/initiative-v1/ux-system-biblia-explicada-v1/mockups/key-screens-serena-moderna.html",
+  "architecture — _bmad-output/initiative-v1/tickets/epic-leitor-biblia-pwa/arch-epic-leitor-biblia-pwa/contract.yaml",
+]
+refine = true

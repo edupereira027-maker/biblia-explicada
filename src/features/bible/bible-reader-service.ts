@@ -1,14 +1,23 @@
 import { isUsfmBookId } from '../../domain/bible/books';
-import { isValidTranslationId, parseTranslationId } from '../../domain/bible/helpers';
+import {
+  API_BIBLE_NTLH_TRANSLATION_ID,
+  isValidTranslationId,
+  parseTranslationId,
+} from '../../domain/bible/helpers';
 import type {
   BibleProvider,
   BibleSource,
   Passage,
+  Translation,
   TranslationId,
   UsfmBookId,
 } from '../../domain/bible/types';
 import { AppError } from '../../domain/shared/app-error';
-import { LAST_READING_KEY } from '../../domain/shared/storage-port';
+import {
+  ACTIVE_TRANSLATION_KEY,
+  LAST_READING_KEY,
+  NTLH_PROMOTED_KEY,
+} from '../../domain/shared/storage-port';
 import type { LastReadingRecord, StoragePort } from '../../domain/shared/storage-port';
 
 export interface ReadingTarget {
@@ -17,8 +26,11 @@ export interface ReadingTarget {
   readonly chapter: number;
 }
 
+export const DEFAULT_FALLBACK_TRANSLATION_ID: TranslationId = 'bible-api:blivre';
+export const DEFAULT_NTLH_TRANSLATION_ID: TranslationId = API_BIBLE_NTLH_TRANSLATION_ID;
+
 export const DEFAULT_READING_TARGET: ReadingTarget = {
-  translationId: 'bible-api:blivre',
+  translationId: DEFAULT_FALLBACK_TRANSLATION_ID,
   bookId: 'JHN',
   chapter: 1,
 };
@@ -65,6 +77,90 @@ export function saveLastReading(storage: StoragePort, passage: Passage): void {
     updatedAt: new Date().toISOString(),
   };
   storage.set<LastReadingRecord>(LAST_READING_KEY, record);
+}
+
+export function readActiveTranslation(storage: StoragePort): TranslationId | null {
+  const stored = storage.get<unknown>(ACTIVE_TRANSLATION_KEY);
+  if (!isValidTranslationId(stored)) {
+    return null;
+  }
+  return stored;
+}
+
+export function saveActiveTranslation(
+  storage: StoragePort,
+  translationId: TranslationId,
+): void {
+  if (!isValidTranslationId(translationId)) {
+    return;
+  }
+  storage.set<TranslationId>(ACTIVE_TRANSLATION_KEY, translationId);
+}
+
+export function markNtlhPromoted(storage: StoragePort): void {
+  storage.set<boolean>(NTLH_PROMOTED_KEY, true);
+}
+
+export interface TranslationReconciliationResult {
+  readonly translationId: TranslationId;
+  readonly promoted: boolean;
+  readonly fellBack: boolean;
+}
+
+export function reconcileActiveTranslationWithCatalog(
+  storage: StoragePort,
+  currentTranslationId: TranslationId,
+  catalog: readonly Translation[],
+): TranslationReconciliationResult {
+  const ntlhAvailable = catalog.some((item) => item.id === DEFAULT_NTLH_TRANSLATION_ID);
+  const hasPromotedFlag = storage.get<unknown>(NTLH_PROMOTED_KEY) === true;
+
+  let currentSource: BibleSource | null = null;
+  try {
+    currentSource = parseTranslationId(currentTranslationId).source;
+  } catch {
+    currentSource = null;
+  }
+
+  // If previously using an api-bible translation that is no longer configured/available,
+  // silently fall back to the open default (bible-api:blivre) and persist the fallback.
+  if (currentSource === 'api-bible') {
+    const stillAvailable = catalog.some((item) => item.id === currentTranslationId);
+    if (!stillAvailable) {
+      saveActiveTranslation(storage, DEFAULT_FALLBACK_TRANSLATION_ID);
+      return {
+        translationId: DEFAULT_FALLBACK_TRANSLATION_ID,
+        promoted: false,
+        fellBack: true,
+      };
+    }
+    return {
+      translationId: currentTranslationId,
+      promoted: false,
+      fellBack: false,
+    };
+  }
+
+  // Promote new devices or legacy blivre default once to NTLH when API.Bible is available.
+  if (
+    ntlhAvailable &&
+    !hasPromotedFlag &&
+    currentTranslationId === DEFAULT_FALLBACK_TRANSLATION_ID
+  ) {
+    markNtlhPromoted(storage);
+    saveActiveTranslation(storage, DEFAULT_NTLH_TRANSLATION_ID);
+    return {
+      translationId: DEFAULT_NTLH_TRANSLATION_ID,
+      promoted: true,
+      fellBack: false,
+    };
+  }
+
+  return {
+    translationId: currentTranslationId,
+    promoted: false,
+    fellBack: false,
+  };
 }
 
 function startPerfMark(): string | null {

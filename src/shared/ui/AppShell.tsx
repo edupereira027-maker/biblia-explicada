@@ -120,11 +120,33 @@ export function AppShell({
               </div>
             </>
           ) : (
-            <div className="flex min-h-[44px] w-full items-center justify-between">
-              <span className="text-[15px] font-bold tracking-[-0.01em] text-[var(--reading-fg)]">
+            <div className="flex min-h-[44px] w-full items-center justify-between gap-2">
+              <span className="truncate text-[15px] font-bold tracking-[-0.01em] text-[var(--reading-fg)]">
                 Liturgia Diária
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={!translationEnabled}
+                  aria-disabled={!translationEnabled ? 'true' : undefined}
+                  aria-expanded={translationEnabled ? translationActive : undefined}
+                  aria-haspopup={translationEnabled ? 'dialog' : undefined}
+                  onClick={onOpenTranslations}
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-[10px] border px-2.5 text-[12.5px] font-bold whitespace-nowrap ${
+                    translationEnabled ? 'cursor-pointer' : 'cursor-default'
+                  } ${
+                    translationActive
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--surface-raised)] text-[var(--accent)]'
+                  }`}
+                  aria-label={`Tradução atual: ${translationLabel}`}
+                >
+                  <span>{translationLabel}</span>
+                  <span aria-hidden="true" className="text-[10px]">
+                    ▾
+                  </span>
+                </button>
+
                 <button
                   type="button"
                   disabled={!prefsEnabled}
