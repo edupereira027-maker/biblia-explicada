@@ -73,6 +73,7 @@ describe('createApiBibleProvider', () => {
     const provider = createApiBibleProvider({ fetchImpl: fetchMock });
     const translations = await provider.listTranslations();
 
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/api/bible/translations');
     expect(translations).toHaveLength(2);
     expect(translations[0]).toMatchObject({
       id: API_BIBLE_NTLH_TRANSLATION_ID,

@@ -122,7 +122,7 @@ export interface ApiBibleProviderOptions {
 export function createApiBibleProvider(options: ApiBibleProviderOptions = {}): BibleProvider {
   const baseUrl = (options.baseUrl ?? DEFAULT_PROXY_BASE_URL).replace(/\/+$/, '');
   const fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
-  const languageParam = options.languageParam ?? 'por';
+  const languageParam = options.languageParam?.trim() || undefined;
   const metaCache = new Map<string, CachedTranslationMeta>();
 
   async function fetchJson<T>(
@@ -168,7 +168,9 @@ export function createApiBibleProvider(options: ApiBibleProviderOptions = {}): B
     source: 'api-bible',
 
     async listTranslations(signal?: AbortSignal): Promise<readonly Translation[]> {
-      const url = `${baseUrl}/translations?lang=${encodeURIComponent(languageParam)}`;
+      const url = languageParam
+        ? `${baseUrl}/translations?lang=${encodeURIComponent(languageParam)}`
+        : `${baseUrl}/translations`;
       const payload = await fetchJson<ProxyTranslationsResponse>(
         url,
         signal,

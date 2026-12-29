@@ -188,6 +188,64 @@ describe('server/api-bible-proxy', () => {
     });
   });
 
+  it('fetches all authorized supported languages (pt, es, en) when lang query param is omitted', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: [
+            {
+              id: 'acef2bc597c450a1-01',
+              nameLocal: 'Nova Tradução na Linguagem de Hoje',
+              abbreviationLocal: 'PORNTLH',
+              language: { id: 'por' },
+              copyright: '© Sociedade Bíblica do Brasil',
+            },
+            {
+              id: '592420522e16049f-01',
+              nameLocal: 'Reina Valera 1909',
+              abbreviationLocal: 'RVR09',
+              language: { id: 'spa' },
+              copyright: '© Sociedad Bíblica',
+            },
+            {
+              id: 'unsupported-lang-01',
+              nameLocal: 'French Bible',
+              abbreviationLocal: 'FRB',
+              language: { id: 'fra' },
+              copyright: '© Example',
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const res = await handleApiBibleRequest(
+      {
+        method: 'GET',
+        path: '/api/bible/translations',
+        query: {},
+        headers: {},
+      },
+      TEST_ENV,
+      fetchMock,
+    );
+
+    expect(res.status).toBe(200);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      'https://rest.api.bible/v1/bibles?include-full-details=true',
+    );
+    const body = res.body as {
+      configured: boolean;
+      translations: Array<{ id: string; language: string }>;
+    };
+    expect(body.configured).toBe(true);
+    expect(body.translations.map((t) => ({ id: t.id, language: t.language }))).toEqual([
+      { id: 'acef2bc597c450a1-01', language: 'pt' },
+      { id: '592420522e16049f-01', language: 'es' },
+    ]);
+  });
+
   it('rejects invalid/extra parameters, unknown routes, non-GET methods, and foreign Origin without calling upstream (E05-REQ-05, INV-3)', async () => {
     const fetchMock = vi.fn<typeof fetch>();
 
