@@ -1,4 +1,4 @@
-import type { BibleBook, TranslationScope, UsfmBookId } from './types';
+import type { BibleBook, TranslationScope, UsfmBookId } from './types.js';
 
 export const CANONICAL_BIBLE_BOOKS: readonly BibleBook[] = [
   // Antigo Testamento (46 livros: 39 protocanônicos + 7 deuterocanônicos)
