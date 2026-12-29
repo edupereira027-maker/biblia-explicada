@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.5](https://github.com/edupereira027-maker/biblia-explicada/compare/biblia-explicada-v0.1.4...biblia-explicada-v0.1.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **bible:** fetch all authorized API.Bible languages by default ([0936749](https://github.com/edupereira027-maker/biblia-explicada/commit/09367496cb6596219e3d1370b6c75b1681303ca9))
+* **bible:** fetch all authorized API.Bible languages by default ([9055b21](https://github.com/edupereira027-maker/biblia-explicada/commit/9055b21a48a34d140bcef5081851a9049fc5a23c))
+* **liturgy:** completar cobertura perpétua do Lecionário Romano e alinhar Ordo com CNBB/Canção Nova ([084ffc9](https://github.com/edupereira027-maker/biblia-explicada/commit/084ffc9652784220a490d6c1091090ddb393ee0f))
+* **liturgy:** complete perpetual Roman Lectionary coverage and fix Christmas/Ordo rules ([876a6d3](https://github.com/edupereira027-maker/biblia-explicada/commit/876a6d36b323e2b27d4f10dfccec232370d4a0e2))
+
 ## [0.1.4](https://github.com/edupereira027-maker/biblia-explicada/compare/biblia-explicada-v0.1.3...biblia-explicada-v0.1.4) (2026-12-29)
 
 
