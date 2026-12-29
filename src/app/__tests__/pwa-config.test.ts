@@ -104,7 +104,7 @@ describe('Workbox runtime cache configuration (AD-5 / AD-10)', () => {
     expect(bibleChapters.urlPattern.test('https://bible-api.com/data/blivre/JHN/1')).toBe(true);
 
     expect(pdBiblePt.handler).toBe('CacheFirst');
-    expect(pdBiblePt.cacheName).toBe('pd-bible-pt-v1');
+    expect(pdBiblePt.cacheName).toBe('pd-bible-pt-v2');
     expect(pdBiblePt.maxEntries).toBe(20);
     expect(pdBiblePt.maxAgeSeconds).toBe(2592000);
     expect(pdBiblePt.urlPattern.test('/pd-bible/pt/tob.json')).toBe(true);
@@ -174,7 +174,8 @@ describe('built PWA artifacts (when dist/ exists)', () => {
       expect(swSource).toContain('bible-catalogs-v1');
       expect(swSource).toContain('bible-books-v1');
       expect(swSource).toContain('bible-chapters-v1');
-      expect(swSource).toContain('pd-bible-pt-v1');
+      expect(swSource).toContain('pd-bible-pt-v2');
+      expect(swSource).not.toContain('pd-bible-pt-v1');
     },
   );
 });

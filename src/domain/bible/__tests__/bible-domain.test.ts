@@ -163,6 +163,26 @@ describe('domain/bible', () => {
       requiresAttribution: false,
     });
     expect(
+      evaluateTranslationLicense('CC0-1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'),
+    ).toEqual({
+      eligible: true,
+      kind: 'cc0',
+      label: 'CC0 1.0',
+      requiresAttribution: false,
+    });
+    expect(evaluateTranslationLicense('CC-BY-4.0')).toEqual({
+      eligible: true,
+      kind: 'cc-by',
+      label: 'CC BY 4.0',
+      requiresAttribution: true,
+    });
+    expect(evaluateTranslationLicense('CC-BY-SA-4.0')).toEqual({
+      eligible: true,
+      kind: 'cc-by-sa',
+      label: 'CC BY-SA 4.0',
+      requiresAttribution: true,
+    });
+    expect(
       evaluateTranslationLicense('CC BY 3.0 BR (https://creativecommons.org/licenses/by/3.0/br/)'),
     ).toEqual({
       eligible: true,

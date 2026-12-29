@@ -20,8 +20,9 @@ import { AppError, isAppError } from '../../domain/shared/app-error';
 
 export const LITURGY_LOAD_DAY_MEASURE = 'liturgy:load-day' as const;
 
-const DEFAULT_LOCAL_PD_RAW_ID = 'figueiredo';
-const DEFAULT_LOCAL_PD_ATTRIBUTION = 'Bíblia Figueiredo, edição Toma e Lê (tomaele.com.br)';
+const DEFAULT_LOCAL_PD_RAW_ID = 'matos-soares';
+const DEFAULT_LOCAL_PD_ATTRIBUTION =
+  'Bíblia Sagrada — Tradução Pe. Matos Soares (Domínio público / CC0, via bibliacatolica/biblia, ortografia AO90)';
 
 let markSequence = 0;
 

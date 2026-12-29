@@ -1,4 +1,5 @@
 import { CANONICAL_BIBLE_BOOKS, getBookById, isUsfmBookId } from '../../domain/bible/books';
+import { evaluateTranslationLicense } from '../../domain/bible/helpers';
 import type {
   BibleBook,
   BibleProvider,
@@ -9,11 +10,13 @@ import type {
 } from '../../domain/bible/types';
 import { AppError } from '../../domain/shared/app-error';
 
-export const FIGUEIREDO_RAW_ID = 'figueiredo';
-export const FIGUEIREDO_TRANSLATION_ID = 'local-pd:figueiredo' as const;
-export const FIGUEIREDO_TRANSLATION_NAME = 'Bíblia Figueiredo (Toma e Lê)';
-export const FIGUEIREDO_LICENSE = 'CC-BY-4.0';
-export const FIGUEIREDO_ATTRIBUTION = 'Bíblia Figueiredo, edição Toma e Lê (tomaele.com.br)';
+export const MATOS_SOARES_RAW_ID = 'matos-soares';
+export const MATOS_SOARES_TRANSLATION_ID = 'local-pd:matos-soares' as const;
+export const MATOS_SOARES_TRANSLATION_NAME = 'Bíblia Pe. Matos Soares (1956)';
+export const MATOS_SOARES_LICENSE = 'CC0-1.0';
+export const MATOS_SOARES_LICENSE_URL = 'https://creativecommons.org/publicdomain/zero/1.0/';
+export const MATOS_SOARES_ATTRIBUTION =
+  'Bíblia Sagrada — Tradução Pe. Matos Soares (Domínio público / CC0, via bibliacatolica/biblia, ortografia AO90)';
 
 export const LOCAL_PD_DEUTERO_BOOK_IDS: readonly UsfmBookId[] = [
   'TOB',
@@ -28,8 +31,8 @@ export const LOCAL_PD_DEUTERO_BOOK_IDS: readonly UsfmBookId[] = [
 const LOCAL_PD_BOOK_ID_SET: ReadonlySet<UsfmBookId> = new Set(LOCAL_PD_DEUTERO_BOOK_IDS);
 
 interface LocalPdBookAsset {
-  readonly version: number;
-  readonly translationId: string;
+  readonly version: 1;
+  readonly translationId: typeof MATOS_SOARES_TRANSLATION_ID;
   readonly translationName: string;
   readonly language: 'pt';
   readonly license: string;
@@ -46,19 +49,105 @@ function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError';
 }
 
-function isValidBookAsset(value: unknown, expectedBookId: UsfmBookId): value is LocalPdBookAsset {
-  if (!value || typeof value !== 'object') {
-    return false;
+function parseBookAsset(value: unknown, expectedBookId: UsfmBookId): LocalPdBookAsset | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
   }
+
   const candidate = value as Record<string, unknown>;
-  return (
-    candidate.version === 1 &&
-    candidate.bookId === expectedBookId &&
-    typeof candidate.bookName === 'string' &&
-    typeof candidate.attribution === 'string' &&
-    candidate.chapters !== null &&
-    typeof candidate.chapters === 'object'
-  );
+
+  if (candidate.version !== 1) {
+    return null;
+  }
+  if (candidate.translationId !== MATOS_SOARES_TRANSLATION_ID) {
+    return null;
+  }
+  if (typeof candidate.translationName !== 'string' || candidate.translationName.trim().length === 0) {
+    return null;
+  }
+  if (candidate.language !== 'pt') {
+    return null;
+  }
+  if (
+    typeof candidate.license !== 'string' ||
+    candidate.license.trim().length === 0 ||
+    !evaluateTranslationLicense(candidate.license).eligible
+  ) {
+    return null;
+  }
+  if (typeof candidate.attribution !== 'string' || candidate.attribution.trim().length === 0) {
+    return null;
+  }
+  if (candidate.bookId !== expectedBookId) {
+    return null;
+  }
+  if (typeof candidate.bookName !== 'string' || candidate.bookName.trim().length === 0) {
+    return null;
+  }
+
+  const rawChapters = candidate.chapters;
+  if (!rawChapters || typeof rawChapters !== 'object' || Array.isArray(rawChapters)) {
+    return null;
+  }
+
+  const chapterEntries = Object.entries(rawChapters as Record<string, unknown>);
+  if (chapterEntries.length === 0) {
+    return null;
+  }
+
+  const normalizedChapters: Record<string, readonly Verse[]> = {};
+
+  for (const [chapterKey, rawVerses] of chapterEntries) {
+    if (!/^[1-9]\d*$/.test(chapterKey)) {
+      return null;
+    }
+    if (!Array.isArray(rawVerses) || rawVerses.length === 0) {
+      return null;
+    }
+
+    const seenNumbers = new Set<number>();
+    const validatedVerses: Verse[] = [];
+
+    for (const rawVerse of rawVerses) {
+      if (!rawVerse || typeof rawVerse !== 'object' || Array.isArray(rawVerse)) {
+        return null;
+      }
+      const verseCandidate = rawVerse as Record<string, unknown>;
+      const num = verseCandidate.number;
+      const text = verseCandidate.text;
+
+      if (typeof num !== 'number' || !Number.isInteger(num) || num < 1) {
+        return null;
+      }
+      if (seenNumbers.has(num)) {
+        return null;
+      }
+      if (typeof text !== 'string' || text.trim().length === 0) {
+        return null;
+      }
+
+      seenNumbers.add(num);
+      validatedVerses.push({
+        number: num,
+        text: text.trim(),
+      });
+    }
+
+    validatedVerses.sort((a, b) => a.number - b.number);
+    normalizedChapters[chapterKey] = validatedVerses;
+  }
+
+  return {
+    version: 1,
+    translationId: MATOS_SOARES_TRANSLATION_ID,
+    translationName: candidate.translationName.trim(),
+    language: 'pt',
+    license: candidate.license.trim(),
+    attribution: candidate.attribution.trim(),
+    bookId: expectedBookId,
+    bookName: candidate.bookName.trim(),
+    chapters: normalizedChapters,
+  };
 }
 
 export interface LocalPdBibleProviderOptions {
@@ -93,18 +182,18 @@ export class LocalPdBibleProvider implements BibleProvider {
     }
 
     const translation: Translation = {
-      id: FIGUEIREDO_TRANSLATION_ID,
+      id: MATOS_SOARES_TRANSLATION_ID,
       source: 'local-pd',
-      rawId: FIGUEIREDO_RAW_ID,
+      rawId: MATOS_SOARES_RAW_ID,
       language: 'pt',
-      name: FIGUEIREDO_TRANSLATION_NAME,
-      shortName: 'Figueiredo (PD)',
+      name: MATOS_SOARES_TRANSLATION_NAME,
+      shortName: 'Matos Soares (PD)',
       scope: 'partial',
       bookCount: LOCAL_PD_DEUTERO_BOOK_IDS.length,
-      license: FIGUEIREDO_LICENSE,
-      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
-      requiresAttribution: true,
-      attribution: FIGUEIREDO_ATTRIBUTION,
+      license: MATOS_SOARES_LICENSE,
+      licenseUrl: MATOS_SOARES_LICENSE_URL,
+      requiresAttribution: false,
+      attribution: MATOS_SOARES_ATTRIBUTION,
     };
 
     return [translation];
@@ -115,7 +204,7 @@ export class LocalPdBibleProvider implements BibleProvider {
       throw new DOMException('The operation was aborted.', 'AbortError');
     }
 
-    if (rawTranslationId !== FIGUEIREDO_RAW_ID) {
+    if (rawTranslationId !== MATOS_SOARES_RAW_ID) {
       throw new AppError({
         code: 'NOT_FOUND',
         message: `Tradução local em domínio público não encontrada: "${rawTranslationId}".`,
@@ -136,7 +225,7 @@ export class LocalPdBibleProvider implements BibleProvider {
       throw new DOMException('The operation was aborted.', 'AbortError');
     }
 
-    if (rawTranslationId !== FIGUEIREDO_RAW_ID) {
+    if (rawTranslationId !== MATOS_SOARES_RAW_ID) {
       throw new AppError({
         code: 'NOT_FOUND',
         message: `Tradução local em domínio público não encontrada: "${rawTranslationId}".`,
@@ -161,9 +250,9 @@ export class LocalPdBibleProvider implements BibleProvider {
     }
 
     const asset = await this.loadBookAsset(bookId, signal);
-    const rawVerses = asset.chapters[String(chapter)];
+    const verses = asset.chapters[String(chapter)];
 
-    if (!Array.isArray(rawVerses) || rawVerses.length === 0) {
+    if (!verses || verses.length === 0) {
       throw new AppError({
         code: 'NOT_FOUND',
         message: `O capítulo ${chapter} de ${asset.bookName} não foi encontrado no acervo local.`,
@@ -171,36 +260,11 @@ export class LocalPdBibleProvider implements BibleProvider {
       });
     }
 
-    const verses: Verse[] = rawVerses
-      .filter(
-        (verse): verse is Verse =>
-          verse !== null &&
-          typeof verse === 'object' &&
-          typeof verse.number === 'number' &&
-          Number.isInteger(verse.number) &&
-          verse.number >= 1 &&
-          typeof verse.text === 'string' &&
-          verse.text.trim().length > 0,
-      )
-      .map((verse) => ({
-        number: verse.number,
-        text: verse.text.trim(),
-      }))
-      .sort((a, b) => a.number - b.number);
-
-    if (verses.length === 0) {
-      throw new AppError({
-        code: 'NOT_FOUND',
-        message: `Nenhum versículo válido encontrado em ${asset.bookName} ${chapter}.`,
-        retryable: false,
-      });
-    }
-
     const canonicalName = getBookById(bookId)?.name ?? asset.bookName;
 
     return {
-      translationId: FIGUEIREDO_TRANSLATION_ID,
-      translationName: asset.translationName || FIGUEIREDO_TRANSLATION_NAME,
+      translationId: MATOS_SOARES_TRANSLATION_ID,
+      translationName: asset.translationName || MATOS_SOARES_TRANSLATION_NAME,
       language: 'pt',
       bookId,
       bookName: canonicalName,
@@ -285,7 +349,8 @@ export class LocalPdBibleProvider implements BibleProvider {
       });
     }
 
-    if (!isValidBookAsset(payload, bookId)) {
+    const parsedAsset = parseBookAsset(payload, bookId);
+    if (!parsedAsset) {
       throw new AppError({
         code: 'PARSE_ERROR',
         message: `O conteúdo local de ${bookId} não segue o formato esperado.`,
@@ -293,7 +358,7 @@ export class LocalPdBibleProvider implements BibleProvider {
       });
     }
 
-    this.cache.set(bookId, payload);
-    return payload;
+    this.cache.set(bookId, parsedAsset);
+    return parsedAsset;
   }
 }

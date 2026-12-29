@@ -1,20 +1,34 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LocalOrdoLiturgyProvider } from '../../../adapters/liturgy/local-ordo-liturgy-provider';
+import {
+  LocalPdBibleProvider,
+  MATOS_SOARES_ATTRIBUTION,
+  MATOS_SOARES_RAW_ID,
+  MATOS_SOARES_TRANSLATION_ID,
+  MATOS_SOARES_TRANSLATION_NAME,
+} from '../../../adapters/pd-local/local-pd-bible-provider';
 import type { BibleProvider, Passage, UsfmBookId } from '../../../domain/bible/types';
 import type { LiturgicalDaySchedule, LiturgyProvider } from '../../../domain/liturgy/types';
 import { AppError } from '../../../domain/shared/app-error';
-import {
-  FIGUEIREDO_ATTRIBUTION,
-  FIGUEIREDO_TRANSLATION_ID,
-} from '../../../adapters/pd-local/local-pd-bible-provider';
 import {
   createLiturgyService,
   LITURGY_LOAD_DAY_MEASURE,
 } from '../liturgy-service';
 
-function makePassage(bookId: UsfmBookId, chapter: number, count = 10, translationId = 'bible-api:blivre'): Passage {
+function makePassage(
+  bookId: UsfmBookId,
+  chapter: number,
+  count = 10,
+  translationId = 'bible-api:blivre',
+): Passage {
   return {
     translationId: translationId as Passage['translationId'],
-    translationName: translationId === FIGUEIREDO_TRANSLATION_ID ? 'Bíblia Figueiredo (Toma e Lê)' : 'Bíblia Livre',
+    translationName:
+      translationId === MATOS_SOARES_TRANSLATION_ID
+        ? MATOS_SOARES_TRANSLATION_NAME
+        : 'Bíblia Livre',
     language: 'pt',
     bookId,
     bookName: bookId,
@@ -102,7 +116,7 @@ describe('LiturgyService', () => {
       listTranslations: vi.fn().mockResolvedValue([]),
       getBooks: vi.fn().mockResolvedValue([]),
       getChapter: vi.fn(async (_raw, bookId, chapter) =>
-        makePassage(bookId, chapter, 10, FIGUEIREDO_TRANSLATION_ID),
+        makePassage(bookId, chapter, 10, MATOS_SOARES_TRANSLATION_ID),
       ),
     };
 
@@ -117,7 +131,8 @@ describe('LiturgyService', () => {
 
     const wis = day.readings[0];
     expect(wis.usedFallbackPd).toBe(true);
-    expect(wis.attribution).toBe(FIGUEIREDO_ATTRIBUTION);
+    expect(wis.attribution).toBe(MATOS_SOARES_ATTRIBUTION);
+    expect(wis.passage.translationId).toBe(MATOS_SOARES_TRANSLATION_ID);
     expect(wis.passage.scope).toEqual({ kind: 'verses', numbers: [1, 2, 3] });
 
     const psalm = day.readings[1];
@@ -126,6 +141,54 @@ describe('LiturgyService', () => {
 
     const measures = performance.getEntriesByName(LITURGY_LOAD_DAY_MEASURE);
     expect(measures.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('resolves real Pe. Matos Soares verses for deuterocanonical dates (2026-12-27 SIR and 2026-11-02 WIS)', async () => {
+    const pdDir = resolve(process.cwd(), 'public', 'pd-bible', 'pt');
+    const localPdProvider = new LocalPdBibleProvider({
+      fetchImpl: async (input) => {
+        const match = /\/([A-Z0-9]{3})\.json$/.exec(String(input));
+        if (!match) {
+          return new Response('Not found', { status: 404 });
+        }
+        return new Response(readFileSync(resolve(pdDir, `${match[1]}.json`), 'utf8'), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      },
+    });
+
+    const activeProvider = makeBibleProvider(async (_raw, bookId, chapter) => {
+      if (localPdProvider.hasBook(bookId)) {
+        throw new AppError({ code: 'NOT_FOUND', message: 'Not in 66-book canon', retryable: false });
+      }
+      return makePassage(bookId, chapter, 50);
+    });
+
+    const service = createLiturgyService({
+      liturgyProvider: new LocalOrdoLiturgyProvider(),
+      bibleProviders: { 'bible-api': activeProvider },
+      localPdProvider,
+    });
+
+    const holyFamily = await service.loadDay('2026-12-27', 'bible-api:blivre', { language: 'pt' });
+    expect(holyFamily.readings[0].passage.bookId).toBe('SIR');
+    expect(holyFamily.readings[0].usedFallbackPd).toBe(true);
+    expect(holyFamily.readings[0].attribution).toBe(MATOS_SOARES_ATTRIBUTION);
+    expect(holyFamily.readings[0].passage.translationId).toBe(MATOS_SOARES_TRANSLATION_ID);
+    expect(holyFamily.readings[0].passage.verses.map((v) => v.number)).toEqual([
+      2, 3, 4, 5, 6, 12, 13, 14,
+    ]);
+    expect(holyFamily.readings[0].passage.verses[0].text).toContain('Ouvi, filhos');
+
+    const allSouls = await service.loadDay('2026-11-02', 'bible-api:blivre', { language: 'pt' });
+    expect(allSouls.readings[0].passage.bookId).toBe('WIS');
+    expect(allSouls.readings[0].usedFallbackPd).toBe(true);
+    expect(allSouls.readings[0].attribution).toBe(MATOS_SOARES_ATTRIBUTION);
+    expect(allSouls.readings[0].passage.verses.map((v) => v.number)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9,
+    ]);
+    expect(allSouls.readings[0].passage.verses[0].text).toContain('almas dos justos');
   });
 
   it('falls back to local liturgyProvider when optional remoteLiturgyProvider fails', async () => {
@@ -157,7 +220,7 @@ describe('LiturgyService', () => {
         ),
       },
       localPdProvider: makeBibleProvider(async (_raw, bookId, chapter) =>
-        makePassage(bookId, chapter, 5, FIGUEIREDO_TRANSLATION_ID),
+        makePassage(bookId, chapter, 5, MATOS_SOARES_TRANSLATION_ID),
       ),
     });
 
@@ -193,7 +256,7 @@ describe('LiturgyService', () => {
         ),
       },
       localPdProvider: makeBibleProvider(async (_raw, bookId, chapter) =>
-        makePassage(bookId, chapter, 15, FIGUEIREDO_TRANSLATION_ID),
+        makePassage(bookId, chapter, 15, MATOS_SOARES_TRANSLATION_ID),
       ),
     });
 
@@ -230,7 +293,7 @@ describe('LiturgyService', () => {
       throw notFoundError;
     });
     const localPdProvider = makeBibleProvider(async (_raw, bookId, chapter) =>
-      makePassage(bookId, chapter, 5, FIGUEIREDO_TRANSLATION_ID),
+      makePassage(bookId, chapter, 5, MATOS_SOARES_TRANSLATION_ID),
     );
 
     const service = createLiturgyService({
@@ -269,9 +332,9 @@ describe('LiturgyService', () => {
       });
     });
     const pdError = new AppError({
-      code: 'NETWORK',
-      message: 'Failed to load local asset',
-      retryable: true,
+      code: 'PARSE_ERROR',
+      message: 'Corrupted local asset',
+      retryable: false,
     });
     const localPdProvider: BibleProvider = {
       source: 'local-pd',
@@ -325,7 +388,7 @@ describe('LiturgyService', () => {
       listTranslations: vi.fn().mockResolvedValue([]),
       getBooks: vi.fn().mockResolvedValue([]),
       getChapter: vi.fn(async (_raw, bookId, chapter) =>
-        makePassage(bookId, chapter, 5, FIGUEIREDO_TRANSLATION_ID),
+        makePassage(bookId, chapter, 5, MATOS_SOARES_TRANSLATION_ID),
       ),
     };
 
@@ -338,10 +401,20 @@ describe('LiturgyService', () => {
     const day = await service.loadDay('2026-11-02', 'bible-api:blivre', { language: 'pt' });
     const reading = day.readings[0];
     expect(reading.usedFallbackPd).toBe(true);
-    expect(reading.attribution).toBe(FIGUEIREDO_ATTRIBUTION);
-    expect(reading.passage.translationId).toBe(FIGUEIREDO_TRANSLATION_ID);
-    expect(localPdProvider.getChapter).toHaveBeenCalledWith('figueiredo', 'TOB', 1, undefined);
-    expect(localPdProvider.getChapter).toHaveBeenCalledWith('figueiredo', 'TOB', 2, undefined);
+    expect(reading.attribution).toBe(MATOS_SOARES_ATTRIBUTION);
+    expect(reading.passage.translationId).toBe(MATOS_SOARES_TRANSLATION_ID);
+    expect(localPdProvider.getChapter).toHaveBeenCalledWith(
+      MATOS_SOARES_RAW_ID,
+      'TOB',
+      1,
+      undefined,
+    );
+    expect(localPdProvider.getChapter).toHaveBeenCalledWith(
+      MATOS_SOARES_RAW_ID,
+      'TOB',
+      2,
+      undefined,
+    );
     expect(reading.passage.verses.map((v) => v.text)).toEqual([
       'TOB 1:3',
       'TOB 2:1',
@@ -362,7 +435,7 @@ describe('LiturgyService', () => {
       liturgyProvider,
       bibleProviders: {},
       localPdProvider: makeBibleProvider(async (_raw, bookId, chapter) =>
-        makePassage(bookId, chapter, 5, FIGUEIREDO_TRANSLATION_ID),
+        makePassage(bookId, chapter, 5, MATOS_SOARES_TRANSLATION_ID),
       ),
     });
 

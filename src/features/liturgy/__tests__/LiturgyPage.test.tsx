@@ -1,5 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  MATOS_SOARES_ATTRIBUTION,
+  MATOS_SOARES_TRANSLATION_ID,
+  MATOS_SOARES_TRANSLATION_NAME,
+} from '../../../adapters/pd-local/local-pd-bible-provider';
 import type { LiturgicalDay } from '../../../domain/liturgy/types';
 import { AppError } from '../../../domain/shared/app-error';
 import { getLocalDateIso } from '../../../domain/shared/local-date';
@@ -90,10 +95,10 @@ function makeSundayDay(date: string): LiturgicalDay {
         label: '1ª Leitura',
         referenceLabel: 'Sb 12,13.16-19',
         usedFallbackPd: true,
-        attribution: 'Bíblia Figueiredo, edição Toma e Lê (tomaele.com.br)',
+        attribution: MATOS_SOARES_ATTRIBUTION,
         passage: {
-          translationId: 'local-pd:figueiredo',
-          translationName: 'Bíblia Figueiredo (Toma e Lê)',
+          translationId: MATOS_SOARES_TRANSLATION_ID,
+          translationName: MATOS_SOARES_TRANSLATION_NAME,
           language: 'pt',
           bookId: 'WIS',
           bookName: 'Sabedoria',
@@ -305,7 +310,7 @@ describe('LiturgyPage', () => {
     expect(screen.queryByRole('button', { name: 'Hoje' })).not.toBeInTheDocument();
   });
 
-  it('shows CC-BY-4.0 attribution for fallback PD reading and invokes onExplainReading with exact Passage (E03-REQ-09)', async () => {
+  it('shows CC0 Pe. Matos Soares attribution for fallback PD reading and invokes onExplainReading with exact Passage (E03-REQ-09, E05-REQ-02)', async () => {
     const sundayDay = makeSundayDay('2026-12-20');
     const onExplainReading = vi.fn();
     const service: LiturgyService = {
@@ -321,11 +326,9 @@ describe('LiturgyPage', () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Bíblia Figueiredo, edição Toma e Lê \(tomaele\.com\.br\)/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(`Fonte aberta: ${MATOS_SOARES_ATTRIBUTION}`)).toBeInTheDocument();
     });
-    expect(screen.getByText(/CC-BY-4\.0/i)).toBeInTheDocument();
+    expect(screen.queryByText(/CC-BY-4\.0/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Explicar leitura' }));
     expect(onExplainReading).toHaveBeenCalledTimes(1);

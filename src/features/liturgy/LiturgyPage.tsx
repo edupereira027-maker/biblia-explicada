@@ -497,7 +497,7 @@ export function LiturgyPage({
 
                 {reading.usedFallbackPd && reading.attribution ? (
                   <p className="text-[12px] leading-[1.45] text-[var(--ink-secondary)]">
-                    Fonte aberta (CC-BY-4.0): {reading.attribution}
+                    Fonte aberta: {reading.attribution}
                   </p>
                 ) : null}
               </article>

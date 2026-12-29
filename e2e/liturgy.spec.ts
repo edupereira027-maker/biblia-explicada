@@ -54,6 +54,8 @@ test('liturgy page on mobile 390×844: weekday/Sunday tabs, carousel sync, date 
     });
   });
 
+  const DEUTERO_BOOKS = new Set(['TOB', 'JDT', 'WIS', 'SIR', 'BAR', '1MA', '2MA']);
+
   await context.route('https://bible-api.com/data/blivre/**', async (route) => {
     if (failNextRequest) {
       failNextRequest = false;
@@ -63,6 +65,15 @@ test('liturgy page on mobile 390×844: weekday/Sunday tabs, carousel sync, date 
     const url = route.request().url();
     const match = url.match(/\/data\/blivre\/([^/]+)\/(\d+)$/);
     const bookId = match?.[1] ?? 'GEN';
+    if (DEUTERO_BOOKS.has(bookId.toUpperCase())) {
+      await route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ error: 'not found' }),
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -231,6 +242,16 @@ test('liturgy page on mobile 390×844: weekday/Sunday tabs, carousel sync, date 
 
   await page.getByRole('button', { name: 'Tentar novamente' }).click();
   await expect(page.getByRole('tablist', { name: 'Leituras do dia' })).toBeVisible();
+
+  // 5b. Navigate to deuterocanonical Sunday (2026-12-27, Sagrada Família, SIR) -> local Pe. Matos Soares fallback
+  await page.getByLabel('Escolher data').fill('2026-12-27');
+  await expect(page.getByRole('heading', { name: 'Eclo 3,2-6.12-14' })).toBeVisible();
+  await expect(page.getByText(/Ouvi, filhos, os preceitos do vosso pai/i)).toBeVisible();
+  await expect(
+    page.getByText(
+      'Fonte aberta: Bíblia Sagrada — Tradução Pe. Matos Soares (Domínio público / CC0, via bibliacatolica/biblia, ortografia AO90)',
+    ),
+  ).toBeVisible();
 
   // 6. Return to today via "Hoje" button
   await page.getByRole('button', { name: 'Hoje' }).click();

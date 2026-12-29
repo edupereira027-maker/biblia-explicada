@@ -77,7 +77,7 @@ export const WORKBOX_RUNTIME_CACHE_RULES = {
     id: 'pd-bible-pt',
     urlPattern: /^(?:https?:\/\/[^/]+)?\/pd-bible\/pt\/[^?#]*\.json$/,
     handler: 'CacheFirst' as const,
-    cacheName: 'pd-bible-pt-v1',
+    cacheName: 'pd-bible-pt-v2',
     maxEntries: 20,
     maxAgeSeconds: 2592000,
   },

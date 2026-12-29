@@ -67,10 +67,10 @@ const RESTRICTIVE_URL_PATTERNS: readonly RegExp[] = [
 ];
 
 const CC_BY_SA_PATTERN =
-  /^cc[\s-]+by[\s-]+sa(?:\s+(\d+(?:\.\d+)?)(?:\s+([a-z]{2}))?)?(?:\s+(?:international|unported))?$/i;
+  /^cc[\s-]+by[\s-]+sa(?:[\s-]+(\d+(?:\.\d+)?)(?:[\s-]+([a-z]{2}))?)?(?:[\s-]+(?:international|unported))?$/i;
 const CC_BY_PATTERN =
-  /^cc[\s-]+by(?:\s+(\d+(?:\.\d+)?)(?:\s+([a-z]{2}))?)?(?:\s+(?:international|unported))?$/i;
-const CC0_PATTERN = /^cc[\s-]?0(?:\s+(\d+(?:\.\d+)?))?(?:\s+universal)?$/i;
+  /^cc[\s-]+by(?:[\s-]+(\d+(?:\.\d+)?)(?:[\s-]+([a-z]{2}))?)?(?:[\s-]+(?:international|unported))?$/i;
+const CC0_PATTERN = /^cc[\s-]?0(?:[\s-]+(\d+(?:\.\d+)?))?(?:[\s-]+universal)?$/i;
 const PUBLIC_DOMAIN_PATTERN = /^(?:public\s+domain|dom[íi]nio\s+p[úu]blico|pd)$/i;
 
 export function sanitizeLicenseUrl(url?: string | null): string | undefined {
