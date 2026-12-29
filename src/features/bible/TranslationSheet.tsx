@@ -73,7 +73,11 @@ export function TranslationSheet({
                 {group.items.map((translation) => {
                   const isActive = translation.id === activeTranslationId;
                   const safeLicenseUrl = sanitizeLicenseUrl(translation.licenseUrl);
-                  const attributionCredit = translation.requiresAttribution
+                  const showAttributionCredit =
+                    translation.requiresAttribution ||
+                    (translation.source === 'local-pd' &&
+                      Boolean(translation.attribution?.trim()));
+                  const attributionCredit = showAttributionCredit
                     ? translation.attribution?.trim() ||
                       `${translation.name} (${translation.license})`
                     : undefined;

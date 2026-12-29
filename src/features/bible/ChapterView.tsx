@@ -1,5 +1,9 @@
 import type { ExplanationMode } from '../../domain/ai';
-import { API_BIBLE_LICENSE_LABEL, sanitizeLicenseUrl } from '../../domain/bible/helpers';
+import {
+  API_BIBLE_LICENSE_LABEL,
+  parseTranslationId,
+  sanitizeLicenseUrl,
+} from '../../domain/bible/helpers';
 import type { Passage, Translation } from '../../domain/bible/types';
 
 export interface ChapterNotice {
@@ -40,7 +44,21 @@ export function ChapterView({
   const passageAttribution = passage.attribution?.trim() || undefined;
   const showAttribution = Boolean(translation?.requiresAttribution || passageAttribution);
   const safeLicenseUrl = showAttribution ? sanitizeLicenseUrl(translation?.licenseUrl) : undefined;
-  const licenseLabel = translation?.license ?? API_BIBLE_LICENSE_LABEL;
+  let passageSource = null;
+  if (showAttribution && !translation?.license) {
+    try {
+      passageSource = parseTranslationId(passage.translationId).source;
+    } catch {
+      passageSource = null;
+    }
+  }
+  const licenseLabel =
+    translation?.license ??
+    (passageSource === 'api-bible'
+      ? API_BIBLE_LICENSE_LABEL
+      : passageSource === 'local-pd'
+        ? 'CC0 1.0'
+        : 'Fonte aberta');
   const attributionCredit = showAttribution
     ? translation?.attribution?.trim() ||
       passageAttribution ||

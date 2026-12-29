@@ -3,6 +3,7 @@ import {
   deriveTranslationScope,
   evaluateApiBibleLicense,
   evaluateTranslationLicense,
+  isValidTranslationId,
   parseTranslationId,
 } from '../../domain/bible/helpers';
 import type {
@@ -212,8 +213,27 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
 ];
 
 function normalizeEligibleTranslation(item: Translation): Translation | null {
-  if (item.source === 'local-pd') {
+  if (!isValidTranslationId(item.id) || parseTranslationId(item.id).source !== item.source) {
     return null;
+  }
+  if (item.source === 'local-pd') {
+    if (item.bookCount < 1) {
+      return null;
+    }
+    const evaluation = evaluateTranslationLicense(item.license, item.licenseUrl);
+    if (!evaluation.eligible || !evaluation.label) {
+      return null;
+    }
+    const requiresAttribution = evaluation.requiresAttribution;
+    const preservedAttribution = item.attribution?.trim() || undefined;
+    return {
+      ...item,
+      license: evaluation.label,
+      requiresAttribution,
+      attribution: requiresAttribution
+        ? preservedAttribution || `${item.name} (${evaluation.label})`
+        : preservedAttribution,
+    };
   }
   if (item.bookCount < MIN_TRANSLATION_BOOKS) {
     return null;
@@ -251,6 +271,9 @@ function getPortuguesePriorityRank(item: Translation): number {
   }
   if (item.source === 'api-bible') {
     return 1;
+  }
+  if (item.source === 'local-pd') {
+    return 3;
   }
   return 2;
 }
@@ -313,7 +336,8 @@ export function mergeTranslations(
       if (
         item.source !== 'api-bible' &&
         item.source !== 'bible-api' &&
-        item.source !== 'helloao'
+        item.source !== 'helloao' &&
+        item.source !== 'local-pd'
       ) {
         continue;
       }
@@ -388,6 +412,7 @@ export function createBibleCatalogService(
         providers['api-bible'],
         providers['bible-api'],
         providers.helloao,
+        providers['local-pd'],
       ].filter((provider): provider is BibleProvider => Boolean(provider));
 
       if (activeProviders.length === 0) {
@@ -403,9 +428,11 @@ export function createBibleCatalogService(
       }
 
       const remoteLists: Translation[][] = [];
-      for (const result of settled) {
+      for (let i = 0; i < settled.length; i += 1) {
+        const result = settled[i];
+        const provider = activeProviders[i];
         if (result.status === 'fulfilled') {
-          remoteLists.push([...result.value]);
+          remoteLists.push(result.value.filter((item) => item.source === provider.source));
         }
       }
 

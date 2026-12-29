@@ -272,6 +272,7 @@ export class LocalPdBibleProvider implements BibleProvider {
       verses,
       scope: { kind: 'chapter' },
       referenceLabel: `${canonicalName} ${chapter}`,
+      attribution: asset.attribution || MATOS_SOARES_ATTRIBUTION,
     };
   }
 

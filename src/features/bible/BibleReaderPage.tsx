@@ -28,6 +28,7 @@ const SHORT_TRANSLATION_LABELS: Readonly<Record<string, string>> = {
   'd63894c8d9a7a503-01': 'BLT',
   '75a75f8742d7f40f-01': 'TB',
   '90799bb5b996fddc-01': 'TfTP',
+  'matos-soares': 'Matos Soares (PD)',
   blivre: 'BLivre',
   arc1911: 'ARC 1911',
   bdl: 'BDL',
@@ -72,6 +73,7 @@ export function formatHeaderTranslation(
     const langSuffix = (
       language ??
       (lowerRawId === 'blivre' ||
+      lowerRawId === 'matos-soares' ||
       lowerRawId === 'acef2bc597c450a1-01' ||
       lowerRawId === 'd63894c8d9a7a503-01' ||
       lowerRawId === '75a75f8742d7f40f-01' ||
@@ -286,8 +288,10 @@ export function BibleReaderPage({
     };
   }, [catalogService, target.translationId, booksReloadCount]);
 
+  const isAwaitingBooks = Boolean(catalogService && books.length === 0);
+
   useEffect(() => {
-    if (booksError) {
+    if (booksError || isAwaitingBooks) {
       return;
     }
     const controller = new AbortController();
@@ -322,7 +326,7 @@ export function BibleReaderPage({
     return () => {
       controller.abort();
     };
-  }, [booksError, onHeaderUpdate, reloadCount, service, target]);
+  }, [booksError, isAwaitingBooks, onHeaderUpdate, reloadCount, service, target]);
 
   useEffect(() => {
     if (

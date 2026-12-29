@@ -269,8 +269,15 @@ describe('createBibleReaderService', () => {
     });
     expect(storagePromote.get(ACTIVE_TRANSLATION_KEY)).toBe(DEFAULT_FALLBACK_TRANSLATION_ID);
 
-    // 6. readActiveTranslation / saveActiveTranslation ignoram local-pd
+    // 6. readActiveTranslation / saveActiveTranslation persistem local-pd:matos-soares (E05-REQ-15)
     saveActiveTranslation(storageCustom, 'local-pd:matos-soares');
-    expect(readActiveTranslation(storageCustom)).toBeNull();
+    expect(readActiveTranslation(storageCustom)).toBe('local-pd:matos-soares');
+    expect(
+      reconcileActiveTranslationWithCatalog(storageCustom, 'local-pd:matos-soares', ntlhCatalog),
+    ).toEqual({
+      translationId: 'local-pd:matos-soares',
+      promoted: false,
+      fellBack: false,
+    });
   });
 });

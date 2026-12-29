@@ -750,13 +750,16 @@ export function App({
     [injectedStorage],
   );
 
+  const defaultLocalPdProvider = useMemo(() => new LocalPdBibleProvider(), []);
+
   const defaultProviders = useMemo(
     () => ({
       'api-bible': createApiBibleProvider(),
       'bible-api': createBibleApiProvider(),
       helloao: createHelloAoProvider(),
+      'local-pd': defaultLocalPdProvider,
     }),
-    [],
+    [defaultLocalPdProvider],
   );
 
   const defaultService = useMemo(() => {
@@ -785,9 +788,9 @@ export function App({
     return createLiturgyService({
       liturgyProvider: new LocalOrdoLiturgyProvider(),
       bibleProviders: defaultProviders,
-      localPdProvider: new LocalPdBibleProvider(),
+      localPdProvider: defaultLocalPdProvider,
     });
-  }, [defaultProviders, injectedLiturgyService]);
+  }, [defaultLocalPdProvider, defaultProviders, injectedLiturgyService]);
 
   const defaultAiSessionStore = useMemo(
     () => injectedAiSessionStore ?? createLocalAiSessionStore(defaultStorage),

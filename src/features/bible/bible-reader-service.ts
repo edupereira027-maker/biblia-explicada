@@ -84,14 +84,7 @@ export function readActiveTranslation(storage: StoragePort): TranslationId | nul
   if (!isValidTranslationId(stored)) {
     return null;
   }
-  try {
-    if (parseTranslationId(stored).source === 'local-pd') {
-      return null;
-    }
-    return stored;
-  } catch {
-    return null;
-  }
+  return stored;
 }
 
 export function saveActiveTranslation(
@@ -99,13 +92,6 @@ export function saveActiveTranslation(
   translationId: TranslationId,
 ): void {
   if (!isValidTranslationId(translationId)) {
-    return;
-  }
-  try {
-    if (parseTranslationId(translationId).source === 'local-pd') {
-      return;
-    }
-  } catch {
     return;
   }
   storage.set<TranslationId>(ACTIVE_TRANSLATION_KEY, translationId);

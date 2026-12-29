@@ -617,4 +617,80 @@ describe('LiturgyService', () => {
       }),
     ).rejects.toBe(fallbackError);
   });
+
+  it('loads deuterocanonical readings from local-pd:matos-soares and falls back to full PT default for protocanonical readings (E05-REQ-15)', async () => {
+    const liturgyProvider: LiturgyProvider = {
+      getDaySchedule: vi.fn().mockResolvedValue(
+        makeSchedule([
+          {
+            slot: 'first-reading',
+            label: '1ª Leitura',
+            bookId: 'WIS',
+            ranges: [{ chapter: 3, startVerse: 1, endVerse: 2 }],
+            referenceLabel: 'Sb 3,1-2',
+          },
+          {
+            slot: 'gospel',
+            label: 'Evangelho',
+            bookId: 'JHN',
+            ranges: [{ chapter: 3, startVerse: 16, endVerse: 16 }],
+            referenceLabel: 'Jo 3,16',
+          },
+        ]),
+      ),
+    };
+
+    const localPdProvider: BibleProvider = {
+      source: 'local-pd',
+      listTranslations: vi.fn().mockResolvedValue([]),
+      getBooks: vi.fn().mockResolvedValue([]),
+      getChapter: vi.fn(async (_raw, bookId, chapter) => {
+        if (bookId !== 'WIS') {
+          throw new AppError({
+            code: 'NOT_FOUND',
+            message: 'Livro protocanônico não está no acervo local.',
+            retryable: false,
+          });
+        }
+        return {
+          ...makePassage(bookId, chapter, 10, MATOS_SOARES_TRANSLATION_ID),
+          attribution: MATOS_SOARES_ATTRIBUTION,
+        };
+      }),
+    };
+
+    const apiBibleProvider: BibleProvider = {
+      source: 'api-bible',
+      listTranslations: vi.fn().mockResolvedValue([]),
+      getBooks: vi.fn().mockResolvedValue([]),
+      getChapter: vi.fn(async (_raw, bookId, chapter) => ({
+        ...makePassage(bookId, chapter, 20, API_BIBLE_NTLH_TRANSLATION_ID),
+        translationName: 'Nova Tradução na Linguagem de Hoje',
+        attribution: '© Sociedade Bíblica do Brasil',
+      })),
+    };
+
+    const service = createLiturgyService({
+      liturgyProvider,
+      bibleProviders: {
+        'local-pd': localPdProvider,
+        'api-bible': apiBibleProvider,
+      },
+      localPdProvider,
+    });
+
+    const day = await service.loadDay('2026-11-02', MATOS_SOARES_TRANSLATION_ID, {
+      language: 'pt',
+      translationScope: 'partial',
+      defaultFullPtTranslationId: API_BIBLE_NTLH_TRANSLATION_ID,
+    });
+
+    expect(day.readings[0].passage.translationId).toBe(MATOS_SOARES_TRANSLATION_ID);
+    expect(day.readings[0].attribution).toBe(MATOS_SOARES_ATTRIBUTION);
+    expect(day.readings[0].usedFallbackPd).toBe(false);
+
+    expect(day.readings[1].passage.translationId).toBe(API_BIBLE_NTLH_TRANSLATION_ID);
+    expect(day.readings[1].attribution).toBe('© Sociedade Bíblica do Brasil');
+    expect(day.readings[1].usedFallbackPd).toBe(false);
+  });
 });

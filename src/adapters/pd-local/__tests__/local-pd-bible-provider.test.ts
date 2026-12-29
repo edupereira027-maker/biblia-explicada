@@ -82,6 +82,7 @@ describe('LocalPdBibleProvider', () => {
     expect(first.translationId).toBe(MATOS_SOARES_TRANSLATION_ID);
     expect(first.translationName).toBe(MATOS_SOARES_TRANSLATION_NAME);
     expect(first.bookId).toBe('WIS');
+    expect(first.attribution).toBe(MATOS_SOARES_ATTRIBUTION);
     expect(first.verses).toHaveLength(2);
     expect(second.verses[0].text).toContain('Amai a justiça');
   });
@@ -385,6 +386,7 @@ describe('real public/pd-bible/pt/*.json assets integrity (E05-REQ-01, E05-REQ-0
       // Verify LocalPdBibleProvider strict validation accepts the real asset and serves chapter 1
       const ch1 = await provider.getChapter(MATOS_SOARES_RAW_ID, bookId, 1);
       expect(ch1.translationId).toBe(MATOS_SOARES_TRANSLATION_ID);
+      expect(ch1.attribution).toBe(MATOS_SOARES_ATTRIBUTION);
       expect(ch1.verses.length).toBeGreaterThan(0);
 
       // Verify AO90 cleanup across all verses of the book (including mid-word grave accents)
