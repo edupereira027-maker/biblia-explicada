@@ -279,6 +279,8 @@ test('liturgy page with API.Bible proxy: opens in NTLH with SBB attribution, rou
 }) => {
   const NTLH_ID = 'acef2bc597c450a1-01';
   const SBB_COPYRIGHT = '© Sociedade Bíblica do Brasil (NTLH)';
+  const TB_ID = '75a75f8742d7f40f-01';
+  const TB_COPYRIGHT = 'Tradução Brasileira (via API.Bible)';
   const requestedApiBibleBooks: string[] = [];
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
@@ -341,6 +343,15 @@ test('liturgy page with API.Bible proxy: opens in NTLH with SBB attribution, rou
             bookCount: 66,
             copyright: SBB_COPYRIGHT,
           },
+          {
+            id: TB_ID,
+            name: 'Tradução Brasileira',
+            shortName: 'TB',
+            language: 'pt',
+            scope: 'full',
+            bookCount: 66,
+            copyright: TB_COPYRIGHT,
+          },
         ],
       }),
     });
@@ -360,7 +371,11 @@ test('liturgy page with API.Bible proxy: opens in NTLH with SBB attribution, rou
 
   await context.route('**/api/bible/chapter*', async (route) => {
     const parsed = new URL(route.request().url());
+    const bibleId = parsed.searchParams.get('bibleId') ?? NTLH_ID;
     const bookId = parsed.searchParams.get('bookId') ?? 'GEN';
+    const isTb = bibleId === TB_ID;
+    const label = isTb ? 'TB' : 'NTLH';
+    const copyright = isTb ? TB_COPYRIGHT : SBB_COPYRIGHT;
     requestedApiBibleBooks.push(bookId);
     await route.fulfill({
       status: 200,
@@ -368,9 +383,9 @@ test('liturgy page with API.Bible proxy: opens in NTLH with SBB attribution, rou
       body: JSON.stringify({
         verses: Array.from({ length: 80 }, (_, idx) => ({
           number: idx + 1,
-          text: `NTLH ${bookId} versículo ${idx + 1}.`,
+          text: `${label} ${bookId} versículo ${idx + 1}.`,
         })),
-        copyright: SBB_COPYRIGHT,
+        copyright,
       }),
     });
   });
@@ -387,15 +402,16 @@ test('liturgy page with API.Bible proxy: opens in NTLH with SBB attribution, rou
   await expect(page.getByText(/Ouvi, filhos, os preceitos do vosso pai/i)).toBeVisible();
   expect(requestedApiBibleBooks).not.toContain('SIR');
 
-  // 3. Tap translation pill in Liturgy header -> switch to Bíblia Livre -> syncs to Bible tab
+  // 3. Tap translation pill in Liturgy header -> legacy Bíblia Livre is hidden; switch to TB -> syncs to Bible tab
   await page.getByRole('button', { name: /Tradução atual: NTLH · PT/i }).click();
   const dialog = page.getByRole('dialog', { name: /Escolher Bíblia/i });
-  await dialog.getByRole('button', { name: /Bíblia Livre.*BLivre/i }).click();
-  await expect(page.getByRole('button', { name: /Tradução atual: BLivre · PT/i })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /Bíblia Livre/i })).toHaveCount(0);
+  await dialog.getByRole('button', { name: /Tradução Brasileira.*TB/i }).click();
+  await expect(page.getByRole('button', { name: /Tradução atual: TB · PT/i })).toBeVisible();
 
   await page.getByRole('button', { name: 'Bíblia' }).click();
-  await expect(page.getByRole('button', { name: /Tradução atual: BLivre · PT/i })).toBeVisible();
-  await expect(page.getByText(/BLivre-JHN versículo 1:/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Tradução atual: TB · PT/i })).toBeVisible();
+  await expect(page.getByText(/TB JHN versículo 1\./i)).toBeVisible();
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BibleProvider, Passage, Translation } from '../../../domain/bible/types';
+import { AppError } from '../../../domain/shared/app-error';
 import {
   ACTIVE_TRANSLATION_KEY,
   LAST_READING_KEY,
@@ -278,6 +279,112 @@ describe('createBibleReaderService', () => {
       translationId: 'local-pd:matos-soares',
       promoted: false,
       fellBack: false,
+    });
+  });
+
+  it('migra tradução legada salva para NTLH quando allowLegacyTranslations=false mesmo com ntlh-promoted=true', () => {
+    const ntlhCatalog: Translation[] = [
+      {
+        id: DEFAULT_NTLH_TRANSLATION_ID,
+        source: 'api-bible',
+        rawId: 'acef2bc597c450a1-01',
+        language: 'pt',
+        name: 'Nova Tradução na Linguagem de Hoje',
+        shortName: 'NTLH',
+        scope: 'full',
+        bookCount: 66,
+        license: 'Licenciada via API.Bible',
+        requiresAttribution: true,
+        attribution: '© Sociedade Bíblica do Brasil',
+      },
+    ];
+
+    const storageBlivre = createMemoryStorage();
+    storageBlivre.set(NTLH_PROMOTED_KEY, true);
+    expect(
+      reconcileActiveTranslationWithCatalog(
+        storageBlivre,
+        DEFAULT_FALLBACK_TRANSLATION_ID,
+        ntlhCatalog,
+        { allowLegacyTranslations: false },
+      ),
+    ).toEqual({
+      translationId: DEFAULT_NTLH_TRANSLATION_ID,
+      promoted: true,
+      fellBack: false,
+    });
+    expect(storageBlivre.get(ACTIVE_TRANSLATION_KEY)).toBe(DEFAULT_NTLH_TRANSLATION_ID);
+
+    const storageHelloAo = createMemoryStorage();
+    expect(
+      reconcileActiveTranslationWithCatalog(
+        storageHelloAo,
+        'helloao:por_blj',
+        ntlhCatalog,
+        { allowLegacyTranslations: false },
+      ),
+    ).toEqual({
+      translationId: DEFAULT_NTLH_TRANSLATION_ID,
+      promoted: true,
+      fellBack: false,
+    });
+    expect(storageHelloAo.get(ACTIVE_TRANSLATION_KEY)).toBe(DEFAULT_NTLH_TRANSLATION_ID);
+  });
+
+  it('faz fallback silencioso em background para bible-api:blivre quando api-bible falha em livro protocanônico', async () => {
+    const storage = createMemoryStorage();
+    const fallbackPassage: Passage = {
+      translationId: DEFAULT_FALLBACK_TRANSLATION_ID,
+      translationName: 'Bíblia Livre',
+      language: 'pt',
+      bookId: 'JHN',
+      bookName: 'João',
+      chapter: 1,
+      verses: [{ number: 1, text: 'No princípio era o Verbo.' }],
+      scope: { kind: 'chapter' },
+      referenceLabel: 'João 1',
+    };
+
+    const apiBibleProvider: BibleProvider = {
+      source: 'api-bible',
+      listTranslations: vi.fn(),
+      getBooks: vi.fn(),
+      getChapter: vi.fn().mockRejectedValue(
+        new AppError({
+          code: 'UNAVAILABLE',
+          message: 'API.Bible indisponível',
+          retryable: true,
+        }),
+      ),
+    };
+    const bibleApiProvider: BibleProvider = {
+      source: 'bible-api',
+      listTranslations: vi.fn(),
+      getBooks: vi.fn(),
+      getChapter: vi.fn().mockResolvedValue(fallbackPassage),
+    };
+
+    const service = createBibleReaderService({
+      storage,
+      providers: {
+        'api-bible': apiBibleProvider,
+        'bible-api': bibleApiProvider,
+      },
+    });
+
+    const result = await service.loadChapter({
+      translationId: DEFAULT_NTLH_TRANSLATION_ID,
+      bookId: 'JHN',
+      chapter: 1,
+    });
+
+    expect(result).toEqual(fallbackPassage);
+    expect(bibleApiProvider.getChapter).toHaveBeenCalledWith('blivre', 'JHN', 1, undefined);
+    // Preserva a preferência de tradução original do usuário no LAST_READING_KEY
+    expect(storage.get<LastReadingRecord>(LAST_READING_KEY)).toMatchObject({
+      translationId: DEFAULT_NTLH_TRANSLATION_ID,
+      bookId: 'JHN',
+      chapter: 1,
     });
   });
 });

@@ -56,13 +56,13 @@ const MOCK_CHAPTERS: Record<string, { translation: { identifier: string; name: s
   },
 };
 
-test('PWA reader smoke on mobile 390×844: João 1, PT/ES/EN switch, layout and Workbox cache', async ({
+test('PWA reader smoke on mobile 390×844: João 1, legacy translations hidden, fallback and Workbox cache', async ({
   page,
   context,
 }) => {
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
-  let rv1909Requests = 0;
+  let blivreJhn1Requests = 0;
 
   page.on('console', (msg) => {
     if (msg.type() === 'error') {
@@ -94,8 +94,8 @@ test('PWA reader smoke on mobile 390×844: João 1, PT/ES/EN switch, layout and 
     const url = route.request().url();
     const match = url.match(/\/data\/([^/]+)\/JHN\/1$/);
     const id = match?.[1] ?? 'blivre';
-    if (id === 'rv1909') {
-      rv1909Requests += 1;
+    if (id === 'blivre') {
+      blivreJhn1Requests += 1;
     }
     const payload = MOCK_CHAPTERS[id] ?? MOCK_CHAPTERS.blivre;
     await route.fulfill({
@@ -103,6 +103,18 @@ test('PWA reader smoke on mobile 390×844: João 1, PT/ES/EN switch, layout and 
       contentType: 'application/json',
       headers: { 'access-control-allow-origin': '*' },
       body: JSON.stringify(payload),
+    });
+  });
+
+  await context.route('https://bible-api.com/data/blivre/JHN/2', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({
+        translation: { identifier: 'blivre', name: 'Bíblia Livre', language_code: 'por' },
+        verses: [{ verse: 1, text: 'E, ao terceiro dia, fizeram-se umas bodas em Caná da Galileia.' }],
+      }),
     });
   });
 
@@ -186,45 +198,40 @@ test('PWA reader smoke on mobile 390×844: João 1, PT/ES/EN switch, layout and 
   // Wait until SW actually controls this client
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 
-  // Switch to ES (RV1909)
+  // With VITE_ENABLE_LEGACY_TRANSLATIONS=false and API.Bible unconfigured:
+  // legacy ES/EN translations are hidden while fallback Bíblia Livre + Pe. Matos Soares remain visible
   await page.getByRole('button', { name: /Tradução atual:/i }).click();
-  await page
-    .getByRole('dialog', { name: /Escolher Bíblia/i })
-    .getByText('Reina Valera 1909', { exact: true })
-    .click();
-  await expect(page.getByText('En el principio era el Verbo')).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: /Escolher Bíblia/i });
+  await expect(dialog.getByText('Reina Valera 1909')).toHaveCount(0);
+  await expect(dialog.getByText('World English Bible')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: /Bíblia Livre.*BLivre/i })).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: /Bíblia Pe\. Matos Soares \(1956\)/i }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /Fechar seletor de tradução/i }).click();
 
-  // Switch to EN (WEB)
-  await page.getByRole('button', { name: /Tradução atual:/i }).click();
-  await page
-    .getByRole('dialog', { name: /Escolher Bíblia/i })
-    .getByText('World English Bible', { exact: true })
-    .click();
-  await expect(page.getByText('In the beginning was the Word')).toBeVisible();
+  // Navigate to João 2 and back to João 1 to confirm Workbox cache hit <= 500ms
+  const requestsBeforeNav = blivreJhn1Requests;
+  await page.getByRole('button', { name: /Próximo capítulo/i }).first().click();
+  await expect(page.getByText('fizeram-se umas bodas em Caná da Galileia')).toBeVisible();
 
-  // Verify Workbox cached chapters in bible-chapters-v1
+  await page.evaluate(() => {
+    performance.clearMeasures('bible:load-chapter');
+  });
+  await page.getByRole('button', { name: /Capítulo anterior/i }).first().click();
+  await expect(page.getByText('No princípio era o Verbo')).toBeVisible();
+  expect(blivreJhn1Requests).toBe(requestsBeforeNav);
+
+  // Verify Workbox cached chapter in bible-chapters-v1
   const cachedChapterKeys = await page.evaluate(async () => {
     const cache = await caches.open('bible-chapters-v1');
     const keys = await cache.keys();
     return keys.map((req) => req.url);
   });
   expect(
-    cachedChapterKeys.some((url) => url.includes('bible-api.com/data/rv1909/JHN/1')),
-  ).toBe(true);
-  expect(
-    cachedChapterKeys.some((url) => url.includes('bible-api.com/data/web/JHN/1')),
+    cachedChapterKeys.some((url) => url.includes('bible-api.com/data/blivre/JHN/1')),
   ).toBe(true);
 
-  expect(rv1909Requests).toBe(1);
-
-  // Switch back to ES (already cached) and verify quick load <= 500ms without hitting network again
-  await page.evaluate(() => {
-    performance.clearMeasures('bible:load-chapter');
-  });
-  await page.getByRole('button', { name: /Tradução atual:/i }).click();
-  await page.getByRole('dialog', { name: /Escolher Bíblia/i }).getByText('Reina Valera 1909').click();
-  await expect(page.getByText('En el principio era el Verbo')).toBeVisible();
-  expect(rv1909Requests).toBe(1);
   const loadMeasureDuration = await page.evaluate(() => {
     const entries = performance.getEntriesByName('bible:load-chapter');
     const last = entries[entries.length - 1];
@@ -243,6 +250,8 @@ test('API.Bible proxy configured: promotes new device to NTLH with SBB attributi
 }) => {
   const NTLH_ID = 'acef2bc597c450a1-01';
   const SBB_COPYRIGHT = '© Sociedade Bíblica do Brasil (NTLH)';
+  const TB_ID = '75a75f8742d7f40f-01';
+  const TB_COPYRIGHT = 'Tradução Brasileira (via API.Bible)';
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
   let failApiBibleChapterNetwork = false;
@@ -299,6 +308,15 @@ test('API.Bible proxy configured: promotes new device to NTLH with SBB attributi
             bookCount: 66,
             copyright: SBB_COPYRIGHT,
           },
+          {
+            id: TB_ID,
+            name: 'Tradução Brasileira',
+            shortName: 'TB',
+            language: 'pt',
+            scope: 'full',
+            bookCount: 66,
+            copyright: TB_COPYRIGHT,
+          },
         ],
       }),
     });
@@ -322,15 +340,20 @@ test('API.Bible proxy configured: promotes new device to NTLH with SBB attributi
       await route.abort('failed');
       return;
     }
+    const parsed = new URL(route.request().url());
+    const bibleId = parsed.searchParams.get('bibleId') ?? NTLH_ID;
+    const isTb = bibleId === TB_ID;
+    const label = isTb ? 'TB' : 'NTLH';
+    const copyright = isTb ? TB_COPYRIGHT : SBB_COPYRIGHT;
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
         verses: [
-          { number: 1, text: 'Texto NTLH simulado para João 1:1.' },
-          { number: 2, text: 'Texto NTLH simulado para João 1:2.' },
+          { number: 1, text: `Texto ${label} simulado para João 1:1.` },
+          { number: 2, text: `Texto ${label} simulado para João 1:2.` },
         ],
-        copyright: SBB_COPYRIGHT,
+        copyright,
       }),
     });
   });
@@ -361,20 +384,24 @@ test('API.Bible proxy configured: promotes new device to NTLH with SBB attributi
     )
     .toBe(true);
 
-  // 3. NTLH appears first in Português
+  // 3. NTLH appears first in Português, Pe. Matos Soares appears, and legacy Bíblia Livre is hidden
   await page.getByRole('button', { name: /Tradução atual:/i }).click();
   const dialog = page.getByRole('dialog', { name: /Escolher Bíblia/i });
   const ptButtons = dialog.getByRole('region', { name: 'Português' }).getByRole('button');
   await expect(ptButtons.first()).toContainText('Nova Tradução na Linguagem de Hoje');
+  await expect(
+    dialog.getByRole('button', { name: /Bíblia Pe\. Matos Soares \(1956\)/i }),
+  ).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /Bíblia Livre/i })).toHaveCount(0);
 
-  // 4. Manual switch back to Bíblia Livre is preserved after reload (no second promotion)
-  await dialog.getByRole('button', { name: /Bíblia Livre.*BLivre/i }).click();
-  await expect(page.getByRole('button', { name: /Tradução atual: BLivre · PT/i })).toBeVisible();
-  await expect(page.getByText('No princípio era o Verbo')).toBeVisible();
+  // 4. Manual switch to TB is preserved after reload (no second promotion to NTLH)
+  await dialog.getByRole('button', { name: /Tradução Brasileira.*TB/i }).click();
+  await expect(page.getByRole('button', { name: /Tradução atual: TB · PT/i })).toBeVisible();
+  await expect(page.getByText('Texto TB simulado para João 1:1.')).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('button', { name: /Tradução atual: BLivre · PT/i })).toBeVisible();
-  await expect(page.getByText('No princípio era o Verbo')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Tradução atual: TB · PT/i })).toBeVisible();
+  await expect(page.getByText('Texto TB simulado para João 1:1.')).toBeVisible();
 
   // 5. Abort /api/bible/chapter* network and re-select NTLH -> served from api-bible-chapters-v1 <= 500ms
   failApiBibleChapterNetwork = true;

@@ -378,6 +378,7 @@ function isAbortError(error: unknown, signal?: AbortSignal): boolean {
 export interface BibleCatalogServiceOptions {
   readonly providers: Partial<Record<BibleSource, BibleProvider>>;
   readonly seed?: readonly Translation[];
+  readonly enableLegacyTranslations?: boolean;
 }
 
 export interface BibleCatalogService {
@@ -392,11 +393,18 @@ export interface BibleCatalogService {
 export function createBibleCatalogService(
   options: BibleCatalogServiceOptions,
 ): BibleCatalogService {
-  const { providers, seed = STATIC_TRANSLATIONS_SEED } = options;
+  const {
+    providers,
+    seed = STATIC_TRANSLATIONS_SEED,
+    enableLegacyTranslations = true,
+  } = options;
   const eligibleSeed = seed
     .map(normalizeEligibleTranslation)
     .filter((item): item is Translation => item !== null);
-  let cachedCatalog: readonly Translation[] = eligibleSeed;
+  const fallbackSeed = enableLegacyTranslations
+    ? eligibleSeed
+    : eligibleSeed.filter((item) => item.id === 'bible-api:blivre');
+  let cachedCatalog: readonly Translation[] = fallbackSeed;
   const derivedByTranslationId = new Map<
     TranslationId,
     { readonly scope: TranslationScope; readonly bookCount: number }
@@ -404,16 +412,20 @@ export function createBibleCatalogService(
 
   return {
     getSeedTranslations(): readonly Translation[] {
-      return eligibleSeed;
+      return fallbackSeed;
     },
 
     async loadCatalog(signal?: AbortSignal): Promise<readonly Translation[]> {
-      const activeProviders = [
-        providers['api-bible'],
-        providers['bible-api'],
-        providers.helloao,
-        providers['local-pd'],
-      ].filter((provider): provider is BibleProvider => Boolean(provider));
+      const activeProviders = (
+        enableLegacyTranslations
+          ? [
+              providers['api-bible'],
+              providers['bible-api'],
+              providers.helloao,
+              providers['local-pd'],
+            ]
+          : [providers['api-bible'], providers['local-pd']]
+      ).filter((provider): provider is BibleProvider => Boolean(provider));
 
       if (activeProviders.length === 0) {
         return cachedCatalog;
@@ -428,11 +440,19 @@ export function createBibleCatalogService(
       }
 
       const remoteLists: Translation[][] = [];
+      let apiBibleList: Translation[] = [];
+      let localPdList: Translation[] = [];
       for (let i = 0; i < settled.length; i += 1) {
         const result = settled[i];
         const provider = activeProviders[i];
         if (result.status === 'fulfilled') {
-          remoteLists.push(result.value.filter((item) => item.source === provider.source));
+          const filtered = result.value.filter((item) => item.source === provider.source);
+          remoteLists.push(filtered);
+          if (provider.source === 'api-bible') {
+            apiBibleList = filtered;
+          } else if (provider.source === 'local-pd') {
+            localPdList = filtered;
+          }
         }
       }
 
@@ -440,7 +460,20 @@ export function createBibleCatalogService(
         return cachedCatalog;
       }
 
-      cachedCatalog = mergeTranslations(eligibleSeed, remoteLists).map((item) => {
+      let mergedCatalog: readonly Translation[];
+      if (enableLegacyTranslations) {
+        mergedCatalog = mergeTranslations(eligibleSeed, remoteLists);
+      } else {
+        const eligibleApiBible = apiBibleList.filter(
+          (item) => normalizeEligibleTranslation(item) !== null,
+        );
+        mergedCatalog =
+          eligibleApiBible.length > 0
+            ? mergeTranslations([], [eligibleApiBible, localPdList])
+            : mergeTranslations(fallbackSeed, [localPdList]);
+      }
+
+      cachedCatalog = mergedCatalog.map((item) => {
         const derived = derivedByTranslationId.get(item.id);
         return derived ? { ...item, ...derived } : item;
       });

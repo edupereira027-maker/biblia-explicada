@@ -551,4 +551,125 @@ describe('bible-catalog-service', () => {
     // Traduções PD de fontes externas mantêm attribution undefined
     expect(onlineCatalog.find((item) => item.id === 'bible-api:arc1911')?.attribution).toBeUndefined();
   });
+
+  it('oculta traduções legadas quando enableLegacyTranslations=false e mantém bible-api:blivre apenas como fallback', async () => {
+    const ntlhEntry: Translation = {
+      id: API_BIBLE_NTLH_TRANSLATION_ID,
+      source: 'api-bible',
+      rawId: 'acef2bc597c450a1-01',
+      language: 'pt',
+      name: 'Nova Tradução na Linguagem de Hoje',
+      shortName: 'NTLH',
+      scope: 'full',
+      bookCount: 66,
+      license: API_BIBLE_LICENSE_LABEL,
+      requiresAttribution: true,
+      attribution: '© Sociedade Bíblica do Brasil',
+    };
+    const bltApiBible: Translation = {
+      id: 'api-bible:d63894c8d9a7a503-01',
+      source: 'api-bible',
+      rawId: 'd63894c8d9a7a503-01',
+      language: 'pt',
+      name: 'Bíblia Livre para Todos',
+      shortName: 'BLT',
+      scope: 'nt-only',
+      bookCount: 27,
+      license: API_BIBLE_LICENSE_LABEL,
+      requiresAttribution: true,
+      attribution: '© Bíblia Livre para Todos',
+    };
+    const localPdEntry: Translation = {
+      id: 'local-pd:matos-soares',
+      source: 'local-pd',
+      rawId: 'matos-soares',
+      language: 'pt',
+      name: 'Pe. Matos Soares (1956) — Deuterocanônicos',
+      shortName: 'Matos Soares',
+      scope: 'partial',
+      bookCount: 7,
+      license: 'CC0-1.0',
+      requiresAttribution: false,
+      attribution: 'Bíblia Sagrada — Pe. Matos Soares',
+    };
+
+    const bibleApiListFn = vi.fn().mockResolvedValue([]);
+    const helloAoListFn = vi.fn().mockResolvedValue([]);
+
+    // 1. API.Bible disponível: retorna apenas API.Bible + local-pd e NÃO consulta legados
+    const onlineService = createBibleCatalogService({
+      enableLegacyTranslations: false,
+      providers: {
+        'api-bible': makeProvider('api-bible', {
+          listTranslations: vi.fn().mockResolvedValue([ntlhEntry, bltApiBible]),
+        }),
+        'bible-api': makeProvider('bible-api', {
+          listTranslations: bibleApiListFn,
+        }),
+        helloao: makeProvider('helloao', {
+          listTranslations: helloAoListFn,
+        }),
+        'local-pd': makeProvider('local-pd', {
+          listTranslations: vi.fn().mockResolvedValue([localPdEntry]),
+        }),
+      },
+    });
+
+    expect(onlineService.getSeedTranslations().map((item) => item.id)).toEqual([
+      'bible-api:blivre',
+    ]);
+
+    const onlineCatalog = await onlineService.loadCatalog();
+    expect(onlineCatalog.map((item) => item.id)).toEqual([
+      API_BIBLE_NTLH_TRANSLATION_ID,
+      'api-bible:d63894c8d9a7a503-01',
+      'local-pd:matos-soares',
+    ]);
+    expect(bibleApiListFn).not.toHaveBeenCalled();
+    expect(helloAoListFn).not.toHaveBeenCalled();
+
+    // 2. API.Bible indisponível/vazia: ativa fallback bible-api:blivre junto de local-pd
+    const fallbackService = createBibleCatalogService({
+      enableLegacyTranslations: false,
+      providers: {
+        'api-bible': makeProvider('api-bible', {
+          listTranslations: vi.fn().mockResolvedValue([]),
+        }),
+        'bible-api': makeProvider('bible-api', {
+          listTranslations: bibleApiListFn,
+        }),
+        helloao: makeProvider('helloao', {
+          listTranslations: helloAoListFn,
+        }),
+        'local-pd': makeProvider('local-pd', {
+          listTranslations: vi.fn().mockResolvedValue([localPdEntry]),
+        }),
+      },
+    });
+
+    const fallbackCatalog = await fallbackService.loadCatalog();
+    expect(fallbackCatalog.map((item) => item.id)).toEqual([
+      'bible-api:blivre',
+      'local-pd:matos-soares',
+    ]);
+    expect(bibleApiListFn).not.toHaveBeenCalled();
+    expect(helloAoListFn).not.toHaveBeenCalled();
+
+    // 3. enableLegacyTranslations=true mantém todas as traduções legadas
+    const legacyEnabledService = createBibleCatalogService({
+      enableLegacyTranslations: true,
+      providers: {
+        'api-bible': makeProvider('api-bible', {
+          listTranslations: vi.fn().mockResolvedValue([ntlhEntry]),
+        }),
+        'local-pd': makeProvider('local-pd', {
+          listTranslations: vi.fn().mockResolvedValue([localPdEntry]),
+        }),
+      },
+    });
+    const legacyCatalog = await legacyEnabledService.loadCatalog();
+    expect(legacyCatalog.some((item) => item.id === 'bible-api:arc1911')).toBe(true);
+    expect(legacyCatalog.some((item) => item.id === 'helloao:por_blj')).toBe(true);
+    expect(legacyCatalog.some((item) => item.id === API_BIBLE_NTLH_TRANSLATION_ID)).toBe(true);
+  });
 });
