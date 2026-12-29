@@ -59,7 +59,24 @@ async function main() {
   };
 
   // Curated keys that must never be overwritten by generic imports
-  const curatedWeekdayKeys = new Set(['12-23']);
+  const curatedWeekdayKeys = new Set([
+    '12-23',
+    '12-29',
+    '12-30',
+    '12-31',
+    '01-02',
+    '01-03',
+    '01-04',
+    '01-05',
+    '01-06',
+    '01-07',
+    'christmas-w1-1',
+    'christmas-w1-2',
+    'christmas-w1-3',
+    'christmas-w1-4',
+    'christmas-w1-5',
+    'christmas-w1-6',
+  ]);
 
   const yearFiles = (await fs.readdir(DATES_DIR)).filter((f) => f.endsWith('.json')).sort();
   let totalMapped = 0;

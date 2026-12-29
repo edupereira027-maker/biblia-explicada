@@ -463,6 +463,20 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
     });
   }
 
+  // 2b. Movable obligatory memorial with proper readings: Mary, Mother of the Church (Monday after Pentecost)
+  if (utcMs === addDays(pentecostMs, 1)) {
+    return baseInfo({
+      title: 'Bem-aventurada Virgem Maria, Mãe da Igreja',
+      season: 'ordinary',
+      color: 'white',
+      isSolemnity: false,
+      hasSecondReading: false,
+      weekNumber: Math.max(1, 34 - Math.round(diffDays(christTheKingMs, pentecostMs) / 7)),
+      solemnityKey: 'mary-mother-of-the-church',
+      lectionaryKey: 'mary-mother-of-the-church',
+    });
+  }
+
   // 3. Advent
   if (utcMs >= firstAdventThisYear && utcMs < christmasMs) {
     const daysSinceAdvent = diffDays(utcMs, firstAdventThisYear);
@@ -489,10 +503,58 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
 
   // 4. Christmas Time
   if (utcMs > christmasMs || utcMs <= baptismMs) {
-    const isChristmasOctaveFeria = !isSunday && monthDay >= '12-26' && monthDay <= '12-31';
+    const isHolyFamilySunday = isSunday && monthDay >= '12-26' && monthDay <= '12-31';
+    const isHolyFamilyDec30 =
+      monthDay === '12-30' && new Date(christmasMs).getUTCDay() === 0;
+    if (isHolyFamilySunday || isHolyFamilyDec30) {
+      return baseInfo({
+        title: 'Festa da Sagrada Família de Jesus, Maria e José',
+        season: 'christmas',
+        color: 'white',
+        isSolemnity: false,
+        hasSecondReading: true,
+        weekNumber: 1,
+        lectionaryKey: 'christmas-sunday',
+      });
+    }
+
+    const octaveDayNumber =
+      monthDay === '12-29'
+        ? 5
+        : monthDay === '12-30'
+          ? 6
+          : monthDay === '12-31'
+            ? 7
+            : null;
+    if (!isSunday && octaveDayNumber !== null) {
+      return baseInfo({
+        title: `${octaveDayNumber}º Dia na Oitava do Natal`,
+        season: 'christmas',
+        color: 'white',
+        isSolemnity: false,
+        hasSecondReading: false,
+        weekNumber: 1,
+        lectionaryKey: monthDay,
+      });
+    }
+
+    const isPreEpiphanyJanFeria =
+      !isSunday && monthDay >= '01-02' && monthDay <= '01-07' && utcMs < epiphanyMs;
+    if (isPreEpiphanyJanFeria) {
+      return baseInfo({
+        title: `${weekdayName} do Tempo do Natal`,
+        season: 'christmas',
+        color: 'white',
+        isSolemnity: false,
+        hasSecondReading: false,
+        weekNumber: 1,
+        lectionaryKey: monthDay,
+      });
+    }
+
     const title = isSunday
       ? 'Domingo do Tempo do Natal'
-      : `${weekdayName} do Tempo do Natal`;
+      : `${weekdayName} depois da Epifania`;
     return baseInfo({
       title,
       season: 'christmas',
@@ -500,11 +562,7 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
       isSolemnity: false,
       hasSecondReading: isSunday,
       weekNumber: 1,
-      lectionaryKey: isSunday
-        ? 'christmas-sunday'
-        : isChristmasOctaveFeria
-          ? monthDay
-          : `christmas-w1-${dayOfWeek}`,
+      lectionaryKey: isSunday ? 'christmas-sunday' : `christmas-w1-${dayOfWeek}`,
     });
   }
 
@@ -553,8 +611,9 @@ export function resolveOrdoDay(dateIso: string): OrdoDayInfo {
   // 7. Ordinary Time
   let weekNumber: number;
   if (utcMs < ashWednesdayMs) {
-    const firstWeekdayAfterBaptism = addDays(baptismMs, 1);
-    weekNumber = Math.max(1, Math.floor(diffDays(utcMs, firstWeekdayAfterBaptism) / 7) + 1);
+    const week1SundayMs = addDays(baptismMs, -new Date(baptismMs).getUTCDay());
+    const sundayOfCurrentWeek = addDays(utcMs, -dayOfWeek);
+    weekNumber = Math.max(1, Math.floor(diffDays(sundayOfCurrentWeek, week1SundayMs) / 7) + 1);
   } else {
     const sundayOfCurrentWeek = addDays(utcMs, -dayOfWeek);
     weekNumber = Math.max(

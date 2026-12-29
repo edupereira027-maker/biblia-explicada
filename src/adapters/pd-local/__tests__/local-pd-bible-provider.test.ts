@@ -399,9 +399,9 @@ describe('real public/pd-bible/pt/*.json assets integrity (E05-REQ-01, E05-REQ-0
       expect(allText).not.toMatch(/\b(Egipto|acção|acções|recto|recta|rectos|rectas|sòmente)\b/i);
     }
 
-    // Verify validateLectionaryCoverage passes on all 65 deuterocanonical readings
+    // Verify validateLectionaryCoverage passes on all 70 deuterocanonical readings
     const { readingsChecked } = await validateLectionaryCoverage(assetsById, lectionaryDir);
-    expect(readingsChecked).toBe(65);
+    expect(readingsChecked).toBe(70);
   });
 
   it('rejects missing start or interior verses in sentinel endVerse: 200 lectionary ranges (E05-REQ-04)', async () => {
@@ -434,7 +434,7 @@ describe('real public/pd-bible/pt/*.json assets integrity (E05-REQ-01, E05-REQ-0
     );
   });
 
-  it('trims all 65 deuterocanonical lectionary readings via LocalPdBibleProvider + trimPassageByRanges', async () => {
+  it('trims all 70 deuterocanonical lectionary readings via LocalPdBibleProvider + trimPassageByRanges', async () => {
     const provider = makeFsProvider();
     const deuteroSet = new Set<UsfmBookId>(
       CANONICAL_BIBLE_BOOKS.filter((b) => b.canon === 'deutero').map((b) => b.id),
@@ -461,7 +461,7 @@ describe('real public/pd-bible/pt/*.json assets integrity (E05-REQ-01, E05-REQ-0
       visit(JSON.parse(readFileSync(resolve(lectionaryDir, file), 'utf8')));
     }
 
-    expect(readings).toHaveLength(65);
+    expect(readings).toHaveLength(70);
 
     for (const reading of readings) {
       const chapterMap = new Map();
