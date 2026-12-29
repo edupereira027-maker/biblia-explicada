@@ -9,7 +9,7 @@ import { createLocalAiSessionStore } from '../adapters/openrouter/local-ai-sessi
 import { createOpenRouterAiProvider } from '../adapters/openrouter/openrouter-ai-provider';
 import { createOpenRouterAuthAdapter } from '../adapters/openrouter/openrouter-auth-adapter';
 import { LocalPdBibleProvider } from '../adapters/pd-local/local-pd-bible-provider';
-import { OAUTH_CALLBACK_PATH, PKCE_PENDING_KEY } from './config';
+import { isLegacyTranslationsEnabled, OAUTH_CALLBACK_PATH, PKCE_PENDING_KEY } from './config';
 import type {
   AiAuthAdapter,
   AiSessionStore,
@@ -124,6 +124,7 @@ export interface AppProps {
   readonly aiSessionStore?: AiSessionStore;
   readonly aiAuthAdapter?: AiAuthAdapter;
   readonly geminiFallback?: GeminiFallbackAdapter;
+  readonly enableLegacyTranslations?: boolean;
 }
 
 function inferLanguageFromTranslationId(translationId: TranslationId): BibleLanguage {
@@ -162,6 +163,7 @@ interface AppContentProps {
   readonly aiService: AiService;
   readonly aiAuthAdapter: AiAuthAdapter;
   readonly geminiFallback: GeminiFallbackAdapter;
+  readonly enableLegacyTranslations: boolean;
 }
 
 function AppContent({
@@ -172,6 +174,7 @@ function AppContent({
   aiService,
   aiAuthAdapter,
   geminiFallback,
+  enableLegacyTranslations,
 }: AppContentProps) {
   const {
     session,
@@ -229,6 +232,7 @@ function AppContent({
           storage,
           activeTranslationIdRef.current,
           merged,
+          { allowLegacyTranslations: enableLegacyTranslations },
         );
         if (reconciled.translationId !== activeTranslationIdRef.current) {
           activeTranslationIdRef.current = reconciled.translationId;
@@ -255,7 +259,7 @@ function AppContent({
     return () => {
       controller.abort();
     };
-  }, [catalogService, storage]);
+  }, [catalogService, enableLegacyTranslations, storage]);
 
   const activeTranslation = useMemo(
     () => translations.find((item) => item.id === activeTranslationId) ?? null,
@@ -744,7 +748,11 @@ export function App({
   aiSessionStore: injectedAiSessionStore,
   aiAuthAdapter: injectedAiAuthAdapter,
   geminiFallback: injectedGeminiFallback,
+  enableLegacyTranslations: injectedEnableLegacyTranslations,
 }: AppProps = {}) {
+  const legacyTranslationsEnabled =
+    injectedEnableLegacyTranslations ?? isLegacyTranslationsEnabled();
+
   const defaultStorage = useMemo(
     () => injectedStorage ?? createLocalStorageAdapter(),
     [injectedStorage],
@@ -778,8 +786,9 @@ export function App({
     }
     return createBibleCatalogService({
       providers: defaultProviders,
+      enableLegacyTranslations: legacyTranslationsEnabled,
     });
-  }, [defaultProviders, injectedCatalogService]);
+  }, [defaultProviders, injectedCatalogService, legacyTranslationsEnabled]);
 
   const defaultLiturgyService = useMemo(() => {
     if (injectedLiturgyService) {
@@ -830,6 +839,7 @@ export function App({
           aiService={defaultAiService}
           aiAuthAdapter={defaultAiAuthAdapter}
           geminiFallback={defaultGeminiFallback}
+          enableLegacyTranslations={legacyTranslationsEnabled}
         />
       </AiSessionProvider>
     </PreferencesProvider>

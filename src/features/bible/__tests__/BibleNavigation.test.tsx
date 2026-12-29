@@ -458,6 +458,7 @@ describe('Bible navigation, translations & edge cases', () => {
       <App
         readerService={readerService}
         catalogService={makeCatalogService(customSeed)}
+        enableLegacyTranslations
       />,
     );
 

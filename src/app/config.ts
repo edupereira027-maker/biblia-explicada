@@ -27,3 +27,16 @@ export function getOpenRouterModel(): string {
   }
   return DEFAULT_OPENROUTER_MODEL;
 }
+
+export function isLegacyTranslationsEnabled(
+  rawValue: string | boolean | undefined = import.meta.env.VITE_ENABLE_LEGACY_TRANSLATIONS,
+): boolean {
+  if (typeof rawValue === 'boolean') {
+    return rawValue;
+  }
+  if (typeof rawValue !== 'string') {
+    return false;
+  }
+  const normalized = rawValue.trim().toLowerCase();
+  return normalized === 'true' || normalized === '1' || normalized === 'yes';
+}

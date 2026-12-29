@@ -1,4 +1,4 @@
-import { isUsfmBookId } from '../../domain/bible/books';
+import { getBookById, isUsfmBookId } from '../../domain/bible/books';
 import {
   API_BIBLE_NTLH_TRANSLATION_ID,
   isValidTranslationId,
@@ -12,7 +12,7 @@ import type {
   TranslationId,
   UsfmBookId,
 } from '../../domain/bible/types';
-import { AppError } from '../../domain/shared/app-error';
+import { AppError, isAppError } from '../../domain/shared/app-error';
 import {
   ACTIVE_TRANSLATION_KEY,
   LAST_READING_KEY,
@@ -107,11 +107,17 @@ export interface TranslationReconciliationResult {
   readonly fellBack: boolean;
 }
 
+export interface TranslationReconciliationOptions {
+  readonly allowLegacyTranslations?: boolean;
+}
+
 export function reconcileActiveTranslationWithCatalog(
   storage: StoragePort,
   currentTranslationId: TranslationId,
   catalog: readonly Translation[],
+  options: TranslationReconciliationOptions = {},
 ): TranslationReconciliationResult {
+  const { allowLegacyTranslations = true } = options;
   const ntlhAvailable = catalog.some((item) => item.id === DEFAULT_NTLH_TRANSLATION_ID);
   const hasPromotedFlag = storage.get<unknown>(NTLH_PROMOTED_KEY) === true;
 
@@ -120,6 +126,30 @@ export function reconcileActiveTranslationWithCatalog(
     currentSource = parseTranslationId(currentTranslationId).source;
   } catch {
     currentSource = null;
+  }
+
+  // If legacy translations are disabled, migrate saved bible-api/helloao selections to NTLH when available.
+  if (
+    !allowLegacyTranslations &&
+    (currentSource === 'bible-api' || currentSource === 'helloao')
+  ) {
+    if (ntlhAvailable) {
+      markNtlhPromoted(storage);
+      saveActiveTranslation(storage, DEFAULT_NTLH_TRANSLATION_ID);
+      return {
+        translationId: DEFAULT_NTLH_TRANSLATION_ID,
+        promoted: true,
+        fellBack: false,
+      };
+    }
+    if (currentTranslationId !== DEFAULT_FALLBACK_TRANSLATION_ID) {
+      saveActiveTranslation(storage, DEFAULT_FALLBACK_TRANSLATION_ID);
+      return {
+        translationId: DEFAULT_FALLBACK_TRANSLATION_ID,
+        promoted: false,
+        fellBack: true,
+      };
+    }
   }
 
   // If previously using an api-bible translation that is no longer configured/available,
@@ -240,8 +270,56 @@ export function createBibleReaderService(options: BibleReaderServiceOptions): Bi
       try {
         passage = await provider.getChapter(rawId, target.bookId, target.chapter, signal);
       } catch (error) {
-        clearPerfMark(startMark);
-        throw error;
+        const isAbort =
+          Boolean(signal?.aborted) ||
+          (error instanceof DOMException && error.name === 'AbortError') ||
+          (error instanceof Error && error.name === 'AbortError');
+        const isRetryableSourceFailure =
+          !isAppError(error) ||
+          error.code === 'UNAVAILABLE' ||
+          error.code === 'RATE_LIMITED' ||
+          error.code === 'NETWORK';
+        const fallbackProvider = providers['bible-api'];
+        const canFallbackToOpenPt =
+          source === 'api-bible' &&
+          !isAbort &&
+          isRetryableSourceFailure &&
+          Boolean(fallbackProvider) &&
+          getBookById(target.bookId)?.canon === 'proto';
+
+        if (!canFallbackToOpenPt || !fallbackProvider) {
+          clearPerfMark(startMark);
+          throw error;
+        }
+
+        try {
+          const fallbackPassage = await fallbackProvider.getChapter(
+            'blivre',
+            target.bookId,
+            target.chapter,
+            signal,
+          );
+          if (signal?.aborted) {
+            clearPerfMark(startMark);
+            throw new DOMException('The operation was aborted.', 'AbortError');
+          }
+          finishPerfMeasure(startMark);
+          saveLastReading(storage, {
+            ...fallbackPassage,
+            translationId: target.translationId,
+          });
+          return fallbackPassage;
+        } catch (fallbackError) {
+          clearPerfMark(startMark);
+          if (
+            signal?.aborted ||
+            (fallbackError instanceof DOMException && fallbackError.name === 'AbortError') ||
+            (fallbackError instanceof Error && fallbackError.name === 'AbortError')
+          ) {
+            throw fallbackError;
+          }
+          throw error;
+        }
       }
 
       if (signal?.aborted) {
