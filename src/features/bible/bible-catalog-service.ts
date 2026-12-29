@@ -1,5 +1,7 @@
 import {
+  API_BIBLE_NTLH_TRANSLATION_ID,
   deriveTranslationScope,
+  evaluateApiBibleLicense,
   evaluateTranslationLicense,
   parseTranslationId,
 } from '../../domain/bible/helpers';
@@ -25,6 +27,7 @@ export const LANGUAGE_LABELS: Readonly<Record<BibleLanguage, string>> = {
 };
 
 export const SOURCE_LABELS: Readonly<Record<BibleSource, string>> = {
+  'api-bible': 'API.Bible',
   'bible-api': 'Bible-API.com',
   helloao: 'helloao.org',
   'local-pd': 'Domínio público local',
@@ -209,8 +212,23 @@ export const STATIC_TRANSLATIONS_SEED: readonly Translation[] = [
 ];
 
 function normalizeEligibleTranslation(item: Translation): Translation | null {
+  if (item.source === 'local-pd') {
+    return null;
+  }
   if (item.bookCount < MIN_TRANSLATION_BOOKS) {
     return null;
+  }
+  if (item.source === 'api-bible') {
+    const evaluation = evaluateApiBibleLicense(item.attribution);
+    if (!evaluation.eligible || !evaluation.label || !item.attribution?.trim()) {
+      return null;
+    }
+    return {
+      ...item,
+      license: evaluation.label,
+      requiresAttribution: true,
+      attribution: item.attribution.trim(),
+    };
   }
   const evaluation = evaluateTranslationLicense(item.license, item.licenseUrl);
   if (!evaluation.eligible || !evaluation.label) {
@@ -225,6 +243,16 @@ function normalizeEligibleTranslation(item: Translation): Translation | null {
       ? item.attribution?.trim() || `${item.name} (${evaluation.label})`
       : undefined,
   };
+}
+
+function getPortuguesePriorityRank(item: Translation): number {
+  if (item.id === API_BIBLE_NTLH_TRANSLATION_ID) {
+    return 0;
+  }
+  if (item.source === 'api-bible') {
+    return 1;
+  }
+  return 2;
 }
 
 export interface TranslationLanguageGroup {
@@ -282,7 +310,11 @@ export function mergeTranslations(
 
   for (const list of remoteLists) {
     for (const item of list) {
-      if (item.source !== 'bible-api' && item.source !== 'helloao') {
+      if (
+        item.source !== 'api-bible' &&
+        item.source !== 'bible-api' &&
+        item.source !== 'helloao'
+      ) {
         continue;
       }
       const normalized = normalizeEligibleTranslation(item);
@@ -302,6 +334,9 @@ export function mergeTranslations(
     const langDiff = (langRank.get(a.language) ?? 99) - (langRank.get(b.language) ?? 99);
     if (langDiff !== 0) {
       return langDiff;
+    }
+    if (a.language === 'pt' && b.language === 'pt') {
+      return getPortuguesePriorityRank(a) - getPortuguesePriorityRank(b);
     }
     return 0;
   });
@@ -349,9 +384,11 @@ export function createBibleCatalogService(
     },
 
     async loadCatalog(signal?: AbortSignal): Promise<readonly Translation[]> {
-      const activeProviders = [providers['bible-api'], providers.helloao].filter(
-        (provider): provider is BibleProvider => Boolean(provider),
-      );
+      const activeProviders = [
+        providers['api-bible'],
+        providers['bible-api'],
+        providers.helloao,
+      ].filter((provider): provider is BibleProvider => Boolean(provider));
 
       if (activeProviders.length === 0) {
         return cachedCatalog;

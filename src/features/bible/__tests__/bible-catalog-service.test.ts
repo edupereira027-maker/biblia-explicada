@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CANONICAL_BIBLE_BOOKS } from '../../../domain/bible/books';
-import { evaluateTranslationLicense } from '../../../domain/bible/helpers';
-import type { BibleProvider, Translation, TranslationId } from '../../../domain/bible/types';
+import {
+  API_BIBLE_LICENSE_LABEL,
+  API_BIBLE_NTLH_TRANSLATION_ID,
+  evaluateTranslationLicense,
+} from '../../../domain/bible/helpers';
+import type { BibleProvider, BibleSource, Translation, TranslationId } from '../../../domain/bible/types';
 import { AppError } from '../../../domain/shared/app-error';
 import {
   createBibleCatalogService,
@@ -10,7 +14,7 @@ import {
 } from '../bible-catalog-service';
 
 function makeProvider(
-  source: 'bible-api' | 'helloao',
+  source: BibleSource,
   overrides: Partial<BibleProvider> = {},
 ): BibleProvider {
   return {
@@ -325,5 +329,91 @@ describe('bible-catalog-service', () => {
       scope: 'partial',
       bookCount: 30,
     });
+  });
+
+  it('ordena NTLH primeiro em Português, seguido por outras traduções API.Bible e fontes abertas, excluindo api-bible sem copyright e local-pd (E05-REQ-07, E05-REQ-08)', async () => {
+    const apiBibleEntries: Translation[] = [
+      {
+        id: 'api-bible:75a75f8742d7f40f-01',
+        source: 'api-bible',
+        rawId: '75a75f8742d7f40f-01',
+        language: 'pt',
+        name: 'Tradução Brasileira',
+        shortName: 'TB',
+        scope: 'full',
+        bookCount: 66,
+        license: API_BIBLE_LICENSE_LABEL,
+        requiresAttribution: true,
+        attribution: '© Sociedade Bíblica do Brasil (TB)',
+      },
+      {
+        id: API_BIBLE_NTLH_TRANSLATION_ID,
+        source: 'api-bible',
+        rawId: 'acef2bc597c450a1-01',
+        language: 'pt',
+        name: 'Nova Tradução na Linguagem de Hoje',
+        shortName: 'NTLH',
+        scope: 'full',
+        bookCount: 66,
+        license: API_BIBLE_LICENSE_LABEL,
+        requiresAttribution: true,
+        attribution: '© Sociedade Bíblica do Brasil',
+      },
+      {
+        id: 'api-bible:no-copyright',
+        source: 'api-bible',
+        rawId: 'no-copyright',
+        language: 'pt',
+        name: 'Sem Copyright',
+        shortName: 'SC',
+        scope: 'full',
+        bookCount: 66,
+        license: API_BIBLE_LICENSE_LABEL,
+        requiresAttribution: true,
+        attribution: '',
+      },
+      {
+        id: 'local-pd:matos-soares',
+        source: 'local-pd',
+        rawId: 'matos-soares',
+        language: 'pt',
+        name: 'Bíblia Pe. Matos Soares (1956)',
+        shortName: 'Matos Soares',
+        scope: 'full',
+        bookCount: 66,
+        license: 'CC0-1.0',
+        requiresAttribution: false,
+      },
+    ];
+
+    const service = createBibleCatalogService({
+      providers: {
+        'api-bible': makeProvider('api-bible', {
+          listTranslations: vi.fn().mockResolvedValue(apiBibleEntries),
+        }),
+        'bible-api': makeProvider('bible-api', {
+          listTranslations: vi.fn().mockResolvedValue([]),
+        }),
+      },
+    });
+
+    const catalog = await service.loadCatalog();
+    const ptItems = catalog.filter((item) => item.language === 'pt');
+
+    expect(ptItems[0].id).toBe(API_BIBLE_NTLH_TRANSLATION_ID);
+    expect(ptItems[1].id).toBe('api-bible:75a75f8742d7f40f-01');
+    expect(ptItems[2].id).toBe('bible-api:blivre');
+    expect(catalog.some((item) => item.id === 'api-bible:no-copyright')).toBe(false);
+    expect(catalog.some((item) => item.id === 'local-pd:matos-soares')).toBe(false);
+
+    // Sem API.Bible configurada (retorna vazio ou erro), mantém catálogo idêntico ao seed
+    const unconfiguredService = createBibleCatalogService({
+      providers: {
+        'api-bible': makeProvider('api-bible', {
+          listTranslations: vi.fn().mockRejectedValue(new Error('503')),
+        }),
+      },
+    });
+    expect(await unconfiguredService.loadCatalog()).toEqual(STATIC_TRANSLATIONS_SEED);
   });
 });

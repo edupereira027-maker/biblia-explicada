@@ -26,3 +26,6 @@ Thumbs.db
 # Playwright
 test-results/
 playwright-report/
+
+# Local captured API.Bible fixtures (never commit copyrighted NTLH text)
+src/adapters/api-bible/__tests__/fixtures/local/

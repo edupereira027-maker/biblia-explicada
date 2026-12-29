@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ExplanationMode } from '../../domain/ai';
-import type { BibleLanguage, TranslationId } from '../../domain/bible/types';
+import type { BibleLanguage, TranslationId, TranslationScope } from '../../domain/bible/types';
 import type {
   LiturgicalColor,
   LiturgicalDay,
@@ -197,6 +197,8 @@ export interface LiturgyPageProps {
   readonly service: LiturgyService;
   readonly translationId?: TranslationId;
   readonly language?: BibleLanguage;
+  readonly translationScope?: TranslationScope;
+  readonly defaultFullPtTranslationId?: TranslationId;
   readonly initialDate?: string;
   readonly activeOverlay?: ShellOverlay;
   readonly onExplainReading?: (
@@ -216,6 +218,8 @@ export function LiturgyPage({
   service,
   translationId = DEFAULT_LITURGY_TRANSLATION_ID,
   language = 'pt',
+  translationScope,
+  defaultFullPtTranslationId,
   initialDate,
   activeOverlay = 'none',
   onExplainReading,
@@ -229,17 +233,27 @@ export function LiturgyPage({
   const carouselRef = useRef<HTMLDivElement | null>(null);
   const programmaticTargetRef = useRef<number | null>(null);
   const programmaticTimerRef = useRef<number | null>(null);
-  const contextKeyRef = useRef(`${selectedDate}|${activeIndex}`);
+  const contextKeyRef = useRef(`${selectedDate}|${activeIndex}|${translationId}`);
+  const translationScopeRef = useRef<TranslationScope | undefined>(translationScope);
+  const defaultFullPtTranslationIdRef = useRef<TranslationId | undefined>(
+    defaultFullPtTranslationId,
+  );
+  translationScopeRef.current = translationScope;
+  defaultFullPtTranslationIdRef.current = defaultFullPtTranslationId;
+
+  const needsFullPtFallback =
+    translationScope === 'nt-only' || translationScope === 'partial';
+  const effectiveFallbackId = needsFullPtFallback ? defaultFullPtTranslationId : undefined;
   const isToday = selectedDate === getLocalDateIso();
   const formattedDate = useMemo(() => formatLocalDateLong(selectedDate), [selectedDate]);
 
   useEffect(() => {
-    const nextKey = `${selectedDate}|${activeIndex}`;
+    const nextKey = `${selectedDate}|${activeIndex}|${translationId}`;
     if (contextKeyRef.current !== nextKey) {
       contextKeyRef.current = nextKey;
       onContextChange?.();
     }
-  }, [activeIndex, onContextChange, selectedDate]);
+  }, [activeIndex, onContextChange, selectedDate, translationId]);
 
   const clearProgrammaticScroll = useCallback(() => {
     programmaticTargetRef.current = null;
@@ -261,10 +275,15 @@ export function LiturgyPage({
       carouselRef.current.scrollLeft = 0;
     }
 
+    const currentScope = translationScopeRef.current;
+    const currentFallbackId = defaultFullPtTranslationIdRef.current;
+
     service
       .loadDay(selectedDate, translationId, {
         signal: controller.signal,
         language,
+        ...(currentScope ? { translationScope: currentScope } : {}),
+        ...(currentFallbackId ? { defaultFullPtTranslationId: currentFallbackId } : {}),
       })
       .then((day) => {
         if (controller.signal.aborted) {
@@ -282,7 +301,15 @@ export function LiturgyPage({
     return () => {
       controller.abort();
     };
-  }, [clearProgrammaticScroll, language, reloadKey, selectedDate, service, translationId]);
+  }, [
+    clearProgrammaticScroll,
+    effectiveFallbackId,
+    language,
+    reloadKey,
+    selectedDate,
+    service,
+    translationId,
+  ]);
 
   const handleSelectDate = useCallback((nextDate: string) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) {
@@ -498,6 +525,13 @@ export function LiturgyPage({
                 {reading.usedFallbackPd && reading.attribution ? (
                   <p className="text-[12px] leading-[1.45] text-[var(--ink-secondary)]">
                     Fonte aberta: {reading.attribution}
+                  </p>
+                ) : reading.attribution ? (
+                  <p
+                    data-testid="liturgy-attribution"
+                    className="text-[12px] leading-[1.45] text-[var(--ink-secondary)]"
+                  >
+                    {reading.attribution}
                   </p>
                 ) : null}
               </article>

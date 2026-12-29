@@ -73,6 +73,14 @@ test('PWA reader smoke on mobile 390×844: João 1, PT/ES/EN switch, layout and 
     pageErrors.push(err.message);
   });
 
+  await context.route('**/api/bible/translations*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ configured: false, translations: [] }),
+    });
+  });
+
   await context.route('https://bible-api.com/data', async (route) => {
     await route.fulfill({
       status: 200,
@@ -226,5 +234,171 @@ test('PWA reader smoke on mobile 390×844: João 1, PT/ES/EN switch, layout and 
   expect(loadMeasureDuration).toBeLessThanOrEqual(500);
 
   expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test('API.Bible proxy configured: promotes new device to NTLH with SBB attribution, preserves manual choice, and caches chapter <= 500ms', async ({
+  page,
+  context,
+}) => {
+  const NTLH_ID = 'acef2bc597c450a1-01';
+  const SBB_COPYRIGHT = '© Sociedade Bíblica do Brasil (NTLH)';
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  let failApiBibleChapterNetwork = false;
+
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      consoleErrors.push(msg.text());
+    }
+  });
+  page.on('pageerror', (err) => {
+    pageErrors.push(err.message);
+  });
+
+  await context.route('https://bible-api.com/data', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(MOCK_CATALOG_BIBLE_API),
+    });
+  });
+
+  await context.route('https://bible-api.com/data/*/JHN/1', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(MOCK_CHAPTERS.blivre),
+    });
+  });
+
+  await context.route('https://bible.helloao.org/api/available_translations.json', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ translations: [] }),
+    });
+  });
+
+  await context.route('**/api/bible/translations*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        configured: true,
+        translations: [
+          {
+            id: NTLH_ID,
+            name: 'Nova Tradução na Linguagem de Hoje',
+            shortName: 'NTLH',
+            language: 'pt',
+            scope: 'full',
+            bookCount: 66,
+            copyright: SBB_COPYRIGHT,
+          },
+        ],
+      }),
+    });
+  });
+
+  await context.route('**/api/bible/books*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        books: [
+          { id: 'GEN', name: 'Gênesis', testament: 'AT', canon: 'proto', chapters: 50 },
+          { id: 'JHN', name: 'João', testament: 'NT', canon: 'proto', chapters: 21 },
+        ],
+      }),
+    });
+  });
+
+  await context.route('**/api/bible/chapter*', async (route) => {
+    if (failApiBibleChapterNetwork) {
+      await route.abort('failed');
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        verses: [
+          { number: 1, text: 'Texto NTLH simulado para João 1:1.' },
+          { number: 2, text: 'Texto NTLH simulado para João 1:2.' },
+        ],
+        copyright: SBB_COPYRIGHT,
+      }),
+    });
+  });
+
+  await page.goto('/');
+
+  // 1. Automatically promoted to NTLH with SBB attribution in footer
+  await expect(page.getByRole('button', { name: /Tradução atual: NTLH · PT/i })).toBeVisible();
+  await expect(page.getByText('Texto NTLH simulado para João 1:1.')).toBeVisible();
+  await expect(page.getByTestId('chapter-attribution')).toContainText(SBB_COPYRIGHT);
+
+  // 2. Wait for Service Worker to become active and control this client
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect(page.getByText('Texto NTLH simulado para João 1:1.')).toBeVisible();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+
+  // Verify Workbox cached /api/bible/chapter in api-bible-chapters-v1
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const cache = await caches.open('api-bible-chapters-v1');
+        const keys = await cache.keys();
+        return keys.some((req) => req.url.includes('/api/bible/chapter'));
+      }),
+    )
+    .toBe(true);
+
+  // 3. NTLH appears first in Português
+  await page.getByRole('button', { name: /Tradução atual:/i }).click();
+  const dialog = page.getByRole('dialog', { name: /Escolher Bíblia/i });
+  const ptButtons = dialog.getByRole('region', { name: 'Português' }).getByRole('button');
+  await expect(ptButtons.first()).toContainText('Nova Tradução na Linguagem de Hoje');
+
+  // 4. Manual switch back to Bíblia Livre is preserved after reload (no second promotion)
+  await dialog.getByRole('button', { name: /Bíblia Livre.*BLivre/i }).click();
+  await expect(page.getByRole('button', { name: /Tradução atual: BLivre · PT/i })).toBeVisible();
+  await expect(page.getByText('No princípio era o Verbo')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Tradução atual: BLivre · PT/i })).toBeVisible();
+  await expect(page.getByText('No princípio era o Verbo')).toBeVisible();
+
+  // 5. Abort /api/bible/chapter* network and re-select NTLH -> served from api-bible-chapters-v1 <= 500ms
+  failApiBibleChapterNetwork = true;
+  await page.evaluate(() => {
+    performance.clearMeasures('bible:load-chapter');
+  });
+  await page.getByRole('button', { name: /Tradução atual:/i }).click();
+  await page
+    .getByRole('dialog', { name: /Escolher Bíblia/i })
+    .getByRole('button', { name: /Nova Tradução na Linguagem de Hoje/i })
+    .click();
+  await expect(page.getByText('Texto NTLH simulado para João 1:1.')).toBeVisible();
+
+  const duration = await page.evaluate(() => {
+    const entries = performance.getEntriesByName('bible:load-chapter');
+    const last = entries[entries.length - 1];
+    return last ? last.duration : -1;
+  });
+  expect(duration).toBeGreaterThanOrEqual(0);
+  expect(duration).toBeLessThanOrEqual(500);
+
+  const unexpectedConsoleErrors = consoleErrors.filter(
+    (msg) => !msg.includes('Failed to load resource') && !msg.includes('net::ERR_FAILED'),
+  );
+  expect(unexpectedConsoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

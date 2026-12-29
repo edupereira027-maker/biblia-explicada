@@ -40,7 +40,11 @@ export function deriveTranslationScope(books: readonly BibleBook[]): Translation
   return 'partial';
 }
 
-const TRANSLATION_ID_PATTERN = /^(bible-api|helloao|local-pd):([a-zA-Z0-9_-]+)$/;
+export const API_BIBLE_NTLH_RAW_ID = 'acef2bc597c450a1-01' as const;
+export const API_BIBLE_NTLH_TRANSLATION_ID: TranslationId = `api-bible:${API_BIBLE_NTLH_RAW_ID}`;
+export const API_BIBLE_LICENSE_LABEL = 'Licenciada via API.Bible' as const;
+
+const TRANSLATION_ID_PATTERN = /^(bible-api|helloao|local-pd|api-bible):([a-zA-Z0-9_-]+)$/;
 
 const RESTRICTIVE_LICENSE_PATTERNS: readonly RegExp[] = [
   /all\s+rights\s+reserved/i,
@@ -186,6 +190,36 @@ export function evaluateTranslationLicense(
     requiresAttribution: false,
     reason: 'unrecognized',
   };
+}
+
+export function evaluateApiBibleLicense(copyright?: string | null): LicenseEvaluation {
+  const raw = typeof copyright === 'string' ? copyright.trim() : '';
+  if (!raw) {
+    return {
+      eligible: false,
+      requiresAttribution: false,
+      reason: 'missing',
+    };
+  }
+
+  return {
+    eligible: true,
+    kind: 'api-licensed',
+    label: API_BIBLE_LICENSE_LABEL,
+    requiresAttribution: true,
+  };
+}
+
+export function evaluateTranslationLicenseForSource(
+  source: BibleSource,
+  license?: string | null,
+  licenseUrl?: string | null,
+  attribution?: string | null,
+): LicenseEvaluation {
+  if (source === 'api-bible') {
+    return evaluateApiBibleLicense(attribution);
+  }
+  return evaluateTranslationLicense(license, licenseUrl);
 }
 
 export function isValidTranslationId(value: unknown): value is TranslationId {

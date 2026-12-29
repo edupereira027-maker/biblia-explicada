@@ -8,7 +8,7 @@ import {
   slicePassage,
 } from '../../domain/bible/helpers';
 import type { AdjacentChapterTarget } from '../../domain/bible/helpers';
-import type { BibleBook, Passage, Translation } from '../../domain/bible/types';
+import type { BibleBook, Passage, Translation, TranslationId } from '../../domain/bible/types';
 import { isAppError } from '../../domain/shared/app-error';
 import type { ShellOverlay } from '../../shared/ui/AppShell';
 import {
@@ -24,6 +24,10 @@ import type { ReferenceSelection } from './ReferenceSheet';
 import { TranslationSheet } from './TranslationSheet';
 
 const SHORT_TRANSLATION_LABELS: Readonly<Record<string, string>> = {
+  'acef2bc597c450a1-01': 'NTLH',
+  'd63894c8d9a7a503-01': 'BLT',
+  '75a75f8742d7f40f-01': 'TB',
+  '90799bb5b996fddc-01': 'TfTP',
   blivre: 'BLivre',
   arc1911: 'ARC 1911',
   bdl: 'BDL',
@@ -63,8 +67,18 @@ export function formatHeaderTranslation(
   }
   try {
     const { rawId } = parseTranslationId(target.translationId);
-    const label = SHORT_TRANSLATION_LABELS[rawId.toLowerCase()] ?? rawId.toUpperCase();
-    const langSuffix = (language ?? (rawId.toLowerCase() === 'blivre' ? 'PT' : '')).toUpperCase();
+    const lowerRawId = rawId.toLowerCase();
+    const label = SHORT_TRANSLATION_LABELS[lowerRawId] ?? rawId.toUpperCase();
+    const langSuffix = (
+      language ??
+      (lowerRawId === 'blivre' ||
+      lowerRawId === 'acef2bc597c450a1-01' ||
+      lowerRawId === 'd63894c8d9a7a503-01' ||
+      lowerRawId === '75a75f8742d7f40f-01' ||
+      lowerRawId === '90799bb5b996fddc-01'
+        ? 'PT'
+        : '')
+    ).toUpperCase();
     return langSuffix ? `${label} · ${langSuffix}` : label;
   } catch {
     return 'BLivre · PT';
@@ -74,6 +88,8 @@ export function formatHeaderTranslation(
 export interface BibleReaderPageProps {
   readonly service: BibleReaderService;
   readonly catalogService?: BibleCatalogService;
+  readonly activeTranslationId?: TranslationId;
+  readonly translations?: readonly Translation[];
   readonly activeOverlay?: ShellOverlay;
   readonly onOpenTranslations?: () => void;
   readonly onCloseOverlay?: () => void;
@@ -90,6 +106,8 @@ type LoadState =
 export function BibleReaderPage({
   service,
   catalogService,
+  activeTranslationId,
+  translations: controlledTranslations,
   activeOverlay = 'none',
   onOpenTranslations,
   onCloseOverlay,
@@ -97,35 +115,80 @@ export function BibleReaderPage({
   onExplainPassage,
   onContextChange,
 }: BibleReaderPageProps) {
-  const [target, setTarget] = useState<ReadingTarget>(() => service.getInitialTarget());
+  const isControlledTranslation = activeTranslationId !== undefined;
+
+  const [uncontrolledTranslations, setUncontrolledTranslations] = useState<readonly Translation[]>(
+    () => (catalogService ? catalogService.getSeedTranslations() : STATIC_TRANSLATIONS_SEED),
+  );
+  const translations = controlledTranslations ?? uncontrolledTranslations;
+
+  const initialBootstrap = useMemo(() => {
+    const storedTarget = service.getInitialTarget();
+    const initialTranslationId = activeTranslationId ?? storedTarget.translationId;
+    const initialTranslations =
+      controlledTranslations ??
+      (catalogService ? catalogService.getSeedTranslations() : STATIC_TRANSLATIONS_SEED);
+    const found = initialTranslations.find((item) => item.id === initialTranslationId);
+    const initialBooks = found
+      ? getBooksForScope(found.scope)
+      : catalogService
+        ? []
+        : getBooksForScope('full');
+
+    if (initialBooks.length > 0) {
+      const resolved = resolveValidReference(
+        initialBooks,
+        storedTarget.bookId,
+        storedTarget.chapter,
+      );
+      return {
+        target: {
+          translationId: initialTranslationId,
+          bookId: resolved.bookId,
+          chapter: resolved.chapter,
+        },
+        books: initialBooks,
+        notice: resolved.adjusted ? (resolved.notice ?? null) : null,
+      };
+    }
+
+    return {
+      target: {
+        translationId: initialTranslationId,
+        bookId: storedTarget.bookId,
+        chapter: storedTarget.chapter,
+      },
+      books: initialBooks,
+      notice: null,
+    };
+    // Initial mount snapshot only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [target, setTarget] = useState<ReadingTarget>(() => initialBootstrap.target);
   const [reloadCount, setReloadCount] = useState(0);
   const [state, setState] = useState<LoadState>({ status: 'loading' });
-  const [translations, setTranslations] = useState<readonly Translation[]>(() =>
-    catalogService ? catalogService.getSeedTranslations() : STATIC_TRANSLATIONS_SEED,
-  );
-  const [books, setBooks] = useState<readonly BibleBook[]>(() => {
-    const initialTranslations = catalogService
-      ? catalogService.getSeedTranslations()
-      : STATIC_TRANSLATIONS_SEED;
-    const found = initialTranslations.find((item) => item.id === target.translationId);
-    if (found) {
-      return getBooksForScope(found.scope);
-    }
-    return catalogService ? [] : getBooksForScope('full');
-  });
+  const [books, setBooks] = useState<readonly BibleBook[]>(() => initialBootstrap.books);
   const [booksError, setBooksError] = useState<{
     readonly message: string;
+    readonly translationId: TranslationId | null;
     readonly translation: Translation | null;
   } | null>(null);
   const [booksReloadCount, setBooksReloadCount] = useState(0);
   const [jumpedVerse, setJumpedVerse] = useState<number | null>(null);
   const [selectedVerses, setSelectedVerses] = useState<number[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(() => initialBootstrap.notice);
   const selectionAbortRef = useRef<AbortController | null>(null);
   const translationsRef = useRef<readonly Translation[]>(translations);
+  const targetRef = useRef<ReadingTarget>(target);
   const resolvedBooksTranslationIdRef = useRef<string | null>(null);
+  const prevControlledTranslationIdRef = useRef<TranslationId | undefined>(activeTranslationId);
   const contextKeyRef = useRef(`${target.translationId}|${target.bookId}|${target.chapter}`);
   const shouldScrollTopRef = useRef(false);
+
+  useEffect(() => {
+    targetRef.current = target;
+  }, [target]);
 
   useEffect(() => {
     const nextKey = `${target.translationId}|${target.bookId}|${target.chapter}`;
@@ -148,7 +211,7 @@ export function BibleReaderPage({
   }, [onHeaderUpdate, target, translations]);
 
   useEffect(() => {
-    if (!catalogService) {
+    if (!catalogService || controlledTranslations !== undefined) {
       return;
     }
     const controller = new AbortController();
@@ -156,7 +219,7 @@ export function BibleReaderPage({
       .loadCatalog(controller.signal)
       .then((merged) => {
         if (!controller.signal.aborted) {
-          setTranslations(merged);
+          setUncontrolledTranslations(merged);
         }
       })
       .catch(() => {
@@ -165,7 +228,7 @@ export function BibleReaderPage({
     return () => {
       controller.abort();
     };
-  }, [catalogService]);
+  }, [catalogService, controlledTranslations]);
 
   useEffect(() => {
     if (!catalogService) {
@@ -184,6 +247,7 @@ export function BibleReaderPage({
         if (resolvedBooks.length === 0) {
           setBooksError({
             message: 'Não foi possível carregar os livros desta tradução agora.',
+            translationId: null,
             translation: null,
           });
           return;
@@ -191,6 +255,19 @@ export function BibleReaderPage({
         resolvedBooksTranslationIdRef.current = target.translationId;
         setBooks(resolvedBooks);
         setBooksError(null);
+        const resolved = resolveValidReference(
+          resolvedBooks,
+          targetRef.current.bookId,
+          targetRef.current.chapter,
+        );
+        if (resolved.adjusted) {
+          setNotice(resolved.notice ?? null);
+          setTarget((current) => ({
+            ...current,
+            bookId: resolved.bookId,
+            chapter: resolved.chapter,
+          }));
+        }
       })
       .catch((error: unknown) => {
         if (
@@ -202,7 +279,7 @@ export function BibleReaderPage({
         const message = isAppError(error)
           ? error.message
           : 'Não foi possível carregar os livros desta tradução. Tente novamente.';
-        setBooksError({ message, translation: null });
+        setBooksError({ message, translationId: null, translation: null });
       });
     return () => {
       controller.abort();
@@ -366,15 +443,16 @@ export function BibleReaderPage({
     [onCloseOverlay],
   );
 
-  const handleSelectTranslation = useCallback(
-    (translation: Translation) => {
+  const applyTranslationSwitch = useCallback(
+    (nextTranslationId: TranslationId, translationMeta: Translation | null) => {
       selectionAbortRef.current?.abort();
       const controller = new AbortController();
       selectionAbortRef.current = controller;
 
-      onCloseOverlay?.();
       shouldScrollTopRef.current = false;
       setJumpedVerse(null);
+      setBooksError(null);
+      setState({ status: 'loading' });
 
       const applyWithBooks = (nextBooks: readonly BibleBook[]) => {
         if (controller.signal.aborted) {
@@ -383,18 +461,23 @@ export function BibleReaderPage({
         if (nextBooks.length === 0) {
           setBooksError({
             message: 'Não foi possível carregar os livros desta tradução agora.',
-            translation,
+            translationId: nextTranslationId,
+            translation: translationMeta,
           });
           return;
         }
         try {
-          const resolved = resolveValidReference(nextBooks, target.bookId, target.chapter);
-          resolvedBooksTranslationIdRef.current = translation.id;
+          const resolved = resolveValidReference(
+            nextBooks,
+            targetRef.current.bookId,
+            targetRef.current.chapter,
+          );
+          resolvedBooksTranslationIdRef.current = nextTranslationId;
           setBooks(nextBooks);
           setBooksError(null);
           setNotice(resolved.adjusted ? (resolved.notice ?? null) : null);
           setTarget({
-            translationId: translation.id,
+            translationId: nextTranslationId,
             bookId: resolved.bookId,
             chapter: resolved.chapter,
           });
@@ -402,17 +485,22 @@ export function BibleReaderPage({
           const message = isAppError(error)
             ? error.message
             : 'Não foi possível carregar os livros desta tradução. Tente novamente.';
-          setBooksError({ message, translation });
+          setBooksError({
+            message,
+            translationId: nextTranslationId,
+            translation: translationMeta,
+          });
         }
       };
 
       if (!catalogService) {
-        applyWithBooks(getBooksForScope(translation.scope));
+        const scope = translationMeta?.scope ?? 'full';
+        applyWithBooks(getBooksForScope(scope));
         return;
       }
 
       catalogService
-        .getBooksForTranslation(translation.id, controller.signal)
+        .getBooksForTranslation(nextTranslationId, controller.signal)
         .then(applyWithBooks)
         .catch((error: unknown) => {
           if (
@@ -424,22 +512,46 @@ export function BibleReaderPage({
           const message = isAppError(error)
             ? error.message
             : 'Não foi possível carregar os livros desta tradução. Tente novamente.';
-          setBooksError({ message, translation });
+          setBooksError({
+            message,
+            translationId: nextTranslationId,
+            translation: translationMeta,
+          });
         });
     },
-    [catalogService, onCloseOverlay, target.bookId, target.chapter],
+    [catalogService],
+  );
+
+  useEffect(() => {
+    if (activeTranslationId === undefined) {
+      return;
+    }
+    if (prevControlledTranslationIdRef.current === activeTranslationId) {
+      return;
+    }
+    prevControlledTranslationIdRef.current = activeTranslationId;
+    const translationMeta =
+      translationsRef.current.find((item) => item.id === activeTranslationId) ?? null;
+    applyTranslationSwitch(activeTranslationId, translationMeta);
+  }, [activeTranslationId, applyTranslationSwitch]);
+
+  const handleSelectTranslation = useCallback(
+    (translation: Translation) => {
+      onCloseOverlay?.();
+      applyTranslationSwitch(translation.id, translation);
+    },
+    [applyTranslationSwitch, onCloseOverlay],
   );
 
   const handleRetryBooks = useCallback(() => {
-    const failedTranslation = booksError?.translation ?? null;
-    if (failedTranslation) {
-      handleSelectTranslation(failedTranslation);
+    if (booksError?.translationId) {
+      applyTranslationSwitch(booksError.translationId, booksError.translation);
       return;
     }
     resolvedBooksTranslationIdRef.current = null;
     setBooksError(null);
     setBooksReloadCount((current) => current + 1);
-  }, [booksError, handleSelectTranslation]);
+  }, [applyTranslationSwitch, booksError]);
 
   const handleCloseOverlay = useCallback(() => {
     onCloseOverlay?.();
@@ -590,7 +702,7 @@ export function BibleReaderPage({
         />
       ) : null}
 
-      {activeOverlay === 'translation' ? (
+      {!isControlledTranslation && activeOverlay === 'translation' ? (
         <TranslationSheet
           translations={translations}
           activeTranslationId={target.translationId}

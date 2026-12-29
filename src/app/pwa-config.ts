@@ -81,6 +81,35 @@ export const WORKBOX_RUNTIME_CACHE_RULES = {
     maxEntries: 20,
     maxAgeSeconds: 2592000,
   },
+  apiBibleTranslations: {
+    id: 'api-bible-translations',
+    urlPattern: /^(?:https?:\/\/[^/]+)?\/api\/bible\/translations(?:\?.*)?$/,
+    handler: 'NetworkFirst' as const,
+    cacheName: 'api-bible-metadata-v1',
+    maxEntries: 20,
+    maxAgeSeconds: 86400,
+    networkTimeoutSeconds: 3,
+    statuses: [200],
+  },
+  apiBibleBooks: {
+    id: 'api-bible-books',
+    urlPattern: /^(?:https?:\/\/[^/]+)?\/api\/bible\/books(?:\?.*)?$/,
+    handler: 'StaleWhileRevalidate' as const,
+    cacheName: 'api-bible-metadata-v1',
+    maxEntries: 20,
+    maxAgeSeconds: 86400,
+    statuses: [200],
+  },
+  apiBibleChapters: {
+    id: 'api-bible-chapters',
+    urlPattern: /^(?:https?:\/\/[^/]+)?\/api\/bible\/chapter(?:\?.*)?$/,
+    handler: 'NetworkFirst' as const,
+    cacheName: 'api-bible-chapters-v1',
+    maxEntries: 60,
+    maxAgeSeconds: 86400,
+    networkTimeoutSeconds: 3,
+    statuses: [200],
+  },
 } as const;
 
 export const WORKBOX_RUNTIME_CACHE_CONFIG: NonNullable<VitePWAOptions['workbox']> = {
@@ -89,7 +118,7 @@ export const WORKBOX_RUNTIME_CACHE_CONFIG: NonNullable<VitePWAOptions['workbox']
   clientsClaim: true,
   skipWaiting: true,
   navigateFallback: '/index.html',
-  navigateFallbackDenylist: [/^\/auth\/callback/],
+  navigateFallbackDenylist: [/^\/auth\/callback/, /^\/api\//],
   runtimeCaching: [
     {
       urlPattern: WORKBOX_RUNTIME_CACHE_RULES.openrouterAndOauthBypass.urlPattern,
@@ -145,6 +174,51 @@ export const WORKBOX_RUNTIME_CACHE_CONFIG: NonNullable<VitePWAOptions['workbox']
         expiration: {
           maxEntries: WORKBOX_RUNTIME_CACHE_RULES.pdBiblePt.maxEntries,
           maxAgeSeconds: WORKBOX_RUNTIME_CACHE_RULES.pdBiblePt.maxAgeSeconds,
+        },
+      },
+    },
+    {
+      urlPattern: WORKBOX_RUNTIME_CACHE_RULES.apiBibleTranslations.urlPattern,
+      handler: WORKBOX_RUNTIME_CACHE_RULES.apiBibleTranslations.handler,
+      options: {
+        cacheName: WORKBOX_RUNTIME_CACHE_RULES.apiBibleTranslations.cacheName,
+        networkTimeoutSeconds:
+          WORKBOX_RUNTIME_CACHE_RULES.apiBibleTranslations.networkTimeoutSeconds,
+        expiration: {
+          maxEntries: WORKBOX_RUNTIME_CACHE_RULES.apiBibleTranslations.maxEntries,
+          maxAgeSeconds: WORKBOX_RUNTIME_CACHE_RULES.apiBibleTranslations.maxAgeSeconds,
+        },
+        cacheableResponse: {
+          statuses: [...WORKBOX_RUNTIME_CACHE_RULES.apiBibleTranslations.statuses],
+        },
+      },
+    },
+    {
+      urlPattern: WORKBOX_RUNTIME_CACHE_RULES.apiBibleBooks.urlPattern,
+      handler: WORKBOX_RUNTIME_CACHE_RULES.apiBibleBooks.handler,
+      options: {
+        cacheName: WORKBOX_RUNTIME_CACHE_RULES.apiBibleBooks.cacheName,
+        expiration: {
+          maxEntries: WORKBOX_RUNTIME_CACHE_RULES.apiBibleBooks.maxEntries,
+          maxAgeSeconds: WORKBOX_RUNTIME_CACHE_RULES.apiBibleBooks.maxAgeSeconds,
+        },
+        cacheableResponse: {
+          statuses: [...WORKBOX_RUNTIME_CACHE_RULES.apiBibleBooks.statuses],
+        },
+      },
+    },
+    {
+      urlPattern: WORKBOX_RUNTIME_CACHE_RULES.apiBibleChapters.urlPattern,
+      handler: WORKBOX_RUNTIME_CACHE_RULES.apiBibleChapters.handler,
+      options: {
+        cacheName: WORKBOX_RUNTIME_CACHE_RULES.apiBibleChapters.cacheName,
+        networkTimeoutSeconds: WORKBOX_RUNTIME_CACHE_RULES.apiBibleChapters.networkTimeoutSeconds,
+        expiration: {
+          maxEntries: WORKBOX_RUNTIME_CACHE_RULES.apiBibleChapters.maxEntries,
+          maxAgeSeconds: WORKBOX_RUNTIME_CACHE_RULES.apiBibleChapters.maxAgeSeconds,
+        },
+        cacheableResponse: {
+          statuses: [...WORKBOX_RUNTIME_CACHE_RULES.apiBibleChapters.statuses],
         },
       },
     },

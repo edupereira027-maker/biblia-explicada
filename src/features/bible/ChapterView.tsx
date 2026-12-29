@@ -1,5 +1,5 @@
 import type { ExplanationMode } from '../../domain/ai';
-import { sanitizeLicenseUrl } from '../../domain/bible/helpers';
+import { API_BIBLE_LICENSE_LABEL, sanitizeLicenseUrl } from '../../domain/bible/helpers';
 import type { Passage, Translation } from '../../domain/bible/types';
 
 export interface ChapterNotice {
@@ -37,10 +37,14 @@ export function ChapterView({
   const selectedSet = new Set(selectedVerses);
   const selectable = Boolean(onToggleVerse);
   const showChapterNav = Boolean(onPrevChapter || onNextChapter);
-  const showAttribution = Boolean(translation?.requiresAttribution);
+  const passageAttribution = passage.attribution?.trim() || undefined;
+  const showAttribution = Boolean(translation?.requiresAttribution || passageAttribution);
   const safeLicenseUrl = showAttribution ? sanitizeLicenseUrl(translation?.licenseUrl) : undefined;
+  const licenseLabel = translation?.license ?? API_BIBLE_LICENSE_LABEL;
   const attributionCredit = showAttribution
-    ? translation?.attribution?.trim() || `${translation?.name ?? passage.translationName} (${translation?.license})`
+    ? translation?.attribution?.trim() ||
+      passageAttribution ||
+      `${translation?.name ?? passage.translationName} (${licenseLabel})`
     : undefined;
 
   return (
@@ -103,31 +107,9 @@ export function ChapterView({
           </nav>
         ) : null}
       </div>
-      <p className={`${showAttribution || onExplainChapter ? 'mb-1.5' : 'mb-4'} text-[12px] font-semibold text-[var(--ink-secondary)]`}>
+      <p className={`${onExplainChapter ? 'mb-3' : 'mb-4'} text-[12px] font-semibold text-[var(--ink-secondary)]`}>
         {passage.translationName} · {passage.language.toUpperCase()}
       </p>
-      {showAttribution && translation ? (
-        <div
-          data-testid="chapter-attribution"
-          className={`${onExplainChapter ? 'mb-3' : 'mb-4'} flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-[1.4] text-[var(--ink-secondary)]`}
-          style={{ fontFamily: 'var(--font-ui)' }}
-        >
-          {safeLicenseUrl ? (
-            <a
-              href={safeLicenseUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center font-semibold text-[var(--accent)] underline decoration-current/60 underline-offset-2"
-            >
-              {translation.license}
-            </a>
-          ) : (
-            <span className="font-semibold">{translation.license}</span>
-          )}
-          <span aria-hidden="true">·</span>
-          <span>{attributionCredit}</span>
-        </div>
-      ) : null}
 
       {onExplainChapter ? (
         <div className="mb-4 flex flex-wrap gap-2" style={{ fontFamily: 'var(--font-ui)' }}>
@@ -209,6 +191,29 @@ export function ChapterView({
           );
         })}
       </div>
+
+      {showAttribution && attributionCredit ? (
+        <footer
+          data-testid="chapter-attribution"
+          className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--border-hairline)] pt-3 text-[12px] leading-[1.4] text-[var(--ink-secondary)]"
+          style={{ fontFamily: 'var(--font-ui)' }}
+        >
+          {safeLicenseUrl ? (
+            <a
+              href={safeLicenseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center font-semibold text-[var(--accent)] underline decoration-current/60 underline-offset-2"
+            >
+              {licenseLabel}
+            </a>
+          ) : (
+            <span className="font-semibold">{licenseLabel}</span>
+          )}
+          <span aria-hidden="true">·</span>
+          <span>{attributionCredit}</span>
+        </footer>
+      ) : null}
 
       {showChapterNav ? (
         <nav

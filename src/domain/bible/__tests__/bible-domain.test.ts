@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { AppError } from '../../shared/app-error';
 import {
+  API_BIBLE_LICENSE_LABEL,
+  API_BIBLE_NTLH_TRANSLATION_ID,
   CANONICAL_BIBLE_BOOKS,
   deriveTranslationScope,
+  evaluateApiBibleLicense,
   evaluateTranslationLicense,
+  evaluateTranslationLicenseForSource,
   getAdjacentChapter,
   getBookById,
   getBooksForScope,
@@ -135,6 +139,10 @@ describe('domain/bible', () => {
       source: 'helloao',
       rawId: 'por_blj',
     });
+    expect(parseTranslationId(API_BIBLE_NTLH_TRANSLATION_ID)).toEqual({
+      source: 'api-bible',
+      rawId: 'acef2bc597c450a1-01',
+    });
 
     expect(() => parseTranslationId('invalid-id' as TranslationId)).toThrow(AppError);
     try {
@@ -257,6 +265,65 @@ describe('domain/bible', () => {
         reason: 'unrecognized',
       });
     }
+  });
+
+  it('evaluateApiBibleLicense e evaluateTranslationLicenseForSource aceitam api-licensed apenas para api-bible com copyright (E05-REQ-07, INV-1)', () => {
+    expect(evaluateApiBibleLicense('© Sociedade Bíblica do Brasil')).toEqual({
+      eligible: true,
+      kind: 'api-licensed',
+      label: API_BIBLE_LICENSE_LABEL,
+      requiresAttribution: true,
+    });
+    expect(evaluateApiBibleLicense('')).toEqual({
+      eligible: false,
+      requiresAttribution: false,
+      reason: 'missing',
+    });
+    expect(evaluateApiBibleLicense('   ')).toEqual({
+      eligible: false,
+      requiresAttribution: false,
+      reason: 'missing',
+    });
+
+    expect(
+      evaluateTranslationLicenseForSource(
+        'api-bible',
+        'All Rights Reserved',
+        undefined,
+        '© Sociedade Bíblica do Brasil',
+      ),
+    ).toMatchObject({
+      eligible: true,
+      kind: 'api-licensed',
+      requiresAttribution: true,
+    });
+    expect(
+      evaluateTranslationLicenseForSource('api-bible', API_BIBLE_LICENSE_LABEL, undefined, ''),
+    ).toEqual({
+      eligible: false,
+      requiresAttribution: false,
+      reason: 'missing',
+    });
+    // helloao e bible-api seguem fail-closed mesmo recebendo copyright/api-licensed
+    expect(
+      evaluateTranslationLicenseForSource(
+        'helloao',
+        API_BIBLE_LICENSE_LABEL,
+        undefined,
+        '© Editora',
+      ),
+    ).toEqual({
+      eligible: false,
+      requiresAttribution: false,
+      reason: 'unrecognized',
+    });
+    expect(
+      evaluateTranslationLicenseForSource('helloao', 'All Rights Reserved', undefined, '© Editora'),
+    ).toEqual({
+      eligible: false,
+      requiresAttribution: false,
+      reason: 'restrictive',
+    });
   });
 
   it('sanitizeLicenseUrl aceita apenas esquemas http: e https:', () => {
