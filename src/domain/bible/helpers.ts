@@ -1,5 +1,5 @@
-import { AppError } from '../shared/app-error';
-import { CANONICAL_BIBLE_BOOKS } from './books';
+import { AppError } from '../shared/app-error.js';
+import { CANONICAL_BIBLE_BOOKS } from './books.js';
 import type {
   BibleBook,
   BibleSource,
@@ -8,7 +8,7 @@ import type {
   TranslationId,
   TranslationScope,
   UsfmBookId,
-} from './types';
+} from './types.js';
 
 const PROTO_BOOK_IDS: readonly UsfmBookId[] = CANONICAL_BIBLE_BOOKS.filter(
   (book) => book.canon === 'proto',

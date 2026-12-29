@@ -1,12 +1,12 @@
-import { getBookById, isUsfmBookId } from '../src/domain/bible/books';
-import { API_BIBLE_NTLH_RAW_ID } from '../src/domain/bible/helpers';
+import { getBookById, isUsfmBookId } from '../src/domain/bible/books.js';
+import { API_BIBLE_NTLH_RAW_ID } from '../src/domain/bible/helpers.js';
 import type {
   BibleBook,
   BibleLanguage,
   TranslationScope,
   UsfmBookId,
   Verse,
-} from '../src/domain/bible/types';
+} from '../src/domain/bible/types.js';
 
 export const DEFAULT_API_BIBLE_BASE_URL = 'https://rest.api.bible/v1';
 

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handleApiBibleRequest } from '../../server/api-bible-proxy';
+import { handleApiBibleRequest } from '../../server/api-bible-proxy.js';
 
 interface VercelLikeRequest extends IncomingMessage {
   query?: Record<string, string | string[] | undefined>;
