@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.3](https://github.com/edupereira027-maker/biblia-explicada/compare/biblia-explicada-v0.1.2...biblia-explicada-v0.1.3) (2026-12-29)
+
+
+### Features
+
+* **bible:** expose Pe. Matos Soares deuterocanonical books in Bible reader ([ed48479](https://github.com/edupereira027-maker/biblia-explicada/commit/ed48479801205495d90bb247037602809cc989b1))
+* **bible:** integrate API.Bible NTLH proxy and shared liturgy translation selector ([5ca5f5a](https://github.com/edupereira027-maker/biblia-explicada/commit/5ca5f5a99914f926351c933f14ed37d8da6e5c02))
+* **e05:** traduções em português atual (Pe. Matos Soares + API.Bible NTLH + seletor compartilhado) ([4edbacc](https://github.com/edupereira027-maker/biblia-explicada/commit/4edbacc0d010f3c1ee5b3cf5879256caa16c62a9))
+* **liturgy:** replace local deuterocanonical books with Pe. Matos Soares (CC0/AO90) ([2fc4de0](https://github.com/edupereira027-maker/biblia-explicada/commit/2fc4de0bbd49b3ebea7cf13807517d1010385916))
+
 ## [0.1.2](https://github.com/edupereira027-maker/biblia-explicada/compare/biblia-explicada-v0.1.1...biblia-explicada-v0.1.2) (2026-12-23)
 
 
