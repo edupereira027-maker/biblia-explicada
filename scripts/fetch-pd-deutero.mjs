@@ -28,7 +28,7 @@ const PROJECT_ROOT = resolve(__dirname, '..');
 const OUTPUT_DIR = resolve(PROJECT_ROOT, 'public', 'pd-bible', 'pt');
 const LECTIONARY_DIR = resolve(PROJECT_ROOT, 'src', 'adapters', 'liturgy', 'lectionary');
 
-const EXPECTED_DEUTERO_LECTIONARY_READINGS = 65;
+const EXPECTED_DEUTERO_LECTIONARY_READINGS = 70;
 const SENTINEL_CHAPTER_END_VERSE = 90;
 
 function applyCasePattern(original, replacement) {
