@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.4](https://github.com/edupereira027-maker/biblia-explicada/compare/biblia-explicada-v0.1.3...biblia-explicada-v0.1.4) (2026-12-29)
+
+
+### Features
+
+* **bible:** feature flag para ocultar traduções legadas e manter fallback em background ([c3ea287](https://github.com/edupereira027-maker/biblia-explicada/commit/c3ea2874220d996b9c060f78116384ad9deeef4a))
+
+
+### Bug Fixes
+
+* **api:** corrigir imports ESM (.js) na Vercel Function da API.Bible ([d905967](https://github.com/edupereira027-maker/biblia-explicada/commit/d9059676b8d1af35b9ebe7c075cded5783a38cff))
+
 ## [0.1.3](https://github.com/edupereira027-maker/biblia-explicada/compare/biblia-explicada-v0.1.2...biblia-explicada-v0.1.3) (2026-12-29)
 
 
