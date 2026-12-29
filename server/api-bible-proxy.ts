@@ -627,8 +627,8 @@ export async function handleApiBibleRequest(
       return jsonResponse(400, { error: 'Parâmetros inválidos.' });
     }
 
-    const lang = params.lang === undefined ? 'por' : params.lang.trim().toLowerCase();
-    if (!LANG_PATTERN.test(lang)) {
+    const rawLang = params.lang?.trim().toLowerCase();
+    if (rawLang && !LANG_PATTERN.test(rawLang)) {
       return jsonResponse(400, { error: 'Idioma inválido.' });
     }
 
@@ -636,7 +636,9 @@ export async function handleApiBibleRequest(
       return jsonResponse(200, { configured: false, translations: [] }, NO_STORE_CACHE_CONTROL);
     }
 
-    const upstreamUrl = `${baseUrl}/bibles?language=${encodeURIComponent(lang)}&include-full-details=true`;
+    const upstreamUrl = rawLang
+      ? `${baseUrl}/bibles?language=${encodeURIComponent(rawLang)}&include-full-details=true`
+      : `${baseUrl}/bibles?include-full-details=true`;
     const upstream = await fetchUpstreamJson(upstreamUrl, apiKey, fetchImpl);
     if (!upstream.ok) {
       return upstream.response;
