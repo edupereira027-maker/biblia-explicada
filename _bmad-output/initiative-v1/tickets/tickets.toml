@@ -1,4 +1,4 @@
-# Bíblia Explicada — v1: épicos adotados verbatim do Epic Map do PRD (E01 -> E02 -> E03 -> E04).
+# Bíblia Explicada — v1: épicos E01 -> E02 -> E03 -> E04 (PRD v1) + E05 (Design de Solução API.Bible NTLH e Pe. Matos Soares).
 
 [[epic]]
 id = 1
@@ -39,4 +39,16 @@ okrs = ["OKR-2", "OKR-3", "OKR-4"]
 after = [
   { epic = 1, needs = "carregador e exibição de passagens da Bíblia" },
   { epic = 3, needs = "leituras da liturgia diária carregadas com referência e texto" },
+]
+
+[[epic]]
+id = 5
+slug = "epic-traducoes-ntlh-matos-soares"
+title = "E05: Traduções em português atual (API.Bible NTLH e Pe. Matos Soares)"
+description = "O usuário lê a Bíblia e a Liturgia Diária em português atual com NTLH padrão via proxy stateless da API.Bible, troca de tradução também no cabeçalho da Liturgia e dispõe dos 7 livros deuterocanônicos em Pe. Matos Soares (1956) tanto como fallback da Liturgia quanto como fonte local no leitor da Bíblia."
+covers = ["CAP-5"]
+okrs = ["OKR-1", "OKR-3", "OKR-4"]
+after = [
+  { epic = 1, needs = "catálogo, leitor bíblico, licenciamento e configuração PWA/Vercel" },
+  { epic = 3, needs = "serviço e tela de liturgia diária com fallback deuterocanônico local" },
 ]
